@@ -109,11 +109,11 @@ table.ldTb tr.ldSep td{position:static;background:#0a0f1a;color:#9fb0c9;font:700
 <script>
 const SYMS=["AAVEUSDT","ADAUSDT","AVAXUSDT","BCHUSDT","BNBUSDT","BTCUSDT","DOGEUSDT","DOTUSDT","ETHUSDT","HYPEUSDT","LINKUSDT","LTCUSDT","NEARUSDT","PUMPUSDT","RUNEUSDT","SOLUSDT","SUIUSDT","TONUSDT","TRXUSDT","XAUUSDT","XMRUSDT","XRPUSDT","ZECUSDT"];
 const TFS={"15m":{lab:"15'",ms:9e5,only:["BTCUSDT","ETHUSDT","SOLUSDT"],h:"4 ώρες"},"1h":{lab:"1H",ms:36e5,h:"12 ώρες"},"4h":{lab:"4H",ms:144e5,oi:true,h:"24 ώρες"},"4hm":{lab:"4H+M",ms:144e5,oi:true,mac:true,iv:"4h",h:"24 ώρες",chal:true},"1d":{lab:"1D",ms:864e5,h:"5 μέρες"}};
-const RQ={"15m":[-4.59,4.51],"1h":[-3.92,3.98],"4h":[-2.7,2.78],"4hm":[-2.7,2.78],"1d":[-2.34,2.59]};
+const RQ={"15m":[-4.59,4.51],"1h":[-3.92,3.98],"4h":[-2.7,2.78],"4hm":[-2.7,2.78],"4h2":[-2.7,2.78],"1d":[-2.34,2.59]};
 const B2C={"15m":{"syms":3,"f":"2020-01-01","to":"2026-10-31","dn":[0.5313,342369],"up":[0.4763,349115],"fl":[0.5092,1797]},"1h":{"syms":23,"f":"2020-01-01","to":"2026-11-06","dn":[0.5258,549345],"up":[0.4787,560709],"fl":[0.4908,7093]},"4h":{"syms":23,"f":"2020-01-01","to":"2026-10-31","dn":[0.52,137407],"up":[0.4873,140191],"fl":[0.4825,858]},"1d":{"syms":23,"f":"2020-01-03","to":"2026-10-29","dn":[0.5132,23031],"up":[0.4905,23260],"fl":[0.5,46]}};const NOHIT={"15m": 0.0187, "1h": 0.0377, "4h": 0.1517, "1d": 0.1944};
-const C2DUR={"15m":"30 λεπτά","1h":"2 ώρες","4h":"8 ώρες","4hm":"8 ώρες","1d":"2 μέρες"};
-const EXP={"15m":6,"1h":17.6,"4h":20.4,"4hm":29.0,"1d":50.8};
-const THRS={"15m": 0.607, "1h": 0.624, "4h": 0.628, "4hm": 0.663, "1d": 0.684}, FEE=8, API="https://fapi.binance.com";
+const C2DUR={"15m":"30 λεπτά","1h":"2 ώρες","4h":"8 ώρες","4hm":"8 ώρες","4h2":"8 ώρες","1d":"2 μέρες"};
+const EXP={"15m":6,"1h":17.6,"4h":20.4,"4hm":29.0,"4h2":20.4,"1d":50.8};
+const THRS={"15m": 0.607, "1h": 0.624, "4h": 0.628, "4hm": 0.663, "4h2": 0.628, "1d": 0.684}, FEE=8, API="https://fapi.binance.com";
 const GROUPS=[["Ορμή (κίνηση τιμής)",/^r\d+$/],["Θέση στο εύρος / τάση",/^(pos|ema)\d+$/],["Μεταβλητότητα",/^(vol16|vol64|volr|rng|atrp)$/],["Σχήμα κεριού",/^(body|wick_up|wick_dn)$/],["Όγκος / delta",/^(vz|tb|tb8|cvd16|cvd64)$/],["Funding",/^fund$/],["OI / θέσεις traders",/^(oi_|ttp|tta|gl|tt_vs|taker|mkt_oi)/],["Τι κάνει το BTC",/^btc_/],["Όλη η αγορά (breadth)",/^(breadth|up_share|rs16|rs_rank)/],["Ώρα / μέρα",/^(hr|dow)$/],["Χαρακτήρας νομίσματος",/^sym_id$/],["Macro (δολάριο, αποδόσεις, VIX, μετοχές, Brent)",/^m_/]];
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let PRICES={},PAT=0,MACRO=null;async function macro(){if(MACRO&&Date.now()-MACRO.at<36e5)return MACRO;const r=await fetch("macro.json",{cache:"no-cache"});const js=await r.json();MACRO={js,MF:TGF.macroFrame(js.series),at:Date.now()};return MACRO}
@@ -125,7 +125,7 @@ async function decrypt(pw,file){const enc=await (await fetch(file||"models.enc",
   const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b(enc.salt),iterations:enc.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
   const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:b(enc.iv)},key,b(enc.data));
   return JSON.parse(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).text())}
-async function unlock(pw,silent){$("gmsg").textContent="Ξεκλείδωμα…";try{MODELS=await decrypt(pw);try{M2C=await decrypt(pw,"m2c.enc")}catch(e){M2C=null}ls.set("tg.k",pw);$("gate").style.display="none";$("app").style.display="";start()}catch(e){$("gmsg").textContent=silent?"":"Λάθος κωδικός ή πρόβλημα φόρτωσης."}}
+async function unlock(pw,silent){$("gmsg").textContent="Ξεκλείδωμα…";try{MODELS=await decrypt(pw);try{M2C=await decrypt(pw,"m2c.enc")}catch(e){M2C=null}try{const V2=await decrypt(pw,"models2.enc");if(V2&&V2["4h2"]){MODELS["4h2"]=V2["4h2"];TFS["4h2"]={lab:"4H v2",ms:144e5,oi:true,iv:"4h",h:"24 ώρες"}}}catch(e){}ls.set("tg.k",pw);$("gate").style.display="none";$("app").style.display="";start()}catch(e){$("gmsg").textContent=silent?"":"Λάθος κωδικός ή πρόβλημα φόρτωσης."}}
 $("unlock").onclick=()=>unlock($("pw").value);$("pw").onkeydown=e=>{if(e.key==="Enter")unlock($("pw").value)};if(ls.get("tg.k"))unlock(ls.get("tg.k"),true);
 // ---------- data ----------
 async function j(url){for(let a=0;a<2;a++){try{const r=await fetch(url);if(r.ok)return await r.json()}catch(e){}await new Promise(r=>setTimeout(r,600))}throw new Error(url)}
@@ -299,7 +299,7 @@ function c2Log(rows,latest){let L=[];try{L=JSON.parse(localStorage.getItem("tg.2
 function c2Score(C,list){const out=[];for(const e of list){const A=C.all[e.s];if(!A)continue;const i=A.idx.get(e.t);if(i==null||i<2||i+2>=A.b.t.length||!(A.b.v[i+1]>0&&A.b.v[i+2]>0))continue;
   out.push({p2:e.p2,m2:Math.sign(A.b.c[i]-A.b.c[i-2]),y:A.b.c[i+2]>A.b.c[i]?1:0})}return out}
 function c2Acc(X,base){const n=X.length;if(!n)return null;let a=0,b=0;for(const x of X){if((x.p2>=.5)===(x.y===1))a++;const pb=x.m2<0?base.dn[0]:x.m2>0?base.up[0]:(base.fl?base.fl[0]:.5);if((pb>=.5)===(x.y===1))b++}return{n,a:a/n,b:b/n}}
-function c2Render(C,cfg){const el=$("c2");if(!el)return;const k=cur==="4hm"?"4h":cur;const B=B2C[k],A=C.all[sel];const dur=C2DUR[cur];
+function c2Render(C,cfg){const el=$("c2");if(!el)return;const k=(cur==="4hm"||cur==="4h2")?"4h":cur;const B=B2C[k],A=C.all[sel];const dur=C2DUR[cur];
   $("c2h").textContent=`${cfg.lab} · Κλείσιμο σε 2 κεριά (${dur})`;
   if(!B||!A){el.innerHTML='<p class="mut sm">Χωρίς δεδομένα.</p>';return}
   const i=A.idx.get(C.latest),c=A.b.c;const m2=i>=2?Math.sign(c[i]-c[i-2]):NaN;const R=m2<0?B.dn:m2>0?B.up:B.fl;const syms=k==="15m"?"BTC, ETH, SOL":`${B.syms} σύμβολα του εργαλείου`;
@@ -391,7 +391,7 @@ function liqRender(fromReact){const now=Date.now();LIQ=LIQ.filter(x=>now-x.t<864
 function tick(){const C=CACHE[cur];if(!C){$("cd").textContent="⏱ —";return}const nxt=C.latest+2*TFS[cur].ms;let s=Math.max(0,Math.round((nxt-Date.now())/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;
   $("cd").textContent=`⏱ επόμενο κερί σε ${h?h+":":""}${String(m).padStart(h?2:1,"0")}:${String(ss).padStart(2,"0")}`;if(s===0&&!C.busy){C.busy=true;setTimeout(()=>refresh(cur),20000)}}
 async function refresh(tf){try{await load(tf);if(tf===cur)render();else render();if(tf==="4h")exLoad()}catch(e){if(tf===cur)$("status").textContent="Σφάλμα φόρτωσης: "+e.message+" · ξαναδοκιμάζω σε 1'";setTimeout(()=>refresh(tf),6e4)}}
-async function start(){const T=$("tabs");T.innerHTML="";for(const tf in TFS){const b=document.createElement("button");b.className="btn"+(tf===cur?" on":"");b.textContent=TFS[tf].lab;
+async function start(){if(!TFS[cur])cur="4h";const T=$("tabs");T.innerHTML="";for(const tf in TFS){const b=document.createElement("button");b.className="btn"+(tf===cur?" on":"");b.textContent=TFS[tf].lab;
   b.onclick=()=>{cur=tf;ls.set("tg.tf",tf);[...T.children].forEach(x=>x.classList.toggle("on",x===b));if(CACHE[tf]&&Date.now()<CACHE[tf].latest+2*TFS[tf].ms+20000)render();else{$("status").textContent="Φόρτωση…";refresh(tf)}};T.appendChild(b)}
   $("sym").onchange=e=>{sel=e.target.value;ls.set("tg.sym",sel);render()};setInterval(tick,1000);prices();setInterval(prices,15000);liqConnect();liqRender();setInterval(liqRender,10000);loadEvents();setInterval(loadEvents,6e5);setInterval(evRender,6e4);$("cd").style.cursor="pointer";$("cd").title="Ανανέωση τώρα";$("cd").onclick=()=>{$("status").textContent="Ανανέωση…";refresh(cur)};
   await refresh(cur);for(const tf of Object.keys(TFS))if(tf!==cur&&!CACHE[tf])await refresh(tf);}
