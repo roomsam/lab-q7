@@ -60,6 +60,7 @@ function message(C, M) {
   if (sig.length) m += "```";
   if (blk.length) m += `\n⛔ Μπλοκαρισμένα LONG (διόρθωση #1 · πτωτική τάση BTC + πλήθος φορτωμένο long, χωρίς ξεφόρτωμα OI): ${blk.map(r => r.s.replace("USDT", "")).join(", ")} — δεν είναι σήματα, μετριούνται μόνο.`;
   if (C.missing.length) m += `\nΔεν υπολογίστηκαν: ${C.missing.map(s => s.replace("USDT", "")).join(", ")}`;
+  m += `\n🎯 Εκτέλεση: limit στην τιμή κλεισίματος · αν δεν γεμίσει σε 15′ → market. Ρίσκο 0,4% ανά σήμα (0,6% αν πιθ. ≥ 0,70 ή ≤ 0,30) · επανάληψη = νέα θέση ίδιου μεγέθους · ταβάνι 4% ανοιχτό ρίσκο στην ίδια πλευρά.`;
   m += `\nΠιθ. = πόσο πιστεύει το μοντέλο ότι χτυπιέται πρώτα το άνω επίπεδο (≤ ${(1 - THR).toFixed(2).replace(".", ",")} = ισχυρό short, ≥ ${THR.toFixed(2).replace(".", ",")} = ισχυρό long). Εκπαιδευτικό — όχι επενδυτική συμβουλή.`;
   return m.length > 1950 ? m.slice(0, 1940) + "\n…" : m;
 }
@@ -94,7 +95,7 @@ async function post(content) { if (DRY) { console.log("DRY>\n" + content); retur
   const MODELS = await decryptModels(KEY); const M = MODELS[TF];
   const C = await compute(M);
   if (C.latest !== last) { console.log("model4h: τα δεδομένα δεν έχουν ακόμα το νέο κερί"); return }
-  C.block = await fixGuard(C.latest + MS);
+  C.block = false; // 28/11/2026: η διόρθωση #1 βγήκε από το 4H (έλεγχος: τα long που έκοβε είχαν θετικό καθαρό)
   const msg = message(C, M);
   const n = Object.values(C.res[C.latest]).filter(r => r.sig).length;
   if (msg) await post(msg);
