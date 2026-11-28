@@ -19,8 +19,10 @@ const API="https://fapi.binance.com";
 const TH={fr_hi:0.000090,ls_hi:2.782,tt_hi:3.213,oi24_lo:-0.0401}; // = tgturn.js (14/11/2026)
 const H4=144e5,D1=864e5,FEE=8,LOOK=18;
 const FIXES=[
-  {id:1,date:"20/11/2026",tfs:["4h","4hm"],measure:["1d"],title:"Όχι LONG σε πτωτική τάση με πλήθος φορτωμένο long",
-   why:"20/11: 11 ισχυρά long του 1D μέσα σε πτώση, πλήθος φορτωμένο long, χωρίς ξεφόρτωμα OI → 6/11 stop την ίδια μέρα. Ίδιο μοτίβο με τις αγορές του 4H (1 στις 31)."},
+  {id:1,date:"20/11/2026",tfs:["4hm"],measure:["4h","1d"],title:"Όχι LONG σε πτωτική τάση με πλήθος φορτωμένο long",
+   why:"20/11: 11 ισχυρά long του 1D μέσα σε πτώση, πλήθος φορτωμένο long, χωρίς ξεφόρτωμα OI → 6/11 stop την ίδια μέρα. Ίδιο μοτίβο με τις αγορές του 4H (1 στις 31). 28/11: βγήκε από το 4H — τα long που έκοβε είχαν θετικό καθαρό (+3.772 bp)."},
+  {id:3,date:"28/11/2026",tfs:["1d"],title:"Τα LONG του 1D μόνο μέτρηση",
+   why:"Έλεγχος 28/11: 60 long του 1D, αρνητικό καθαρό (το 1D συνολικά 68% έναντι βάσης 76%). Οι πωλήσεις του 1D μένουν κανονικά."},
   {id:2,date:"20/11/2026",tfs:[],title:"Γύρισμα με απότομο ξεφόρτωμα OI (15′)",
    why:"Το καθάρισμα (OI πέφτει απότομα με την τιμή και μετά η τιμή ξαναπαίρνει) συχνά σημαδεύει πάτο. Το 24ωρο ξεφόρτωμα της #1 έρχεται αργά· αυτό το πιάνει μέσα στην ώρα."}
 ];
@@ -101,6 +103,7 @@ function state(T){
 }
 // Μπλοκάρει το σήμα; T = ώρα κλεισίματος του κεριού του σήματος. Επιστρέφει {id,why} ή null.
 function block(tf,sig,T){
+  if(tf==="1d"&&sig>0)return{id:3,why:"τα long του 1D μένουν μόνο σε μέτρηση από 28/11"};
   const fx=FIXES[0];if(!fx.tfs.includes(tf))return null;return wouldBlock(sig,T);
 }
 // Ίδιος έλεγχος χωρίς τον περιορισμό TF — για τη μέτρηση (π.χ. 1D).
@@ -155,6 +158,9 @@ function render(){
   let h=`<div class="note" style="margin-bottom:8px"><b>Πώς δουλεύει:</b> κάθε μέρα μία διόρθωση από τα λάθη της ημέρας, ως φίλτρο. Το σήμα που κόβεται φαίνεται <span class="pill pdn">⛔ μπλοκ</span> και δεν πάει στο Discord. Μετράμε ζωντανά και τις δύο εκδοχές· αν μια διόρθωση χάνει σε βάθος εβδομάδας, βγαίνει.</div>`;
   for(const fx of FIXES){
     if(fx.id===2){h+=turnsPart(fx);continue}
+    if(fx.id===3){h+=`<div style="margin:14px 0 6px"><b>#${fx.id} · ${fx.date} · ${fx.title}</b> <span class="pill pdn">ενεργό</span><br><span class="sm mut">${fx.why}</span></div>`;const C1=cacheOf("1d");
+      if(C1&&C1.hist){const H1=C1.hist.filter(x=>x.o&&fin(x.o.r));h+=`<div class="scroll"><table><tr><th>1D</th><th>Ολοκλ.</th><th>Επιτυχία</th><th>Μέσο / σήμα</th><th>Καθαρό (−${FEE} bp)</th></tr><tr><td>Long (μόνο μέτρηση)</td>${cellS(st(H1.filter(x=>x.sig>0)))}</tr><tr><td>Πωλήσεις</td>${cellS(st(H1.filter(x=>x.sig<0)))}</tr></table></div>`}
+      else h+=`<p class="sm mut">Άνοιξε μία φορά το 1D για να φορτωθεί η μέτρηση.</p>`;continue}
     const active=now&&now.ok&&now.down&&now.crowd&&!now.flush;
     h+=`<div style="margin:6px 0"><b>#${fx.id} · ${fx.date} · ${fx.title}</b> <span class="pill ${active?"pdn":"pn"}">${active?"ενεργό τώρα":"ανενεργό τώρα"}</span><br><span class="sm mut">${fx.why} Μπλοκάρει: ${fx.tfs.map(t=>({"4h":"4H","4hm":"4H+M","1d":"1D"})[t]).join(", ")}${fx.measure?" · μόνο μέτρηση: "+fx.measure.map(t=>({"4h":"4H","4hm":"4H+M","1d":"1D"})[t]).join(", "):""}.</span></div>`;
     if(now)h+=`<div class="sm" style="margin:2px 0 8px">Τώρα: τάση BTC ${now.down===null?"—":now.down?'<b class="dn">πτωτική</b>':'<span class="up">όχι πτωτική</span>'} (μέσος 20 ημ. ${f1(now.ma)}) · πλήθος ${now.crowd?'<b class="dn">φορτωμένο long</b>':"όχι φορτωμένο"} (L/S ${fin(now.ls)?now.ls.toFixed(2).replace(".",","):"—"}, top ${fin(now.tt)?now.tt.toFixed(2).replace(".",","):"—"}) · ξεφόρτωμα OI 72ω ${now.flush?(now.flush.turn?'<span class="up">ναι · γύρισμα #2</span>':'<span class="up">ναι</span>'):"όχι"}</div>`;
