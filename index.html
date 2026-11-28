@@ -242,7 +242,7 @@ function render(){const C=CACHE[cur],cfg=TFS[cur],M=MODELS[cur];if(!C)return;
     ${(()=>{const row=(lab,X,note)=>{const T=stats(X);return `<tr><td>${lab}<br><span class="sm mut">${note}</span></td><td>${T.n||0}</td><td>${T.n?pct(T.win):"—"}</td><td class="${T.n&&T.avg>=0?"up":"dn"}">${T.n?T.avg.toFixed(1)+" bp":"—"}</td><td class="${T.n&&T.net>=0?"up":"dn"}">${T.n?T.net.toFixed(0)+" bp":"—"}</td></tr>`};
       return `<div class="scroll" style="margin-top:10px"><table><tr><th>Κανόνας</th><th>Ολοκλ.</th><th>Επιτυχία</th><th>Μέσο / σήμα</th><th>Καθαρό</th></tr>${row("α · μία θέση ανά σύμβολο",H.filter(h=>h.first),"αγνοεί σήματα όσο είναι ανοιχτό σήμα στο ίδιο σύμβολο")}${row("β · προσθήκη θέσης (όπως ο έλεγχος)",H,"κάθε σήμα = νέα θέση")}${row("&nbsp;&nbsp;↳ μόνο οι επαναλήψεις",H.filter(h=>!h.first),"όσα ο κανόνας α αγνοεί")}</table></div>`})()}
     <p class="sm mut">📅 = σήμα κοντά σε γεγονός υψηλού αντίκτυπου. «επαν.» = επανάληψη όσο ήταν ανοιχτό σήμα στο ίδιο σύμβολο. ${S.n<100?"⚠️ Λίγα δείγματα: χρειάζονται 100+ για πρώτο συμπέρασμα. ":""}${pend?pend+" σε εξέλιξη.":""}</p>
-    <div class="scroll"><table><tr><th>Ώρα</th><th>Όργανο</th><th>Σήμα</th><th>Πιθ.</th><th>Έκβαση</th><th>bp</th></tr>${H.slice(-15).reverse().map(h=>`<tr><td>${tstr(h.t+cfg.ms)}${evNear(h.t+cfg.ms-EV_POST,h.t+cfg.ms+EV_PRE).length?" 📅":""}</td><td>${nm(h.s)}${h.first?"":' <span class="sm mut">επαν.</span>'}</td><td class="${h.sig>0?"up":"dn"}">${h.sig>0?"ΑΓΟΡΑ":"ΠΩΛΗΣΗ"}</td><td>${pct(h.p)}</td><td>${h.o.how==="exp"?"λήξη":(h.sig*h.o.r>0?"✔ στόχος":"✖ stop")}</td><td class="${h.sig*h.o.r>=0?"up":"dn"}">${(h.sig*h.o.r*1e4).toFixed(0)}</td></tr>`).join("")}</table></div>`;
+    <div class="scroll"><table><tr><th>Ώρα</th><th>Όργανο</th><th>Σήμα</th><th>Πιθ.</th><th>Έκβαση</th><th>bp</th></tr>${H.slice(-15).reverse().map(h=>`<tr><td>${tstr(h.t+cfg.ms)}${evNear(h.t+cfg.ms-EV_POST,h.t+cfg.ms+EV_PRE).length?" 📅":""}</td><td>${nm(h.s)}${h.first?"":' <span class="sm mut">επαν.</span>'}</td><td class="${h.sig>0?"up":"dn"}">${h.sig>0?"ΑΓΟΡΑ":"ΠΩΛΗΣΗ"}</td><td>${pct(h.p)}</td><td>${h.o.how==="exp"?"λήξη":(h.sig*h.o.r>0?"✔ στόχος":"✖ stop")}</td><td class="${h.sig*h.o.r>=0?"up":"dn"}">${(h.sig*h.o.r*1e4).toFixed(0)}</td></tr>`).join("")}</table></div>${typeof allSig==="function"?allSig(C,cfg,M):""}`;
 }
 
 
@@ -503,4 +503,4 @@ boot();
 <script src="tgopen.js?v=33"></script>
 <script src="tgvol.js?v=2"></script>
 <script src="tgchk.js?v=2"></script>
-<script src="tgturn.js?v=7"></script><script src="tgfix.js?v=2"></script></body></html>
+<script src="tgturn.js?v=7"></script><script src="tgfix.js?v=3"></script><script src="tgall.js?v=1"></script></body></html>
