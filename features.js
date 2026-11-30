@@ -43,10 +43,60 @@ function symFeatures(b,fund,oi,tf){
     // taker 5m: live ts == archive ts (no shift); OI/LS 4h: live ts == archive ts+5m
     X.taker_bar=b.ct.map(ct=>asofBack(oi.tkts,tkb,ct,BAR));X.taker8=roll(X.taker_bar,8,mean);
   }
+  try{trendFeatures(b,X)}catch(e){} try{X._atrTmp=atr;amtFeatures(b,X)}catch(e){} delete X._atrTmp; // v3: ποτέ να μη σπάσει τα παλιά μοντέλα
   const s4=shift(c,4),s16=shift(c,16);X.r4raw=c.map((x,i)=>Math.log(x/s4[i]));X.r16raw=c.map((x,i)=>Math.log(x/s16[i]));
   for(const k in X) if(k!=='hr'&&k!=='dow') X[k]=X[k].map(F);
   X._atr=atr;return X;
 }
+
+// ---- Τάση (4H v3) — ίδιος κώδικας για σελίδα, notifier και εκπαίδευση ----
+function ewmA(a,al){const o=new Array(a.length).fill(NaN);let m=NaN;for(let i=0;i<a.length;i++){const x=a[i];if(Number.isNaN(x)){o[i]=m;continue}m=Number.isNaN(m)?x:al*x+(1-al)*m;o[i]=m}return o}
+function adxF(h,l,c,n){const N=c.length,pdm=new Array(N).fill(0),ndm=new Array(N).fill(0),tr=new Array(N).fill(NaN);
+  for(let i=0;i<N;i++){const up=i?h[i]-h[i-1]:NaN,dn=i?l[i-1]-l[i]:NaN;if(up>dn&&up>0)pdm[i]=up;if(dn>up&&dn>0)ndm[i]=dn;
+    const a=h[i]-l[i];if(Number.isNaN(a))continue;tr[i]=i?Math.max(a,Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])):a}
+  const al=1/n,at=ewmA(tr,al),p=ewmA(pdm,al),m=ewmA(ndm,al);const pdi=p.map((x,i)=>x/at[i]),ndi=m.map((x,i)=>x/at[i]);
+  const dx=pdi.map((x,i)=>Math.abs(x-ndi[i])/(x+ndi[i]));const ad=ewmA(dx,al).map(x=>x*100);return[ad,pdi.map((x,i)=>(x-ndi[i])/(x+ndi[i]))]}
+function trendFeatures(b,X){const c=b.c,h=b.h,l=b.l,n=c.length,lc=c.map(Math.log);
+  const ad=c.map((x,i)=>i?Math.abs(x-c[i-1]):NaN);
+  for(const k of[24,96]){const s=roll(ad,k,sum);X['er'+k]=c.map((x,i)=>i>=k?Math.abs(x-c[i-k])/s[i]:NaN)}
+  for(const k of[48,168]){const o=new Array(n).fill(NaN),mx_=(k-1)/2;let sxx=0;for(let q=0;q<k;q++)sxx+=(q-mx_)*(q-mx_);
+    for(let i=k-1;i<n;i++){let my=0;for(let q=0;q<k;q++)my+=lc[i-k+1+q];my/=k;let sxy=0,syy=0;for(let q=0;q<k;q++){const d=lc[i-k+1+q]-my;sxy+=(q-mx_)*d;syy+=d*d}
+      let r=sxy/Math.sqrt(sxx*syy);if(!Number.isFinite(r))continue;r=Math.max(-0.9999,Math.min(0.9999,r));o[i]=r*Math.sqrt(k-2)/Math.sqrt(1-r*r)}X['slope'+k]=o}
+  let[a4,d4]=adxF(h,l,c,14);X.adx4h=a4;X.di4h=d4;
+  const hd=roll(h,6,mx),ld=roll(l,6,mn);let[a1,d1]=adxF(hd,ld,c,84);X.adx1d=a1;X.di1d=d1;
+  const e120=ewm(c,120),e300=ewm(c,300),e600=ewm(c,600);
+  X.d_e20=c.map((x,i)=>Math.log(x/e120[i]));X.d_e20_sl=e120.map((x,i)=>i>=6?Math.log(x/e120[i-6])*100:NaN);X.d_e50_sl=e300.map((x,i)=>i>=6?Math.log(x/e300[i-6])*100:NaN);
+  X.w_e20=c.map((x,i)=>Math.log(x/e600[i]));X.w_e20_sl=e600.map((x,i)=>i>=42?Math.log(x/e600[i-42])*100:NaN);
+  for(const k of[24,96]){const H1=roll(h,k,mx),L1=roll(l,k,mn),H0=shift(H1,k),L0=shift(L1,k);X['struct'+k]=c.map((_,i)=>Math.sign(H1[i]-H0[i])+Math.sign(L1[i]-L0[i]))}
+  const e50=ewm(c,50);const age=new Array(n).fill(NaN);let run=0,ps=0;for(let i=0;i<n;i++){const sd=Math.sign(c[i]-e50[i]);run=(sd===ps)?run+1:1;ps=sd;age[i]=sd*Math.min(run,300)}X.age50=age;
+  X.align=c.map((_,i)=>Math.sign(X.slope48[i])+Math.sign(X.d_e20_sl[i])+Math.sign(X.w_e20_sl[i]));
+  const rg=c.map((_,i)=>h[i]-l[i]),ar=roll(rg,42,mean),H180=roll(h,180,mx),L180=roll(l,180,mn);
+  X.dd180=c.map((x,i)=>(x-H180[i])/ar[i]);X.du180=c.map((x,i)=>(x-L180[i])/ar[i]);
+}
+
+// ---- AMT (value area / sweeps) από 4h κεριά: προφίλ όγκου ανά ημέρα UTC και 7 ημερών ----
+function profile(h,l,v,i0,i1,NB){let lo=Infinity,hi=-Infinity;for(let i=i0;i<=i1;i++){if(l[i]<lo)lo=l[i];if(h[i]>hi)hi=h[i]}
+  if(!(hi>lo))return null;const w=(hi-lo)/NB,bin=new Array(NB).fill(0);
+  for(let i=i0;i<=i1;i++){const a=Math.max(0,Math.floor((l[i]-lo)/w)),z=Math.min(NB-1,Math.floor((h[i]-lo)/w));const q=v[i]/(z-a+1);for(let k=a;k<=z;k++)bin[k]+=q}
+  let p=0;for(let k=1;k<NB;k++)if(bin[k]>bin[p])p=k;const tot=bin.reduce((x,y)=>x+y,0);let a=p,z=p,acc=bin[p];
+  while(acc<0.7*tot&&(a>0||z<NB-1)){const dn=a>0?bin[a-1]:-1,up=z<NB-1?bin[z+1]:-1;if(up>=dn){z++;acc+=bin[z]}else{a--;acc+=bin[a]}}
+  return{poc:lo+(p+0.5)*w,val:lo+a*w,vah:lo+(z+1)*w}}
+function amtFeatures(b,X){const c=b.c,h=b.h,l=b.l,v=b.v,n=c.length,atr=X._atrTmp;
+  const day=b.t.map(t=>Math.floor(t/864e5));const first={};for(let i=0;i<n;i++)if(!(day[i] in first))first[day[i]]=i;
+  const D={},W={};const days=Object.keys(first).map(Number).sort((a,b)=>a-b);
+  for(let k=0;k<days.length;k++){const d=days[k],i0=first[d],i1=(k+1<days.length?first[days[k+1]]:n)-1;if(i1-i0+1<6)continue;D[d]=profile(h,l,v,i0,i1,24);
+    const j0=i1-41;if(j0>=0)W[d]=profile(h,l,v,j0,i1,36)}
+  const f=(nm)=>X[nm]=new Array(n).fill(NaN);["vp_poc","vp_vah","vp_val","vp_pos","vp_mig","vpw_poc","vpw_pos","vp_acc6","sweep","sweep_age"].forEach(f);
+  let lastSw=0,swAge=NaN;
+  for(let i=0;i<n;i++){const a=atr[i];const P=D[day[i]-1],P2=D[day[i]-2],Q=W[day[i]-1];
+    if(P&&a>0){X.vp_poc[i]=(c[i]-P.poc)/a;X.vp_vah[i]=(c[i]-P.vah)/a;X.vp_val[i]=(c[i]-P.val)/a;X.vp_pos[i]=(c[i]-P.val)/(P.vah-P.val);if(P2)X.vp_mig[i]=(P.poc-P2.poc)/a;
+      let s=0;for(let j=Math.max(0,i-5);j<=i;j++){if(c[j]>P.vah)s++;else if(c[j]<P.val)s--}X.vp_acc6[i]=s}
+    if(Q&&a>0){X.vpw_poc[i]=(c[i]-Q.poc)/a;X.vpw_pos[i]=(c[i]-Q.val)/(Q.vah-Q.val)}
+    // sweep: σπάει το υψηλό/χαμηλό των 24 προηγούμενων κεριών και κλείνει πίσω μέσα (+1 = sweep χαμηλού/ανάκτηση, −1 = sweep υψηλού/απόρριψη)
+    let sw=0;if(i>=24){let H=-Infinity,L=Infinity;for(let j=i-24;j<i;j++){if(h[j]>H)H=h[j];if(l[j]<L)L=l[j]}if(l[i]<L&&c[i]>L)sw=1;else if(h[i]>H&&c[i]<H)sw=-1}
+    X.sweep[i]=sw;if(sw){lastSw=sw;swAge=0}else if(!Number.isNaN(swAge))swAge++;X.sweep_age[i]=Number.isNaN(swAge)?NaN:lastSw*Math.max(0,48-Math.min(swAge,48))}
+}
+const TREND_BTC=["er96","slope168","di1d","align","w_e20","struct96"];
 // all: {SYM:{bars,X}} aligned by open time. Returns feature rows for index of each sym's bar at time t.
 function crossAt(all,syms,t,useOI){
   const rows={};const get=(s)=>{const A=all[s];if(!A)return -1;return A.idx.get(t)??-1};
@@ -59,7 +109,8 @@ function crossAt(all,syms,t,useOI){
   let moi=NaN;if(useOI){const a=[];for(const s of syms){const i=get(s);if(i>=0&&all[s].X.oi_c4){const x=all[s].X.oi_c4[i];if(!Number.isNaN(x))a.push(x)}}moi=a.length?mean(a):NaN}
   for(const s of syms){const i=get(s);if(i<0)continue;const X=all[s].X;
     rows[s]={btc_r1:bi<0?NaN:B.X.r1[bi],btc_r4:bi<0?NaN:B.X.r4[bi],btc_r16:bi<0?NaN:B.X.r16[bi],btc_cvd16:bi<0?NaN:B.X.cvd16[bi],btc_vol16:bi<0?NaN:B.X.vol16[bi],
-      breadth4:b4,breadth16:b16,up_share:up,rs16:X.r16raw[i]-b16,rs_rank:rank(X.r16raw[i]),sym_id:syms.indexOf(s),mkt_oi_c4:moi};}
+      breadth4:b4,breadth16:b16,up_share:up,rs16:X.r16raw[i]-b16,rs_rank:rank(X.r16raw[i]),sym_id:syms.indexOf(s),mkt_oi_c4:moi};
+    for(const k of TREND_BTC)rows[s]['btc_'+k]=bi<0||!B.X[k]?NaN:B.X[k][bi];}
   return rows;
 }
 function vector(M,X,i,cross){return M.features.map(f=>{if(f in cross)return cross[f];const a=X[f];return a?a[i]:NaN})}

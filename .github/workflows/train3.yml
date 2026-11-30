@@ -1,0 +1,58 @@
+name: train-4h3
+# Νέα εκπαίδευση του μοντέλου 4H (v3: Τάση + AMT) — τρέχει μόνο με το χέρι.
+# Το μοντέλο φτιάχνεται και κρυπτογραφείται ΜΕΣΑ στο runner· στο repo ανεβαίνει μόνο το κρυπτογραφημένο models3.enc.
+# Στα logs τυπώνονται μόνο νούμερα αξιολόγησης, όχι το μοντέλο.
+on:
+  workflow_dispatch:
+    inputs:
+      end:
+        description: "Τελευταία μέρα δεδομένων (YYYY-MM-DD) — κενό = χθες"
+        required: false
+        default: ""
+permissions:
+  contents: write
+concurrency: train-4h3
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q lightgbm==4.6.0 numpy scikit-learn
+      - name: Λήψη ιστορικού (data.binance.vision)
+        run: python3 -I scripts/train/dl.py /tmp/d
+        env:
+          END: ${{ inputs.end }}
+      - name: Πρόσφατο funding
+        run: node scripts/train/fund.js /tmp/d/fund.json
+      - name: Χαρακτηριστικά (ίδιο features.js με τη σελίδα)
+        run: node --max-old-space-size=8000 scripts/train/build3.js /tmp/d features.js /tmp/ds /tmp/d/fund.json
+      - name: Έλεγχος εκτός δείγματος (εκπαίδευση έως 31/10, δοκιμή Νοέμβριος)
+        env:
+          TG_VER: 4h-v3
+          TG_SEEDS: "7,11,23"
+        run: python3 scripts/train/train.py /tmp/ds 2026-10-31 /tmp/m_eval.json 2026-11-01 2026-12-31
+      - name: Τελική εκπαίδευση (όλα τα δεδομένα)
+        env:
+          TG_VER: 4h-v3
+          TG_SEEDS: "7,11,23"
+        run: python3 scripts/train/train.py /tmp/ds all /tmp/m.json
+      - name: Ταύτιση με τη σελίδα
+        run: node scripts/train/check.js /tmp/ds /tmp/m.json
+      - name: Κρυπτογράφηση
+        run: node scripts/train/encrypt.js /tmp/m.json models3.enc 4h3
+        env:
+          TG_MODEL_KEY: ${{ secrets.TG_MODEL_KEY }}
+      - name: Commit
+        run: |
+          rm -f /tmp/m.json /tmp/m_eval.json
+          git config user.name "train-bot"
+          git config user.email "train-bot@users.noreply.github.com"
+          git add models3.enc
+          git diff --cached --quiet || (git commit -m "models3.enc: νέο μοντέλο 4H v3" && git pull --rebase && git push)

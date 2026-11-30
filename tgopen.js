@@ -193,10 +193,10 @@ const CSS=`.tgx{position:relative;padding:16px;border:1px solid #22304a;border-r
 #tgNav button{flex:1;min-width:0;border:0;background:transparent;color:#8592a6;font:700 12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;padding:9px 4px;border-radius:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tgNav button b{display:block;font-size:17px;line-height:1.1;font-weight:400}#tgNav button.on{background:linear-gradient(180deg,rgba(59,130,246,.28),rgba(59,130,246,.12));color:#e8eef7;box-shadow:inset 0 0 0 1px rgba(59,130,246,.55),0 0 18px rgba(59,130,246,.25)}
 .tgHide{display:none!important}body.tgTabs .wrap{padding-bottom:96px}@media(max-width:640px){.tgx{padding:12px}.tgx .ldKp{grid-template-columns:repeat(2,minmax(0,1fr))!important}.tgx .ldKp.ldK3{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px}.tgx .ldK3 .ldF{padding:8px 7px}.tgx .ldK3 .ldF .v{font-size:16px!important}}`;
-const TABS=[["load","⚡","Φόρτωμα"],["open","⏱","Άνοιγμα"],["whale","🐋","Φάλαινες"],["model","🧠","Μοντέλο"],["sum","📋","Σύνοψη"]];
+const TABS=[["live","🔎","Ζωντανό"],["load","⚡","Φόρτωμα"],["open","⏱","Άνοιγμα"],["whale","🐋","Φάλαινες"],["model","🧠","Μοντέλο"],["sum","📋","Σύνοψη"]];
 function setTab(k){if(!TABS.some(t=>t[0]===k))k="load";S.tab=k;ls.set("tg.tab",k);const app=$("app");for(const c of app.children){if(c.tagName==="HEADER"){for(const h of c.children)if(!h.classList.contains("logo"))h.classList.toggle("tgHide",k!=="model");continue}c.classList.toggle("tgHide",(c.dataset.tab||"model")!==k)}for(const b of document.querySelectorAll("#tgNav button"))b.classList.toggle("on",b.dataset.k===k);tick(true);try{window.scrollTo(0,0)}catch(e){}}
 function build(){const st=document.createElement("style");st.textContent=CSS;document.head.appendChild(st);document.body.classList.add("tgTabs");const app=$("app");
-  for(const c of app.children){if(c.tagName==="HEADER")continue;c.dataset.tab=c.id==="ldCard"?"load":c.id==="opCard"?"open":c.id==="whCard"?"whale":c.id==="smCard"?"sum":"model"}
+  for(const c of app.children){if(c.tagName==="HEADER")continue;c.dataset.tab=c.id==="lvCard"?"live":c.id==="ldCard"?"load":c.id==="opCard"?"open":c.id==="whCard"?"whale":c.id==="smCard"?"sum":"model"}
   const anc=[["auto","Αυτόματα: το τελευταίο άνοιγμα"],["tokyo","Τόκιο 09:00 JST"],["london","Λονδίνο 08:00 UK"],["nydata","Δεδομένα ΗΠΑ 08:30 ET"],["nystock","Μετοχές ΗΠΑ 09:30 ET"],["h1","Τελευταία 60′"]];
   $("smCard").innerHTML=`<div class="ldTop"><div class="ldTitle">📋 <b>Σύνοψη</b></div><span class="ldLive"><i></i>ΖΩΝΤΑΝΟ 60″</span></div><div id="smBody">${ERR("Φόρτωση…")}</div>`;
   $("opCard").innerHTML=`<div class="ldTop"><div class="ldTitle">⏱ Άνοιγμα <b>& φάσεις</b></div><span class="ldLive"><i></i>ΖΩΝΤΑΝΟ 15″ <span id="opAt"></span></span></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${symSel("opSym")}<select id="opAnc" class="btn">${anc.map(([k,n])=>`<option value="${k}"${k===S.anchor?" selected":""}>${n}</option>`).join("")}</select></div><div id="opBody">${ERR("Φόρτωση…")}</div>`;
@@ -205,7 +205,7 @@ function build(){const st=document.createElement("style");st.textContent=CSS;doc
   const nav=document.createElement("nav");nav.id="tgNav";nav.innerHTML=TABS.map(([k,i,n])=>`<button data-k="${k}"><b>${i}</b>${n}</button>`).join("");document.body.appendChild(nav);nav.onclick=e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.k)};
   const onSym=v=>{S.sym=v;ls.set("tg.x.sym",v);$("opSym").value=v;$("whSym").value=v;S.bars=null;S.oih=null;S.wall=null;S.rat=null;S.spot=null;S.T={};$("opBody").innerHTML=ERR("Φόρτωση…");tapeStart();tick(true)};
   $("opSym").onchange=e=>onSym(e.target.value);$("whSym").onchange=e=>onSym(e.target.value);$("opAnc").onchange=e=>{S.anchor=e.target.value;ls.set("tg.x.anchor",S.anchor);renderOpen()};
-  setTab("sum")}
+  setTab("live")}
 const due=(k,ms)=>{const n=Date.now();if(n-(S.T[k]||0)>=ms){S.T[k]=n;return true}return false};
 const run=(f,r,errKey)=>f().then(()=>{if(errKey)S[errKey]=null;r()}).catch(e=>{if(errKey)S[errKey]="Δεν φόρτωσε ("+e.message+"). Ξαναδοκιμάζει.";r()});
 function tick(force){if(document.hidden)return;if(force)S.T={};

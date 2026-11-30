@@ -1,0 +1,101 @@
+/* TG Πρόβλεψη · ενιαίο μοντέρνο στυλ (ίδιο με την «Ζωντανή εικόνα»). Μόνο εμφάνιση: δεν αλλάζει λογική ή δεδομένα. */
+:root{--line:#1d2a42;--card:#0e1626;--g-card:linear-gradient(180deg,#0f1828,#0a101b);--g-tile:linear-gradient(180deg,#0e1626,#0a101b);--r-card:20px;--r-tile:16px}
+body{background:radial-gradient(1200px 500px at 10% -10%,rgba(59,130,246,.10),transparent 60%),radial-gradient(900px 400px at 100% 0%,rgba(245,179,1,.05),transparent 60%),var(--bg);background-attachment:fixed}
+.logo{font-size:22px;font-weight:850;letter-spacing:-.4px}
+/* κάρτες */
+.card{background:var(--g-card);border:1px solid var(--line);border-radius:var(--r-card);padding:18px;margin-bottom:16px;box-shadow:0 0 0 1px rgba(59,130,246,.04),0 14px 40px rgba(0,0,0,.35)}
+.card h3,.card>h2{font-size:17px;font-weight:850;letter-spacing:.2px}
+/* επικεφαλίδες ενοτήτων */
+.h,.ldSec{display:flex;align-items:center;gap:10px;font:800 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif!important;letter-spacing:2px;text-transform:uppercase;color:#cdd8ea!important;margin:4px 0 12px}
+.h:after,.ldSec:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#2a3a5a,transparent)}
+/* πλακίδια */
+.k,.ldF{background:var(--g-tile);border:1px solid var(--line);border-radius:var(--r-tile);padding:13px 14px}
+.k .t,.ldF .t{font:700 10.5px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:1.3px;text-transform:uppercase;color:#7f8fa8}
+.k .v{font-size:26px;font-weight:850;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.k.sig{border-color:rgba(34,197,94,.45);box-shadow:inset 0 3px 0 #22c55e}.k.sigd{border-color:rgba(239,68,68,.45);box-shadow:inset 0 3px 0 #ef4444}
+.cards4{gap:12px}
+/* κουμπιά, επιλογές, καρτέλες timeframe */
+.btn{background:#0d1524;border:1px solid var(--line);color:#b7c3d6;padding:8px 15px;border-radius:99px;font-weight:700;font-size:13px;transition:background .15s,box-shadow .15s}
+.btn:hover{border-color:#2a3a5a;color:#e8eef7}
+.btn.on,#tabs .btn.on,#tabs button.on{color:#fff;border-color:rgba(59,130,246,.7);background:linear-gradient(180deg,rgba(59,130,246,.38),rgba(59,130,246,.14));box-shadow:0 0 18px rgba(59,130,246,.25)}
+select.btn{padding-right:30px}
+.badge,.note{border-radius:14px}
+/* ετικέτες */
+.pill,.ldChip{padding:3px 11px;border-radius:99px}
+.pb{height:8px;border-radius:99px;background:rgba(239,68,68,.55)}.pb i{border-radius:99px}
+/* πίνακες */
+table{border-collapse:separate;border-spacing:0}
+th{font:700 10.5px ui-monospace,"SF Mono",Menlo,monospace!important;letter-spacing:1.2px;text-transform:uppercase;color:#7f8fa8!important;padding:9px 8px!important;border-bottom:1px solid #22304a!important;background:rgba(10,16,27,.6)}
+td{padding:8px 8px!important;border-bottom:1px solid rgba(29,42,66,.6)!important}
+tbody tr:hover td,table tr:hover td{background:rgba(59,130,246,.05)}
+tr.sel td{background:rgba(59,130,246,.12)!important}
+.scroll{border:1px solid var(--line);border-radius:14px;background:rgba(9,14,24,.5)}
+.scroll table{margin:0}
+.row{border-bottom:1px dashed rgba(29,42,66,.8)}
+/* ανοιγόμενα */
+details{border:1px solid var(--line);border-radius:14px;background:var(--g-tile);padding:10px 14px;margin-top:10px}
+details>summary{cursor:pointer;font-weight:750;color:#cdd8ea;list-style:none}details>summary::-webkit-details-marker{display:none}
+details>summary:before{content:"▸";display:inline-block;margin-right:8px;color:#3b82f6;transition:transform .15s}details[open]>summary:before{transform:rotate(90deg)}
+/* είσοδος */
+#gate .card{padding:24px}input{border-radius:14px;background:#0b1220;border-color:#22304a}.go{border-radius:14px;background:linear-gradient(180deg,#4b8ff7,#2f6fe0);box-shadow:0 8px 24px rgba(59,130,246,.35)}
+@media(max-width:640px){.card{padding:14px;border-radius:18px}.k .v{font-size:21px}}
+/* ===== v2: όλες οι καρτέλες στο ύφος της «Ζωντανής εικόνας» ===== */
+/* καθαρά γράμματα στους αριθμούς (όχι γραφομηχανή) */
+#app .ldF .v,#app .k .v,#app .ldEv .tm,#app .ldEv .px b{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif!important;font-weight:800;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
+#app table td{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif!important;font-variant-numeric:tabular-nums}
+#app table.ldTb td{font-size:13.5px;font-weight:600}
+/* κάρτες ενοτήτων: ίδιο φόντο και ίδιο πλέγμα με τη Ζωντανή */
+#app .card,#app .tgx,#ldCard{border-radius:22px!important;border-color:#22304a!important;background:radial-gradient(900px 260px at 0% -10%,rgba(59,130,246,.14),transparent 60%),radial-gradient(700px 240px at 100% 0%,rgba(245,179,1,.06),transparent 60%),linear-gradient(180deg,#0e1524,#0a0f1a)!important}
+#ldCard:before{display:none}
+#app .ldTitle{font-size:18px;font-weight:850}
+/* πλακίδια = κουτιά των ανοιγμάτων της Ζωντανής */
+#app .ldF,#app .k,#app .ldSess>div{border:1px solid #1d2a42;border-radius:16px;padding:12px 14px;background:linear-gradient(180deg,#0e1626,#0a101b)}
+#app .ldF .t,#app .k .t,#app .ldSess .t{font:700 10.5px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:1.4px;text-transform:uppercase;color:#7f8fa8}
+#app .ldF .v{font-size:21px;margin-top:4px}#app .ldKp .ldF .v{font-size:24px}
+#app .ldKp,#app .ldFacts{gap:10px}
+/* μεγάλο κουτί κατάστασης = hero της Ζωντανής */
+#app .ldHero{border:1px solid #233352;border-radius:20px;padding:18px;background:radial-gradient(500px 200px at 0% 0%,rgba(59,130,246,.18),transparent 70%),linear-gradient(180deg,#0f1a2e,#0a111d);backdrop-filter:none}
+#app .ldHero.L{border-color:rgba(34,197,94,.5);background:radial-gradient(500px 200px at 0% 0%,rgba(34,197,94,.16),transparent 70%),linear-gradient(180deg,#0f1a2e,#0a111d);box-shadow:0 0 24px rgba(34,197,94,.10)}
+#app .ldHero.S{border-color:rgba(239,68,68,.5);background:radial-gradient(500px 200px at 0% 0%,rgba(239,68,68,.16),transparent 70%),linear-gradient(180deg,#0f1a2e,#0a111d);box-shadow:0 0 24px rgba(239,68,68,.10)}
+#app .ldHero.W{border-color:rgba(245,179,1,.45);background:radial-gradient(500px 200px at 0% 0%,rgba(245,179,1,.13),transparent 70%),linear-gradient(180deg,#0f1a2e,#0a111d);box-shadow:0 0 24px rgba(245,179,1,.08)}
+#app .ldState{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;font-size:26px;font-weight:850;letter-spacing:-.3px}
+/* γραμμές ακολουθίας/φάσεων */
+#app .ldEv{border-radius:14px;border-color:#1d2a42;background:linear-gradient(180deg,#0e1626,#0a101b);padding:11px 13px}
+#app .ldEv{border-left:3px solid #3a4763}#app .ldEv.L{border-left-color:#22c55e}#app .ldEv.S{border-left-color:#ef4444}
+#app .ldEv.hot{background:linear-gradient(180deg,rgba(59,130,246,.16),#0a101b)}
+/* πίνακες: στρογγυλό πλαίσιο, ήρεμες γραμμές */
+#app .scroll{border:1px solid #1d2a42;border-radius:16px;background:linear-gradient(180deg,#0c1422,#0a101b)}
+#app table.ldTb th,#app table.ldTb td:first-child,#app table.ldTb th:first-child{background:#0c1422}
+#app table.ldTb td{border-bottom:1px solid #141e31}
+#app table.ldTb tbody tr:hover td{background:#111c30}
+/* ετικέτες σαν τα «χάπια» της Ζωντανής */
+#app .ldChip,#app .pill{padding:4px 11px;border-radius:99px;font-weight:750}
+/* μπάρες αγοραστών/πωλητών */
+#app .pb{height:7px;border-radius:99px;background:rgba(239,68,68,.6)}#app .pb i{border-radius:99px;background:#22c55e}
+/* κουτιά ελέγχου: να μη τεντώνουν σε όλο το πλάτος */
+#app input[type=checkbox]{width:auto!important;padding:0;border-radius:4px}
+@media(max-width:640px){#app .ldState{font-size:21px}#app .ldF .v{font-size:18px}#app .ldKp .ldF .v{font-size:20px}#app .ldHero{padding:14px}}
+/* ===== v3: χρώμα & φως όπως στη Ζωντανή ===== */
+/* επικεφαλίδες ακριβώς όπως στη Ζωντανή (χωρίς ρόμβο) */
+#app .ldSec{font:800 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif!important;letter-spacing:2px;color:#cdd8ea!important;margin:24px 0 12px}
+#app .ldSec:before{display:none}
+/* κάθε κουτί παίρνει το χρώμα της τιμής του: γραμμή πάνω + απαλό φόντο (όπως τα 5′/15′/30′ της Ζωντανής) */
+#app .ldF,#app .k{--c:#2a3a5a;border-top:3px solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 9%,#0e1626),#0a101b)}
+#app .ldF:has(>.v.up),#app .k:has(>.v.up){--c:#22c55e}
+#app .ldF:has(>.v.dn),#app .k:has(>.v.dn){--c:#ef4444}
+#app .ldF:has(>.v.wa),#app .k:has(>.v.wa){--c:#f5b301}
+#app .ldF.z{--c:#2a3a5a}
+/* οι μεγάλοι αριθμοί «φωτίζουν» ελαφρά στο χρώμα τους */
+#app .ldF .v.up,#app .k .v.up,#app .ldState.up{text-shadow:0 0 18px rgba(34,197,94,.35)}
+#app .ldF .v.dn,#app .k .v.dn,#app .ldState.dn{text-shadow:0 0 18px rgba(239,68,68,.35)}
+#app .ldF .v.wa,#app .k .v.wa{text-shadow:0 0 18px rgba(245,179,1,.3)}
+/* μεγάλο κουτί: η ανάγνωση σαν «χάπι» όπως οι ενδείξεις της Ζωντανής */
+#app .ldHero .sub{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:12px;border:1px solid #233352;background:rgba(10,16,27,.55);color:#b7c3d6;font-size:13px}
+#app .ldHero.S .sub{border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.07)}
+#app .ldHero.L .sub{border-color:rgba(34,197,94,.35);background:rgba(34,197,94,.07)}
+#app .ldHero.W .sub{border-color:rgba(245,179,1,.35);background:rgba(245,179,1,.06)}
+/* ετικέτες μέσα σε πίνακες με λάμψη */
+#app .ldChip{box-shadow:0 0 12px color-mix(in srgb,currentColor 22%,transparent);background:color-mix(in srgb,currentColor 10%,transparent)}
+#app .pill.pup{box-shadow:0 0 12px rgba(34,197,94,.2)}#app .pill.pdn{box-shadow:0 0 12px rgba(239,68,68,.2)}
+/* σημειώσεις στο κάτω μέρος πιο ήπιες */
+#app .card>p.sm.mut,#app .tgx>p.sm.mut{border-top:1px solid #1d2a42;padding-top:10px}

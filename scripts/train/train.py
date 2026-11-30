@@ -19,7 +19,17 @@ import os
 if os.environ.get("TG_P"): P.update(json.loads(os.environ["TG_P"]))
 NR = int(os.environ.get("TG_NR", "400"))
 ds = lgb.Dataset(X[tr], y[tr], feature_name=meta["zNames"], categorical_feature=[0], free_raw_data=False)
-B = lgb.train(P, ds, num_boost_round=NR)
+# v3: μέσος όρος πολλών εκπαιδεύσεων (seeds) — σταθερότερο αποτέλεσμα. Εξάγεται ως ένα σύνολο δέντρων με φύλλα × 1/k (= μέσος raw score).
+SEEDS = [int(x) for x in os.environ.get("TG_SEEDS", "7").split(",")]
+class Ens:
+    def __init__(self, bs): self.bs = bs
+    def predict(self, Z, raw_score=False):
+        r = np.mean([b.predict(Z, raw_score=True) for b in self.bs], axis=0)
+        return r if raw_score else 1 / (1 + np.exp(-r))
+Bs = []
+for sd in SEEDS:
+    Q = dict(P); Q["seed"] = sd; Bs.append(lgb.train(Q, ds, num_boost_round=NR))
+B = Ens(Bs)
 print("train rows", int(tr.sum()), "pos rate", round(float(y[tr].mean()), 4))
 
 def evaluate(a, b, label):
@@ -34,16 +44,14 @@ def evaluate(a, b, label):
 if len(sys.argv) > 5: evaluate(sys.argv[4], sys.argv[5], "test")
 
 # ---------- εξαγωγή ----------
-D = B.dump_model()
-fi = {nm: k for k, nm in enumerate(D["feature_names"])}
-trees = []
-for tinfo in D["tree_info"]:
+trees = []; SC = 1.0 / len(Bs)
+for tinfo in [ti for b in Bs for ti in b.dump_model()["tree_info"]]:
     T = dict(f=[], t=[], ml=[], l=[], r=[], leaf=[], v=[], c=[], b=[], bs=[])
     def node(nd):
         i = len(T["f"])
         for k in ("f", "t", "ml", "l", "r", "leaf", "v", "c", "b"): T[k].append(0)
         if "leaf_value" in nd:
-            T["leaf"][i] = 1; T["v"][i] = nd["leaf_value"]; return i
+            T["leaf"][i] = 1; T["v"][i] = nd["leaf_value"] * SC; return i
         T["f"][i] = nd["split_feature"]
         miss = nd.get("missing_type", "None"); dl = bool(nd.get("default_left", False))
         if nd["decision_type"] == "==":
@@ -60,7 +68,7 @@ for tinfo in D["tree_info"]:
 feats = meta["features"]
 model = dict(catmap=list(range(len(meta["syms"]))), tf="4h", N=N, k=meta["K"], features=feats, syms=meta["syms"], base=0.0,
              trained_to=dt.datetime.fromtimestamp(min(cut_ms, t.max() + H4) / 1000, dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
-             trees=trees, version="4h-v2")
+             trees=trees, version=os.environ.get("TG_VER", "4h-v2"))
 json.dump(model, open(outp, "w"), separators=(",", ":"))
 # δείγμα για έλεγχο ταύτισης με το walk() της σελίδας
 rs = np.random.RandomState(1).choice(n, 3000, replace=False)

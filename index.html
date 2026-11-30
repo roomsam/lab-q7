@@ -69,7 +69,7 @@ table.ldTb tr.ldSep td{position:static;background:#0a0f1a;color:#9fb0c9;font:700
 .c-up{color:var(--up);border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.10)}.c-dn{color:var(--dn);border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.10)}.c-wa{color:var(--warn);border-color:rgba(245,179,1,.4);background:rgba(245,179,1,.08)}.c-mut{color:var(--mut);border-color:var(--line);background:#101827}
 @media(max-width:1000px){.ldKp{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:640px){#ldCard{padding:12px}.ldFacts{grid-template-columns:repeat(2,minmax(0,1fr))}.ldKp{grid-template-columns:repeat(2,minmax(0,1fr))}.ldSess{grid-template-columns:1fr 1fr}.ldSess .hist{grid-column:1/-1}.ldState{font-size:19px}.ldF .v{font-size:17px}.ldKp .ldF .v{font-size:20px}}
-</style></head><body><div class="wrap">
+</style><link rel="stylesheet" href="tgtheme.css?v=1"></head><body><div class="wrap">
 <div id="gate" class="card"><div class="logo">Trading<b>Gym</b> · Πρόβλεψη</div><p class="mut">Γράψε τον κωδικό για να ξεκλειδώσει το μοντέλο σε αυτή τη συσκευή.</p>
 <input id="pw" type="password" autocomplete="current-password" placeholder="Κωδικός"><button class="go" id="unlock">Άνοιγμα</button><p id="gmsg" class="sm mut"></p></div>
 <div id="app" style="display:none">
@@ -86,6 +86,7 @@ table.ldTb tr.ldSep td{position:static;background:#0a0f1a;color:#9fb0c9;font:700
 <div class="scroll" id="ldT" style="max-height:640px;overflow-y:auto"></div>
 <details style="margin-top:8px"><summary class="sm" style="cursor:pointer;color:var(--mut)">Ημερολόγιο (σε αυτή τη συσκευή) · τι είπε και τι έκανε το BTC μετά</summary><div id="ldL" style="margin-top:8px"></div></details>
 <p class="sm mut" style="margin:8px 0 0">⏸ απορρόφηση: πωλητές/ρευστοποιήσεις που δεν ρίχνουν την τιμή ενώ το OI κρατάει, ή μεγάλοι ▲ με λιανική ▼ σε σταθερό OI (μεταφορά θέσεων). Ρευστοποιήσεις = δείγμα Binance, μόνο όσο η σελίδα είναι ανοιχτή. 🟡 φόρτωμα → παρακολούθηση · 🎯 είσοδος μετά από σκούπισμα της άκρης και επιστροφή με νέο OI (η άκρη του fake = αναφορά stop) · 🔴 εξασθένηση: νέα άκρα ενώ το OI φεύγει · ❌ τέλος: χάθηκε το ενδιαφέρον ή ρευστοποίηση στην άλλη πλευρά. Ξεχωριστό στρώμα από το μοντέλο 4H, δεν το αλλάζει. Μετρημένο 2021–26 σε 22 crypto· η απορρόφηση σημειώνεται ως ασθενέστερη. <span id="ldErr" class="wa"></span></p></div>
+<div class="card tgx" id="lvCard"></div>
 <div class="card tgx" id="smCard"></div>
 <div class="card tgx" id="opCard"></div>
 <div class="card tgx" id="whCard"></div>
@@ -105,15 +106,15 @@ table.ldTb tr.ldSep td{position:static;background:#0a0f1a;color:#9fb0c9;font:700
 <div class="card"><div class="h" id="exh">Σκιώδης εκτέλεση 4H · post-only (προσομοίωση)</div><div id="exec"><p class="mut sm">Φόρτωση…</p></div></div>
 <p class="sm mut">Πειραματικό εργαλείο για προσωπική χρήση. Πιθανότητες από μοντέλο, όχι βεβαιότητες. Στόχος/stop = ±1 ATR, λήξη μετά από Ν κεριά. Κόστη 8 bp ανά trade στα «καθαρά».</p>
 </div></div>
-<script src="features.js"></script>
+<script src="features.js?v=3"></script>
 <script>
 const SYMS=["AAVEUSDT","ADAUSDT","AVAXUSDT","BCHUSDT","BNBUSDT","BTCUSDT","DOGEUSDT","DOTUSDT","ETHUSDT","HYPEUSDT","LINKUSDT","LTCUSDT","NEARUSDT","PUMPUSDT","RUNEUSDT","SOLUSDT","SUIUSDT","TONUSDT","TRXUSDT","XAUUSDT","XMRUSDT","XRPUSDT","ZECUSDT"];
 const TFS={"15m":{lab:"15'",ms:9e5,only:["BTCUSDT","ETHUSDT","SOLUSDT"],h:"4 ώρες"},"1h":{lab:"1H",ms:36e5,h:"12 ώρες"},"4h":{lab:"4H",ms:144e5,oi:true,h:"24 ώρες"},"4hm":{lab:"4H+M",ms:144e5,oi:true,mac:true,iv:"4h",h:"24 ώρες",chal:true},"1d":{lab:"1D",ms:864e5,h:"5 μέρες"}};
-const RQ={"15m":[-4.59,4.51],"1h":[-3.92,3.98],"4h":[-2.7,2.78],"4hm":[-2.7,2.78],"4h2":[-2.7,2.78],"1d":[-2.34,2.59]};
-const B2C={"15m":{"syms":3,"f":"2020-01-01","to":"2026-10-31","dn":[0.5313,342369],"up":[0.4763,349115],"fl":[0.5092,1797]},"1h":{"syms":23,"f":"2020-01-01","to":"2026-11-06","dn":[0.5258,549345],"up":[0.4787,560709],"fl":[0.4908,7093]},"4h":{"syms":23,"f":"2020-01-01","to":"2026-10-31","dn":[0.52,137407],"up":[0.4873,140191],"fl":[0.4825,858]},"1d":{"syms":23,"f":"2020-01-03","to":"2026-10-29","dn":[0.5132,23031],"up":[0.4905,23260],"fl":[0.5,46]}};const NOHIT={"15m": 0.0187, "1h": 0.0377, "4h": 0.1517, "1d": 0.1944};
-const C2DUR={"15m":"30 λεπτά","1h":"2 ώρες","4h":"8 ώρες","4hm":"8 ώρες","4h2":"8 ώρες","1d":"2 μέρες"};
-const EXP={"15m":6,"1h":17.6,"4h":20.4,"4hm":29.0,"4h2":20.4,"1d":50.8};
-const THRS={"15m": 0.607, "1h": 0.624, "4h": 0.628, "4hm": 0.663, "4h2": 0.628, "1d": 0.684}, FEE=8, API="https://fapi.binance.com";
+const RQ={"15m":[-4.59,4.51],"1h":[-3.92,3.98],"4h":[-2.7,2.78],"4hm":[-2.7,2.78],"4h2":[-2.7,2.78],"4h3":[-2.7,2.78],"1d":[-2.34,2.59]};
+const B2C={"15m":{"syms":3,"f":"2020-01-01","to":"2026-10-31","dn":[0.5313,342369],"up":[0.4763,349115],"fl":[0.5092,1797]},"1h":{"syms":23,"f":"2020-01-01","to":"2026-11-06","dn":[0.5258,549345],"up":[0.4787,560709],"fl":[0.4908,7093]},"4h":{"syms":23,"f":"2020-01-01","to":"2026-10-31","dn":[0.52,137407],"up":[0.4873,140191],"fl":[0.4825,858]},"1d":{"syms":23,"f":"2020-01-03","to":"2026-10-29","dn":[0.5132,23031],"up":[0.4905,23260],"fl":[0.5,46]}};const NOHIT={"15m": 0.0187, "1h": 0.0377, "4h": 0.1517, "4h2": 0.1517, "4h3": 0.1517, "1d": 0.1944};
+const C2DUR={"15m":"30 λεπτά","1h":"2 ώρες","4h":"8 ώρες","4hm":"8 ώρες","4h2":"8 ώρες","4h3":"8 ώρες","1d":"2 μέρες"};
+const EXP={"15m":6,"1h":17.6,"4h":20.4,"4hm":29.0,"4h2":20.4,"4h3":20.4,"1d":50.8};
+const THRS={"15m": 0.607, "1h": 0.624, "4h": 0.628, "4hm": 0.663, "4h2": 0.628, "4h3": 0.628, "1d": 0.684}, FEE=8, API="https://fapi.binance.com";
 const GROUPS=[["Ορμή (κίνηση τιμής)",/^r\d+$/],["Θέση στο εύρος / τάση",/^(pos|ema)\d+$/],["Μεταβλητότητα",/^(vol16|vol64|volr|rng|atrp)$/],["Σχήμα κεριού",/^(body|wick_up|wick_dn)$/],["Όγκος / delta",/^(vz|tb|tb8|cvd16|cvd64)$/],["Funding",/^fund$/],["OI / θέσεις traders",/^(oi_|ttp|tta|gl|tt_vs|taker|mkt_oi)/],["Τι κάνει το BTC",/^btc_/],["Όλη η αγορά (breadth)",/^(breadth|up_share|rs16|rs_rank)/],["Ώρα / μέρα",/^(hr|dow)$/],["Χαρακτήρας νομίσματος",/^sym_id$/],["Macro (δολάριο, αποδόσεις, VIX, μετοχές, Brent)",/^m_/]];
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let PRICES={},PAT=0,MACRO=null;async function macro(){if(MACRO&&Date.now()-MACRO.at<36e5)return MACRO;const r=await fetch("macro.json",{cache:"no-cache"});const js=await r.json();MACRO={js,MF:TGF.macroFrame(js.series),at:Date.now()};return MACRO}
@@ -125,7 +126,7 @@ async function decrypt(pw,file){const enc=await (await fetch(file||"models.enc",
   const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b(enc.salt),iterations:enc.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
   const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:b(enc.iv)},key,b(enc.data));
   return JSON.parse(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).text())}
-async function unlock(pw,silent){$("gmsg").textContent="Ξεκλείδωμα…";try{MODELS=await decrypt(pw);try{M2C=await decrypt(pw,"m2c.enc")}catch(e){M2C=null}try{const V2=await decrypt(pw,"models2.enc");if(V2&&V2["4h2"]){MODELS["4h2"]=V2["4h2"];TFS["4h2"]={lab:"4H v2",ms:144e5,oi:true,iv:"4h",h:"24 ώρες"}}}catch(e){}ls.set("tg.k",pw);$("gate").style.display="none";$("app").style.display="";start()}catch(e){$("gmsg").textContent=silent?"":"Λάθος κωδικός ή πρόβλημα φόρτωσης."}}
+async function unlock(pw,silent){$("gmsg").textContent="Ξεκλείδωμα…";try{MODELS=await decrypt(pw);try{M2C=await decrypt(pw,"m2c.enc")}catch(e){M2C=null}try{const V2=await decrypt(pw,"models2.enc");if(V2&&V2["4h2"]){MODELS["4h2"]=V2["4h2"];TFS["4h2"]={lab:"4H v2",ms:144e5,oi:true,iv:"4h",h:"24 ώρες"}}}catch(e){}try{const V3=await decrypt(pw,"models3.enc");if(V3&&V3["4h3"]){MODELS["4h3"]=V3["4h3"];TFS["4h3"]={lab:"4H v3",ms:144e5,oi:true,iv:"4h",h:"24 ώρες",v3:true}}}catch(e){}ls.set("tg.k",pw);$("gate").style.display="none";$("app").style.display="";start()}catch(e){$("gmsg").textContent=silent?"":"Λάθος κωδικός ή πρόβλημα φόρτωσης."}}
 $("unlock").onclick=()=>unlock($("pw").value);$("pw").onkeydown=e=>{if(e.key==="Enter")unlock($("pw").value)};if(ls.get("tg.k"))unlock(ls.get("tg.k"),true);
 // ---------- data ----------
 async function j(url){for(let a=0;a<2;a++){try{const r=await fetch(url);if(r.ok)return await r.json()}catch(e){}await new Promise(r=>setTimeout(r,600))}throw new Error(url)}
@@ -150,7 +151,7 @@ async function load(tf){
   const IV=cfg.iv||tf;const ks=await pool(SYMS,6,s=>klines(s,IV));const fs=await pool(SYMS,6,funding);const ois=cfg.oi?await pool(SYMS,3,oiData):SYMS.map(()=>null);const needMac=M.features.some(f=>f.startsWith("m_"));const MC=needMac?await macro():null;if(needMac&&!MC)throw new Error("λείπουν τα macro");
   const all={};let latest=0;SYMS.forEach((s,i)=>{const b=ks[i];if(b&&b.t.length>=450)latest=Math.max(latest,b.t[b.t.length-1])});
   SYMS.forEach((s,i)=>{const b=ks[i];if(!b||b.t.length<450||b.t[b.t.length-1]<latest-cfg.ms)return;const X=TGF.symFeatures(b,fs[i],ois[i],IV);if(MC)TGF.addMacro(X,b,MC.MF);all[s]={b,X,idx:new Map(b.t.map((t,k)=>[t,k]))}});
-  {const X0=all.BTCUSDT.X;const miss=M.features.filter(f=>!(f in X0)&&!['btc_r1','btc_r4','btc_r16','btc_cvd16','btc_vol16','breadth4','breadth16','up_share','rs16','rs_rank','sym_id','mkt_oi_c4'].includes(f));if(miss.length)throw new Error('η σελίδα δεν ταιριάζει με το μοντέλο ('+miss.slice(0,3).join(', ')+'…) · κλείσε και ξανάνοιξε τη σελίδα')}
+  {const X0=all.BTCUSDT.X;const miss=M.features.filter(f=>!(f in X0)&&!['btc_r1','btc_r4','btc_r16','btc_cvd16','btc_vol16','breadth4','breadth16','up_share','rs16','rs_rank','sym_id','mkt_oi_c4'].includes(f)&&!f.startsWith('btc_'));if(miss.length)throw new Error('η σελίδα δεν ταιριάζει με το μοντέλο ('+miss.slice(0,3).join(', ')+'…) · κλείσε και ξανάνοιξε τη σελίδα')}
   const cut=Date.parse(M.trained_to.replace(" ","T")+"Z");const use2=tf==="15m"&&M2C;const cut2=use2?Date.parse(M2C.trained_to.replace(" ","T")+"Z"):0;const h2=[];const times=all.BTCUSDT.b.t.filter(t=>t>cut);const hist=[];const rows={};let nAll=0,upAll=0,inb=0,nb=0;
   for(const t of times){const cr=TGF.crossAt(all,SYMS,t,!!cfg.oi);for(const s in cr){const A=all[s],i=A.idx.get(t);if(i<420)continue;const atr=A.X._atr[i];if(!(atr>0)||!(A.b.v[i]>0))continue;
     const x=TGF.vector(M,A.X,i,cr[s]);const p=predict(M,x);const T_=THRS[tf];const sg=p>=T_?1:p<=1-T_?-1:0;const use=!cfg.only||cfg.only.includes(s);
@@ -242,7 +243,7 @@ function render(){const C=CACHE[cur],cfg=TFS[cur],M=MODELS[cur];if(!C)return;
     ${(()=>{const row=(lab,X,note)=>{const T=stats(X);return `<tr><td>${lab}<br><span class="sm mut">${note}</span></td><td>${T.n||0}</td><td>${T.n?pct(T.win):"—"}</td><td class="${T.n&&T.avg>=0?"up":"dn"}">${T.n?T.avg.toFixed(1)+" bp":"—"}</td><td class="${T.n&&T.net>=0?"up":"dn"}">${T.n?T.net.toFixed(0)+" bp":"—"}</td></tr>`};
       return `<div class="scroll" style="margin-top:10px"><table><tr><th>Κανόνας</th><th>Ολοκλ.</th><th>Επιτυχία</th><th>Μέσο / σήμα</th><th>Καθαρό</th></tr>${row("α · μία θέση ανά σύμβολο",H.filter(h=>h.first),"αγνοεί σήματα όσο είναι ανοιχτό σήμα στο ίδιο σύμβολο")}${row("β · προσθήκη θέσης (όπως ο έλεγχος)",H,"κάθε σήμα = νέα θέση")}${row("&nbsp;&nbsp;↳ μόνο οι επαναλήψεις",H.filter(h=>!h.first),"όσα ο κανόνας α αγνοεί")}</table></div>`})()}
     <p class="sm mut">📅 = σήμα κοντά σε γεγονός υψηλού αντίκτυπου. «επαν.» = επανάληψη όσο ήταν ανοιχτό σήμα στο ίδιο σύμβολο. ${S.n<100?"⚠️ Λίγα δείγματα: χρειάζονται 100+ για πρώτο συμπέρασμα. ":""}${pend?pend+" σε εξέλιξη.":""}</p>
-    <div class="scroll"><table><tr><th>Ώρα</th><th>Όργανο</th><th>Σήμα</th><th>Πιθ.</th><th>Έκβαση</th><th>bp</th></tr>${H.slice(-15).reverse().map(h=>`<tr><td>${tstr(h.t+cfg.ms)}${evNear(h.t+cfg.ms-EV_POST,h.t+cfg.ms+EV_PRE).length?" 📅":""}</td><td>${nm(h.s)}${h.first?"":' <span class="sm mut">επαν.</span>'}</td><td class="${h.sig>0?"up":"dn"}">${h.sig>0?"ΑΓΟΡΑ":"ΠΩΛΗΣΗ"}</td><td>${pct(h.p)}</td><td>${h.o.how==="exp"?"λήξη":(h.sig*h.o.r>0?"✔ στόχος":"✖ stop")}</td><td class="${h.sig*h.o.r>=0?"up":"dn"}">${(h.sig*h.o.r*1e4).toFixed(0)}</td></tr>`).join("")}</table></div>${typeof allSig==="function"?allSig(C,cfg,M):""}`;
+    <div class="scroll"><table><tr><th>Ώρα</th><th>Όργανο</th><th>Σήμα</th><th>Πιθ.</th><th>Έκβαση</th><th>bp</th></tr>${H.slice(-15).reverse().map(h=>`<tr><td>${tstr(h.t+cfg.ms)}${evNear(h.t+cfg.ms-EV_POST,h.t+cfg.ms+EV_PRE).length?" 📅":""}</td><td>${nm(h.s)}${h.first?"":' <span class="sm mut">επαν.</span>'}</td><td class="${h.sig>0?"up":"dn"}">${h.sig>0?"ΑΓΟΡΑ":"ΠΩΛΗΣΗ"}</td><td>${pct(h.p)}</td><td>${h.o.how==="exp"?"λήξη":(h.sig*h.o.r>0?"✔ στόχος":"✖ stop")}</td><td class="${h.sig*h.o.r>=0?"up":"dn"}">${(h.sig*h.o.r*1e4).toFixed(0)}</td></tr>`).join("")}</table></div>${cfg.v3&&typeof v3Panel==="function"?v3Panel(C,cfg,M):""}${typeof allSig==="function"?allSig(C,cfg,M):""}`;
 }
 
 
@@ -299,7 +300,7 @@ function c2Log(rows,latest){let L=[];try{L=JSON.parse(localStorage.getItem("tg.2
 function c2Score(C,list){const out=[];for(const e of list){const A=C.all[e.s];if(!A)continue;const i=A.idx.get(e.t);if(i==null||i<2||i+2>=A.b.t.length||!(A.b.v[i+1]>0&&A.b.v[i+2]>0))continue;
   out.push({p2:e.p2,m2:Math.sign(A.b.c[i]-A.b.c[i-2]),y:A.b.c[i+2]>A.b.c[i]?1:0})}return out}
 function c2Acc(X,base){const n=X.length;if(!n)return null;let a=0,b=0;for(const x of X){if((x.p2>=.5)===(x.y===1))a++;const pb=x.m2<0?base.dn[0]:x.m2>0?base.up[0]:(base.fl?base.fl[0]:.5);if((pb>=.5)===(x.y===1))b++}return{n,a:a/n,b:b/n}}
-function c2Render(C,cfg){const el=$("c2");if(!el)return;const k=(cur==="4hm"||cur==="4h2")?"4h":cur;const B=B2C[k],A=C.all[sel];const dur=C2DUR[cur];
+function c2Render(C,cfg){const el=$("c2");if(!el)return;const k=(cur==="4hm"||cur==="4h2"||cur==="4h3")?"4h":cur;const B=B2C[k],A=C.all[sel];const dur=C2DUR[cur];
   $("c2h").textContent=`${cfg.lab} · Κλείσιμο σε 2 κεριά (${dur})`;
   if(!B||!A){el.innerHTML='<p class="mut sm">Χωρίς δεδομένα.</p>';return}
   const i=A.idx.get(C.latest),c=A.b.c;const m2=i>=2?Math.sign(c[i]-c[i-2]):NaN;const R=m2<0?B.dn:m2>0?B.up:B.fl;const syms=k==="15m"?"BTC, ETH, SOL":`${B.syms} σύμβολα του εργαλείου`;
@@ -500,7 +501,7 @@ boot();
 })();
 </script>
 <script src="tgsum.js?v=1"></script>
-<script src="tgopen.js?v=33"></script>
+<script src="tgopen.js?v=34"></script>
 <script src="tgvol.js?v=2"></script>
 <script src="tgchk.js?v=2"></script>
-<script src="tgturn.js?v=7"></script><script src="tgfix.js?v=3"></script><script src="tgall.js?v=1"></script></body></html>
+<script src="tgturn.js?v=7"></script><script src="tgfix.js?v=3"></script><script src="tgall.js?v=1"></script><script src="tgv3.js?v=1"></script><script src="tglive.js?v=1"></script></body></html>
