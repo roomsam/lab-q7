@@ -205,7 +205,7 @@ function build(){const st=document.createElement("style");st.textContent=CSS;doc
   const nav=document.createElement("nav");nav.id="tgNav";nav.innerHTML=TABS.map(([k,i,n])=>`<button data-k="${k}"><b>${i}</b>${n}</button>`).join("");document.body.appendChild(nav);nav.onclick=e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.k)};
   const onSym=v=>{S.sym=v;ls.set("tg.x.sym",v);$("opSym").value=v;$("whSym").value=v;S.bars=null;S.oih=null;S.wall=null;S.rat=null;S.spot=null;S.T={};$("opBody").innerHTML=ERR("Φόρτωση…");tapeStart();tick(true)};
   $("opSym").onchange=e=>onSym(e.target.value);$("whSym").onchange=e=>onSym(e.target.value);$("opAnc").onchange=e=>{S.anchor=e.target.value;ls.set("tg.x.anchor",S.anchor);renderOpen()};
-  setTab("live");
+  setTab(location.hash==="#model"?"model":"live");
   new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&n.tagName!=="HEADER"){if(!n.dataset.tab)n.dataset.tab="model";n.classList.toggle("tgHide",n.dataset.tab!==S.tab)}}).observe(app,{childList:true})}
 const due=(k,ms)=>{const n=Date.now();if(n-(S.T[k]||0)>=ms){S.T[k]=n;return true}return false};
 const run=(f,r,errKey)=>f().then(()=>{if(errKey)S[errKey]=null;r()}).catch(e=>{if(errKey)S[errKey]="Δεν φόρτωσε ("+e.message+"). Ξαναδοκιμάζει.";r()});
