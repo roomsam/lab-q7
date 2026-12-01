@@ -8,7 +8,6 @@ const API = process.env.BINANCE_BASE || "https://www.binance.com";
 const HOOK = process.env.DISCORD_WEBHOOK, KEY = process.env.TG_MODEL_KEY, DRY = process.env.DRY_RUN === "1" || process.env.DRY_RUN === "true";
 const FORCE = process.env.FORCE === "1" || process.env.FORCE === "true";
 const STATE = process.env.STATE_FILE || ".notify/signals.json";
-const APP = "https://roomsam.github.io/lab-q7/#model";
 const SYMS = ["AAVEUSDT","ADAUSDT","AVAXUSDT","BCHUSDT","BNBUSDT","BTCUSDT","DOGEUSDT","DOTUSDT","ETHUSDT","HYPEUSDT","LINKUSDT","LTCUSDT","NEARUSDT","PUMPUSDT","RUNEUSDT","SOLUSDT","SUIUSDT","TONUSDT","TRXUSDT","XAUUSDT","XMRUSDT","XRPUSDT","ZECUSDT"];
 const TF = "4h", MS = 144e5, THR = 0.628; // = THRS["4h"], THRS["4h2"], THRS["4h3"] στη σελίδα
 const MARKET_N = 8, HMAX = 18, FEE_BP = 16, BACK = 40; // v3: ίδιοι κανόνες με το tgv3.js
@@ -65,7 +64,7 @@ function msgClassic(lab, D, M) {
     m += `${nm(r.s).padEnd(5)} ${r.sig > 0 ? "↑" : "↓"} ${pr(r.p)}  ${px(r.c)} → ${px(tp)} / στοπ ${px(sl)}${cont ? "  (συνεχίζει από " + hA(D.latest) + ")" : "  νέο"}\n` }
   m += "```";
   if (D.missing.length) m += `\nΔεν υπολογίστηκαν: ${D.missing.map(nm).join(", ")}`;
-  m += `\nΣτόχος/στοπ ±${M.k} ATR · πιθ. ≥ ${pr(THR)} = long, ≤ ${pr(1 - THR)} = short · <${APP}>\nΕκπαιδευτικό — όχι επενδυτική συμβουλή.`;
+  m += `\nΣτόχος/στοπ ±${M.k} ATR · πιθ. ≥ ${pr(THR)} = long, ≤ ${pr(1 - THR)} = short\nΕκπαιδευτικό — όχι επενδυτική συμβουλή.`;
   return { n: sig.length, m: cut(m) };
 }
 
@@ -94,7 +93,7 @@ function msgV3(D, M) {
   for (const r of skipped) m += `▫️ ${r.sig > 0 ? "Long" : "Short"} ${nm(r.s)} δεν μετράει: υπάρχει ήδη ανοιχτή θέση v3 στο ${nm(r.s)}\n`;
   for (const x of shut) m += `${x.o.R >= 0 ? "✅" : "❌"} Έκλεισε ${x.sig > 0 ? "αγορά" : "πώληση"} ${nm(x.s)} (από ${tA(x.t + MS)}) · ${x.o.how} · **${x.o.R >= 0 ? "+" : ""}${x.o.R.toFixed(2).replace(".", ",")}R** μετά τα κόστη\n`;
   if (open.length) m += `Ανοιχτές: ${open.map(x => `${nm(x.s)} ${x.sig > 0 ? "↑" : "↓"} στοπ ${px(x.o.stopPx)} (${x.o.stopR >= 0 ? "+" : ""}${x.o.stopR.toFixed(1).replace(".", ",")}R)`).join(" · ")}\n`;
-  m += `<${APP}> · Λίγα δείγματα ακόμα · Εκπαιδευτικό — όχι επενδυτική συμβουλή.`;
+  m += `Λίγα δείγματα ακόμα · Εκπαιδευτικό — όχι επενδυτική συμβουλή.`;
   return { n: news.length + shut.length, m: cut(m) };
 }
 
