@@ -160,7 +160,9 @@ function boot() {
   const app = $("app"); if (!app || app.style.display === "none" || !$("lvCard") || !window.TGL || !window.TGL.S) { setTimeout(boot, 1000); return }
   if (!build()) { setTimeout(boot, 1000); return }
   let lastSym = null;
-  setInterval(() => { const c = $("tpCard"), vis = c && c.offsetParent !== null; stream(vis); if (vis) { if (sym() !== lastSym) { lastSym = sym(); Q.bigs = []; Q.tr = [] } render() } }, 2000);
+  const sync = () => { const c = $("tpCard"); if (!c) return; c.dataset.tab = "live"; const on = document.querySelector("#tgNav button.on"); c.classList.toggle("tgHide", !!on && on.dataset.k !== "live") };
+  document.addEventListener("click", e => { if (e.target.closest("#tgNav")) setTimeout(sync, 0) });
+  setInterval(() => { sync(); const c = $("tpCard"), vis = c && c.offsetParent !== null; stream(vis); if (vis) { if (sym() !== lastSym) { lastSym = sym(); Q.bigs = []; Q.tr = [] } render() } }, 2000);
   setInterval(() => { models(); sigCard() }, 30e3); setTimeout(() => { models(); sigCard() }, 4000);
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
