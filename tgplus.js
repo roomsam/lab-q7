@@ -56,7 +56,7 @@ function first() {
 }
 
 // ---------- 2 · Σκάλα επιπέδων ----------
-async function depth(s) { if (Q.depthSym === s && Date.now() - Q.depthAt < 30e3) return; Q.depthAt = Date.now(); Q.depthSym = s; try { const d = await (await fetch(`${API}/fapi/v1/depth?symbol=${s}&limit=1000`)).json(); Q.depth = d } catch (e) { } }
+async function depth(s) { if (Q.depthSym === s && Date.now() - Q.depthAt < 60e3) return; Q.depthAt = Date.now(); Q.depthSym = s; try { const d = await (await fetch(`${API}/fapi/v1/depth?symbol=${s}&limit=500`)).json(); Q.depth = d } catch (e) { } }
 function walls(P) {
   const d = Q.depth; if (!d || Q.depthSym !== sym() || !fin(P)) return []; const bin = P * 0.001, out = [];
   for (const [side, arr] of [["ask", d.asks], ["bid", d.bids]]) { const m = new Map(); for (const [p, q] of arr) { const x = +p, v = x * +q; if (Math.abs(x / P - 1) > 0.025) continue; const k = Math.round(x / bin); m.set(k, (m.get(k) || 0) + v) }
@@ -78,7 +78,7 @@ function ladder() {
   const ab = rows.filter(r => r[1] > P).sort((a, b) => b[1] - a[1]).slice(-6), be = rows.filter(r => r[1] < P).sort((a, b) => b[1] - a[1]).slice(0, 6);
   const line = r => { const d = (r[1] / P - 1) * 100, w = fin(r[2]) ? 25 + 70 * r[2] / maxW : Math.max(18, 60 - Math.abs(d) * 25); return `<div class="${r[3] === "ask" ? "dn" : r[3] === "bid" ? "up" : r[3] === "liq" ? "wa" : "mut"}">${px(r[1])}</div><div class="tpLv"><i style="width:${w.toFixed(0)}%;background:${col[r[3]]}"></i>${r[0]}${fin(r[2]) ? ` · ${usd(r[2])}` : ""}</div><div class="mut" style="text-align:right">${pc(d)}</div>` };
   return `<div class="tpBox"><div class="tpT" style="margin-bottom:6px">Σκάλα επιπέδων · ${nm(sym())}</div><div class="tpLad">${ab.map(line).join("")}<div class="tpNow">${px(P)}</div><div class="tpNow">● τιμή τώρα</div><div class="tpNow"></div>${be.map(line).join("")}</div>
-  <div class="sm mut" style="margin-top:6px">Τοίχοι = μεγαλύτερες εντολές στο βιβλίο (±2,5%, ανά 30″). 🔥 = όπου έγιναν ρευστοποιήσεις τις τελευταίες 4ω (όσο η σελίδα είναι ανοιχτή). Οι υπόλοιπες γραμμές = τα επίπεδα της Ζωντανής.</div></div>`;
+  <div class="sm mut" style="margin-top:6px">Τοίχοι = μεγαλύτερες εντολές στο βιβλίο (±2,5%, ανά 60″). 🔥 = όπου έγιναν ρευστοποιήσεις τις τελευταίες 4ω (όσο η σελίδα είναι ανοιχτή). Οι υπόλοιπες γραμμές = τα επίπεδα της Ζωντανής.</div></div>`;
 }
 
 // ---------- 3 · Ζωντανή ροή (aggTrade stream) ----------
@@ -101,7 +101,7 @@ function flow() {
 }
 
 // ---------- 4 · Ταινία νομισμάτων ----------
-async function tickers() { if (Date.now() - Q.tkAt < 60e3) return; Q.tkAt = Date.now(); try { const a = await (await fetch(`${API}/fapi/v1/ticker/24hr`)).json(); Q.tk = new Map(a.map(x => [x.symbol, +x.priceChangePercent])) } catch (e) { } }
+async function tickers() { if (Date.now() - Q.tkAt < 300e3) return; Q.tkAt = Date.now(); try { const a = await (await fetch(`${API}/fapi/v1/ticker/24hr`)).json(); Q.tk = new Map(a.map(x => [x.symbol, +x.priceChangePercent])) } catch (e) { } }
 const DOT = { load: "🟢", shorts: "🔴", liq: "🔻", cover: "🔼", abs: "🟡" };
 function sigOf(s) { for (const tf of ["4h3", "4h2", "4h"]) { const C = typeof CACHE !== "undefined" ? CACHE[tf] : null; const r = C && C.rows && C.rows[s]; if (r && r.sig) return r.sig } return 0 }
 function tape() {
@@ -141,11 +141,16 @@ function beep() { try { const A = new (window.AudioContext || window.webkitAudio
 
 // ---------- μοντέλο στο παρασκήνιο: ξαναϋπολογισμός στο κλείσιμο κάθε 4ωρου ----------
 async function models() {
-  if (Q.loading || typeof MODELS === "undefined" || !MODELS || typeof CACHE === "undefined" || typeof load !== "function") return; const last = Math.floor(Date.now() / 144e5) * 144e5 - 144e5;
-  const need = ["4h3", "4h2", "4h"].filter(tf => MODELS[tf] && !(CACHE[tf] && CACHE[tf].latest >= last)); if (!need.length) return;
-  if (Date.now() - last - 144e5 < 2 * 6e4) return; // λίγο μετά το κλείσιμο, για να υπάρχουν τα δεδομένα
-  Q.loading = true; try { for (const tf of need) { try { await load(tf) } catch (e) { } } } finally { Q.loading = false; render(); sigCard() }
+  // Ελαφρύ: ένα μοντέλο τη φορά, με κενό 3′ ανάμεσα, μία φορά ανά 4ωρο. Αν η Binance αρνηθεί (418/429), σταματά για 15′.
+  if (Q.loading || typeof MODELS === "undefined" || !MODELS || typeof CACHE === "undefined" || typeof load !== "function") return;
+  const now = Date.now(), last = Math.floor(now / 144e5) * 144e5 - 144e5; if (now < (Q.pause || 0) || now - (Q.lastLoad || 0) < 18e4) return;
+  if (now - last - 144e5 < 2 * 6e4) return; // λίγο μετά το κλείσιμο, για να υπάρχουν τα δεδομένα
+  if (!Q.visibleSince) return; if (now - Q.visibleSince < (Q.first ? 6e4 : 15e3)) return; // μόνο όταν η εφαρμογή είναι ανοιχτή λίγη ώρα
+  const tf = ["4h3", "4h2", "4h"].find(t => MODELS[t] && !(CACHE[t] && CACHE[t].latest >= last)); if (!tf) return;
+  try { const r = await fetch("https://fapi.binance.com/fapi/v1/ping"); if (!r.ok) { Q.pause = now + 15 * 6e4; return } } catch (e) { Q.pause = now + 15 * 6e4; return }
+  Q.loading = true; Q.lastLoad = now; Q.first = true; try { await load(tf) } catch (e) { Q.pause = Date.now() + 15 * 6e4 } finally { Q.loading = false; render(); sigCard() }
 }
+document.addEventListener("visibilitychange", () => { Q.visibleSince = document.hidden ? 0 : Date.now() }); Q.visibleSince = document.hidden ? 0 : Date.now();
 
 // ---------- στήσιμο ----------
 function render() {

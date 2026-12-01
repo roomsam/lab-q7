@@ -32,7 +32,7 @@ const CSS = `
 
 // ---------- επιπλέον δεδομένα (spot, Coinbase, ιστορικό μεγάλων) ----------
 async function extra(s) {
-  if (X.busy || (X.sym === s && Date.now() - X.at < 60e3)) return; X.busy = true; X.sym = s;
+  if (X.busy || (X.sym === s && Date.now() - X.at < 120e3)) return; X.busy = true; X.sym = s;
   try {
     const J = async u => { try { const r = await fetch(u); return r.ok ? await r.json() : null } catch (e) { return null } };
     const base = s.replace("USDT", "");
