@@ -116,7 +116,7 @@ function render() {
   const P = r.pic.P, ups = (r.pic.up || []).slice(0, 1), dns = (r.pic.dn || []).slice(0, 1);
   const chg = `${ups.length ? `<span class="up">▲ Πιο ανοδική</span> αν κλείσει 4ωρο πάνω από <b>${px(ups[0][1])}</b> (${ups[0][0]}) <b>με νέο OI</b>${["BTCUSDT", "ETHUSDT", "SOLUSDT"].includes(r.s) ? " και θετικό Coinbase premium" : ""}.` : ""}${dns.length ? `<br><span class="dn">▼ Πιο πτωτική</span> αν κλείσει 15′ κάτω από <b>${px(dns[0][1])}</b> (${dns[0][0]}) με νέα short.` : ""}`;
   c.innerHTML = `<h3 style="margin:0 0 2px">🧭 Τι λένε όλα μαζί</h3>${sel}
-  <div class="tpT" style="font:700 10.5px ui-monospace,Menlo,monospace;letter-spacing:1.3px;color:#7f8fa8">ΑΝΑΓΝΩΣΗ ${hA(Date.now())} · ${nm(r.s).toUpperCase()} ${px(P)} · ΑΝΑ 60″</div>
+  <div class="tpT" style="font:700 10.5px ui-monospace,Menlo,monospace;letter-spacing:1.3px;color:#7f8fa8">ΑΝΑΓΝΩΣΗ ${hA(Date.now())} · ${nm(r.s).toUpperCase()} ${px(P)} · ΑΝΑ 15″</div>
   <div class="mxV ${verdict[0]}">ΕΙΚΟΝΑ: ${verdict[1]}<span style="font-size:16px;color:#cdd8ea">${lean}</span></div>
   <div class="mxMeter">${Array(dn).fill('<span style="background:#ef4444"></span>').join("")}${Array(ne).fill('<span style="background:#475569"></span>').join("")}${Array(up).fill('<span style="background:#22c55e"></span>').join("")}</div>
   <div style="display:flex;justify-content:space-between;font-size:12.5px"><span class="dn">${dn} υπέρ πτώσης</span><span class="mut">${ne} ουδέτερα</span><span class="up">${up} υπέρ ανόδου</span></div>
@@ -138,7 +138,7 @@ function boot() {
   const sync = () => { const c = $("mxCard"); if (!c) return; c.dataset.tab = "live"; const on = document.querySelector("#tgNav button.on"); c.classList.toggle("tgHide", !!on && on.dataset.k !== "live") };
   document.addEventListener("click", e => { if (e.target.closest("#tgNav")) setTimeout(() => { sync(); render() }, 0) });
   let last = null; setInterval(() => { sync(); const s = window.TGL.S.sym; if (s !== last) { last = s; X.at = 0; render() } }, 1500);
-  setInterval(() => { sync(); render() }, 60e3); setTimeout(render, 3000); setTimeout(render, 10000);
+  setInterval(() => { sync(); render() }, 15e3); setTimeout(render, 3000); setTimeout(render, 10000);
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
