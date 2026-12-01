@@ -194,7 +194,7 @@ function render() {
   <div class="lvBlocks">${blocks.join("")}</div>
   <div class="lvLeg"><span><i style="background:#22c55e"></i>νέα long / άνοδος</span><span><i style="background:#ef4444"></i>νέα short / πτώση</span><span><i style="background:#f5b301"></i>κάλυψη · καθάρισμα · φόρτωμα</span><span><i style="background:#4b5872"></i>ησυχία</span></div>
   <div class="lvGrid2">
-    <div class="lvCard2"><div class="lvT">Αλλαγές</div>${S.log.length ? `<div class="lvLog">${S.log.slice(0, 10).map(x => `<div><span class="tm">${tA(x.t)}</span><i style="background:${PHC[x.c] || "#4b5872"}"></i><span>${x.txt}</span></div>`).join("")}</div>` : '<div class="sm mut">Καμία ακόμα. Γράφεται όταν αλλάζει φάση, θέση στην αξία ή γίνεται sweep.</div>'}</div>
+    <div class="lvCard2"><div class="lvT">Αλλαγές</div>${(L => L.length ? `<div class="lvLog">${L.slice(0, 10).map(x => `<div><span class="tm">${tA(x.t)}</span><i style="background:${PHC[x.c] || "#4b5872"}"></i><span>${x.txt}</span></div>`).join("")}</div>` : '<div class="sm mut">Καμία ακόμα. Γράφεται όταν αλλάζει φάση, θέση στην αξία ή γίνεται sweep.</div>')(S.log.filter(x => Date.now() - x.t < 12 * 36e5))}</div>
     <div class="lvCard2"><div class="lvT">Μεγάλη εικόνα</div>
       <div class="kv2"><span>Ημερήσια τάση</span><b class="${P.tD ? P.tD[0] : "mut"}">${P.tD ? P.tD[1] : "—"}</b></div>
       <div class="kv2"><span>4ωρη δομή</span><b class="${P.t4 ? P.t4[0] : "mut"}">${P.t4 ? P.t4[1] : "—"}</b></div>
