@@ -1,0 +1,65 @@
+name: signals-4h
+# Ειδοποιήσεις Discord για τα 4H, 4H v2, 4H v3, 3 λεπτά μετά από κάθε κλείσιμο 4ωρου.
+# Αλυσίδα: κάθε εκτέλεση περιμένει το επόμενο κλείσιμο, στέλνει και ξεκινά την επόμενη. Αν κοπεί, την ξαναπιάνει το load-alerts.
+on:
+  workflow_dispatch:
+    inputs:
+      wait:
+        description: "Περίμενε το επόμενο κλείσιμο 4ωρου"
+        type: boolean
+        default: true
+      chain:
+        description: "Συνέχισε την αλυσίδα μετά"
+        type: boolean
+        default: true
+      dry:
+        description: "Δοκιμή: τύπωσε μόνο, χωρίς Discord"
+        type: boolean
+        default: false
+concurrency:
+  group: signals-4h
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Αναμονή για το κλείσιμο του 4ωρου
+        if: ${{ inputs.wait }}
+        run: |
+          now=$(date +%s); H=14400; next=$(( (now/H+1)*H + 180 ))
+          echo "αναμονή $(( (next-now)/60 )) λεπτά (έως $(date -u -d @$next +%H:%M) UTC)"; sleep $(( next-now ))
+      - name: Τελευταία έκδοση (νέα μοντέλα)
+        if: ${{ inputs.wait }}
+        run: git fetch -q --depth 1 origin main && git checkout -q FETCH_HEAD
+      - uses: actions/cache/restore@v4
+        with:
+          path: .notify
+          key: signals-state-${{ github.run_id }}
+          restore-keys: signals-state-
+      - name: Σήματα → Discord
+        run: node notify/signals.js
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          TG_MODEL_KEY: ${{ secrets.TG_MODEL_KEY }}
+          STATE_FILE: .notify/signals.json
+          DRY_RUN: ${{ inputs.dry && '1' || '0' }}
+          FORCE: ${{ inputs.dry && '1' || '0' }}
+      - uses: actions/cache/save@v4
+        if: ${{ always() && !inputs.dry }}
+        with:
+          path: .notify
+          key: signals-state-${{ github.run_id }}
+      - name: Επόμενη εκτέλεση
+        if: ${{ always() && inputs.chain }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo '{"ref":"main","inputs":{"wait":"true","chain":"true","dry":"false"}}' | gh api -X POST repos/${{ github.repository }}/actions/workflows/signals.yml/dispatches --input -

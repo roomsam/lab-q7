@@ -11,6 +11,7 @@ on:
 concurrency: load-alerts
 permissions:
   contents: read
+  actions: write
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -32,12 +33,14 @@ jobs:
           STATE_FILE: .notify/load.json
           TG_LOG_URL: ${{ secrets.TG_LOG_URL }}
           TG_LOG_TOKEN: ${{ secrets.TG_LOG_TOKEN }}
-      - run: node notify/model4h.js
+      # Τα σήματα 4H πάνε πλέον από το signals.yml (αλυσίδα στο κλείσιμο κάθε 4ωρου). Εδώ μόνο ξαναπιάνουμε την αλυσίδα αν κόπηκε.
+      - name: Αλυσίδα σημάτων 4H ζωντανή;
         if: always()
         env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-          TG_MODEL_KEY: ${{ secrets.TG_MODEL_KEY }}
-          STATE_FILE: .notify/model4h.json
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/signals.yml/runs?per_page=20" --jq '[.workflow_runs[]|select(.status!="completed")]|length' || echo 1)
+          if [ "$n" = "0" ]; then echo "η αλυσίδα είχε κοπεί → ξεκινά"; echo '{"ref":"main","inputs":{"wait":"true","chain":"true","dry":"false"}}' | gh api -X POST repos/${{ github.repository }}/actions/workflows/signals.yml/dispatches --input -; else echo "αλυσίδα ζωντανή ($n)"; fi
       - uses: actions/cache/save@v4
         if: always()
         with:
