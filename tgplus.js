@@ -86,7 +86,7 @@ function stream(on) {
   const s = sym();
   if (!on) { if (Q.ws) { try { Q.ws.close() } catch (e) { } Q.ws = null; Q.wsSym = null } return }
   if (Q.ws && Q.wsSym === s) return; if (Q.ws) { try { Q.ws.close() } catch (e) { } } Q.tr = []; Q.bigs = []; Q.wsSym = s;
-  try { const ws = new WebSocket(`wss://fstream.binance.com/ws/${s.toLowerCase()}@aggTrade`); Q.ws = ws;
+  try { const ws = new WebSocket(`wss://fstream.binance.com/market/ws/${s.toLowerCase()}@aggTrade`); Q.ws = ws;
     ws.onmessage = ev => { try { const m = JSON.parse(ev.data); const v = +m.p * +m.q, buy = !m.m, t = +m.T; Q.tr.push([t, buy ? v : 0, buy ? 0 : v]); if (v >= big(s)) { Q.bigs.unshift([t, +m.p, v, buy]); Q.bigs = Q.bigs.slice(0, 6) } } catch (e) { } };
     ws.onclose = () => { if (Q.ws === ws) { Q.ws = null; Q.wsSym = null } } } catch (e) { }
 }
@@ -128,7 +128,7 @@ function sigCard() {
   <div style="font-size:24px;font-weight:850;margin-top:4px" class="${L ? "up" : "dn"}">${L ? "ΑΓΟΡΑ" : "ΠΩΛΗΣΗ"} ${nm(r.s)} <span style="font-size:15px;color:#cdd8ea">· πιθ. ${Math.round((L ? r.p : 1 - r.p) * 100)}%</span>${L && x.tf === "4h3" ? ' <span class="ldChip c-wa" style="font-size:12px">long = αδύναμη πλευρά</span>' : ""}</div>
   <div class="tpG3"><div><span class="tpT">Είσοδος</span><b>${px(r.c)}</b></div><div><span class="tpT">Στοπ</span><b class="dn">${px(r.c - r.sig * k * r.atr)}</b></div><div><span class="tpT">${x.tf === "4h3" ? "Έξοδος" : "Στόχος"}</span><b class="up">${x.tf === "4h3" ? "κινητό 1 ATR" : px(r.c + r.sig * k * r.atr)}</b></div>
   <div><span class="tpT">Ρεκόρ ${TFL[x.tf]}</span><b>${rc.n ? `${rc.w}/${rc.n} · ${Math.round(rc.w / rc.n * 100)}%` : "—"}</b></div><div><span class="tpT">Ρεκόρ ${nm(r.s)}</span><b>${rc.ns ? `${rc.ws}/${rc.ns}` : "—"}</b></div><div><span class="tpT">Αγορά τώρα</span><b>${{ load: "φορτώνει", shorts: "νέα short", liq: "ρευστοποίηση", cover: "κάλυψη", abs: "απορρόφηση" }[lp] || (lp === null ? "—" : "ήσυχη")}</b></div></div>
-  <div class="sm mut" style="margin-top:8px">Ρεκόρ = κλειστά σήματα από την εκπαίδευση με στόχο/στοπ ±${k} ATR. ${x.tf === "4h3" ? "Το v3 βγαίνει με κινητό στοπ· δες την καρτέλα Μοντέλο. " : ""}Εκπαιδευτικό — όχι συμβουλή.</div></div>`;
+  <div class="sm mut" style="margin-top:8px">Ρεκόρ = κλειστά σήματα μετά την εκπαίδευση, με στόχο/στοπ ±${k} ATR. ${x.tf === "4h3" ? "Το v3 βγαίνει με κινητό στοπ· δες την καρτέλα Μοντέλο. " : ""}Εκπαιδευτικό — όχι συμβουλή.</div></div>`;
   $("tpX").onclick = () => { seen[x.key] = "x"; ls.set("tg.tp.seen", JSON.stringify(seen)); sigCard() };
   if (x.fresh) { seen[x.key] = 1; ls.set("tg.tp.seen", JSON.stringify(seen)); beep(); try { if (window.Notification && Notification.permission === "granted") new Notification(`TG · ${TFL[x.tf]}: ${L ? "ΑΓΟΡΑ" : "ΠΩΛΗΣΗ"} ${nm(r.s)}`, { body: `είσοδος ${px(r.c)} · στοπ ${px(r.c - r.sig * k * r.atr)}` }) } catch (e) { } }
 }
