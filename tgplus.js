@@ -120,8 +120,12 @@ function record(C, s) {
 function sigCard() {
   const box = $("tpSig"); if (!box) return; const shown = []; const seen = JSON.parse(ls.get("tg.tp.seen") || "{}");
   for (const tf of ["4h3", "4h2", "4h"]) { const C = typeof CACHE !== "undefined" ? CACHE[tf] : null; if (!C || !C.rows || Date.now() - (C.latest + 144e5) > 4 * 36e5) continue;
-    const sig = Object.values(C.rows).filter(r => r.sig).sort((a, b) => Math.abs(b.p - .5) - Math.abs(a.p - .5)); if (!sig.length) continue; const key = tf + "|" + C.latest; if (seen[key] === "x") continue; shown.push({ tf, C, sig, key, fresh: !seen[key] }) }
+    const sig = Object.values(C.rows).filter(r => r.sig).sort((a, b) => Math.abs(b.p - .5) - Math.abs(a.p - .5)); if (!sig.length) continue; const key = tf + "|" + C.latest; shown.push({ tf, C, sig, key, fresh: !seen[key], min: seen[key] === "x" }) }
   if (!shown.length) { box.innerHTML = ""; return }
+  if (shown.every(y => y.min)) { // κλειστή με ✕ → λεπτή γραμμή, ένα πάτημα την ξανανοίγει
+    const y0 = shown[0], q = y0.sig[0], all = shown.reduce((a, y) => a + y.sig.length, 0);
+    box.innerHTML = `<div id="tpMin" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;border:1px solid ${q.sig > 0 ? "rgba(34,197,94,.5)" : "rgba(239,68,68,.5)"};background:linear-gradient(180deg,#0f1a2e,#0a111d);font-size:13.5px"><span>⚡ Σήμα ${hA(y0.C.latest + 144e5)}: <b class="${q.sig > 0 ? "up" : "dn"}">${nm(q.s)} ${q.sig > 0 ? "αγορά" : "πώληση"}</b> (${shown.map(y => TFL[y.tf].replace("4H ", "")).join(", ")})${all > 1 ? ` · +${all - 1} ακόμα` : ""}</span><span class="mut">▸ άνοιγμα</span></div>`;
+    $("tpMin").onclick = () => { for (const y of shown) seen[y.key] = 1; ls.set("tg.tp.seen", JSON.stringify(seen)); sigCard() }; return }
   const x = shown[0], r = x.sig[0], M = MODELS[x.tf], k = M.k || 1, rc = record(x.C, r.s), L = r.sig > 0;
   const ex = new Map(); for (const y of shown) for (const q of y.sig) { const kk = q.s + "|" + q.sig; if (kk === r.s + "|" + r.sig) continue; const e = ex.get(kk) || { q, tfs: [] }; e.tfs.push(y.tf); if (Math.abs(q.p - .5) > Math.abs(e.q.p - .5)) e.q = q; ex.set(kk, e) }
   const exl = [...ex.values()].sort((a, b) => Math.abs(b.q.p - .5) - Math.abs(a.q.p - .5)), exs = exl.slice(0, 5);
@@ -134,7 +138,7 @@ function sigCard() {
   ${exH}
   <div class="sm mut" style="margin-top:8px">Ρεκόρ = κλειστά σήματα μετά την εκπαίδευση, με στόχο/στοπ ±${k} ATR. ${x.tf === "4h3" ? "Το v3 βγαίνει με κινητό στοπ· δες την καρτέλα Μοντέλο. " : ""}Εκπαιδευτικό — όχι συμβουλή.</div></div>`;
   box.querySelectorAll(".tpEx").forEach(el => el.onclick = () => pick(el.dataset.s));
-  $("tpX").onclick = () => { seen[x.key] = "x"; ls.set("tg.tp.seen", JSON.stringify(seen)); sigCard() };
+  $("tpX").onclick = () => { for (const y of shown) seen[y.key] = "x"; ls.set("tg.tp.seen", JSON.stringify(seen)); sigCard() };
   if (x.fresh) { seen[x.key] = 1; ls.set("tg.tp.seen", JSON.stringify(seen)); beep(); try { if (window.Notification && Notification.permission === "granted") new Notification(`TG · ${TFL[x.tf]}: ${L ? "ΑΓΟΡΑ" : "ΠΩΛΗΣΗ"} ${nm(r.s)}`, { body: `είσοδος ${px(r.c)} · στοπ ${px(r.c - r.sig * k * r.atr)}` }) } catch (e) { } }
 }
 function beep() { try { const A = new (window.AudioContext || window.webkitAudioContext)(); [0, .18].forEach((d, i) => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = i ? 1046 : 784; g.gain.setValueAtTime(.0001, A.currentTime + d); g.gain.exponentialRampToValueAtTime(.25, A.currentTime + d + .02); g.gain.exponentialRampToValueAtTime(.0001, A.currentTime + d + .16); o.connect(g).connect(A.destination); o.start(A.currentTime + d); o.stop(A.currentTime + d + .18) }) } catch (e) { } }
