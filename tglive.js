@@ -81,7 +81,8 @@ function picture() {
   const Y = prof(yest), T = prof(today), W = prof(week);
   const hiT = today.length ? Math.max(...today.map(b => b.h), ...m1.filter(b => b.t >= d0).map(b => b.h)) : NaN;
   const loT = today.length ? Math.min(...today.map(b => b.l), ...m1.filter(b => b.t >= d0).map(b => b.l)) : NaN;
-  const opens = OPENS.map(([n, o]) => { const t = openT(o); const b = m15.find(x => x.t >= t) || m1.find(x => x.t >= t); return { n, t, px: b ? b.o : NaN, ch: b ? (P - b.o) / b.o * 100 : NaN } });
+  const opens = OPENS.map(([n, o]) => { const t = openT(o); const b = m15.find(x => x.t >= t) || m1.find(x => x.t >= t); const nx = Array.isArray(o) ? zoned(o[0], o[1], o[2], 0) : NaN; return { n, t, px: b ? b.o : NaN, ch: b ? (P - b.o) / b.o * 100 : NaN, fut: nx > Date.now(), nx, ses: o !== "W" } });
+  { const live = opens.filter(o => o.ses && !o.fut).sort((a, b) => b.t - a.t)[0]; for (const o of opens) o.st = !o.ses ? "" : o.fut ? "fut" : o === live ? "now" : "past" }
   // θέση ως προς τη χθεσινή αξία + αποδοχή (κλεισίματα 15′ σήμερα έξω)
   let where = ["mut", "—"];
   if (Y) {
@@ -101,7 +102,7 @@ function picture() {
   if (Y) L.push(["χθες VAH", Y.vah], ["χθες POC", Y.poc], ["χθες VAL", Y.val], ["χθες υψηλό", Y.hi], ["χθες χαμηλό", Y.lo]);
   if (W) L.push(["εβδ. VAH", W.vah], ["εβδ. POC", W.poc], ["εβδ. VAL", W.val]);
   if (T) L.push(["σήμερα POC", T.poc]);
-  for (const o of opens) if (fin(o.px)) L.push(["άνοιγμα " + o.n, o.px]);
+  for (const o of opens) if (fin(o.px)) L.push(["άνοιγμα " + o.n + (o.fut ? " (χθες)" : ""), o.px]);
   // naked POC (τελευταίες 10 μέρες, δεν ξαναγγίχτηκε)
   for (let k = 2; k <= 10; k++) {
     const B = m15.filter(b => b.t >= d0 - k * DAY && b.t < d0 - (k - 1) * DAY); const Pk = prof(B); if (!Pk) continue;
@@ -181,7 +182,9 @@ function render() {
     <div class="lvCard2"><div class="lvT">Τελευταίο 30′</div><div class="lvBig" style="color:${PHC[W[2].ph[0]]}">${W[2].ph[1]}</div></div>
   </div>
   <div class="lvH">Ανοίγματα</div>
-  <div class="lvOpens">${P.opens.map(o => `<div class="lvOp"><div class="lvT">${o.n}${fin(o.t) ? ` · ${tA(o.t)}` : ""}</div><div class="lvV ${cl(o.ch)}">${o.ch >= 0 ? "▲" : "▼"} ${pc(o.ch)}</div><div class="sm mut">από ${px(o.px)}</div></div>`).join("")}</div>
+  <div class="lvOpens">${P.opens.map(o => { const tag = o.st === "now" ? ' <span class="up">● ανοιχτή τώρα</span>' : o.st === "past" ? ' <span class="mut">· έκλεισε</span>' : "";
+    if (o.fut) { const m = Math.max(0, Math.round((o.nx - Date.now()) / 6e4)); return `<div class="lvOp" style="opacity:.6"><div class="lvT">${o.n} · ${tA(o.nx)}</div><div class="lvV mut" style="font-size:17px">ανοίγει σε ${m >= 60 ? Math.floor(m / 60) + "ω " : ""}${m % 60}′</div><div class="sm mut">χθεσινό άνοιγμα ${px(o.px)} · ${o.ch >= 0 ? "▲" : "▼"} ${pc(o.ch)}</div></div>` }
+    return `<div class="lvOp"${o.st === "past" ? ' style="opacity:.75"' : ""}><div class="lvT">${o.n}${fin(o.t) ? ` · ${tA(o.t)}` : ""}${tag}</div><div class="lvV ${cl(o.ch)}">${o.ch >= 0 ? "▲" : "▼"} ${pc(o.ch)}</div><div class="sm mut">από ${px(o.px)}${o.st === "past" ? " · σήμερα" : ""}</div></div>` }).join("")}</div>
   <div class="lvH">Αξία · AMT</div>
   <div class="lvCard2">${vband("Χθες", P.Y, P.P, lo - pad, hi + pad)}${vband("Σήμερα · σε εξέλιξη", P.T, P.P, lo - pad, hi + pad, P.T && P.Y ? (P.T.poc > P.Y.poc ? "η αξία <b class='up'>ανεβαίνει</b> σε σχέση με χθες" : "η αξία <b class='dn'>πέφτει</b> σε σχέση με χθες") : "")}${vband("Εβδομάδα", P.W, P.P, lo - pad, hi + pad)}
     <div class="lvLeg"><span><i class="b"></i>Value area (70%)</span><span><i class="p"></i>POC</span><span><i class="d"></i>Τιμή τώρα</span></div></div>
