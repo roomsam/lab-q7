@@ -251,7 +251,7 @@ function build() {
   $("lvSym").onchange = e => { S.sym = e.target.value; ls.set("tg.lv.sym", S.sym); S.m1 = S.m15 = S.d1 = S.h4 = S.oih = null; S.oiNow = NaN; S.last = {}; try { S.log = JSON.parse(ls.get("tg.lv.log." + S.sym) || "[]") } catch (x) { S.log = [] } for (const b of c.querySelectorAll(".lvTabs button")) b.classList.toggle("on", b.dataset.s === S.sym); $("lvBody").innerHTML = '<div class="lvLoad">Φόρτωση…</div>'; tick(true) };
   return true;
 }
-window.TGL = { tick, S, picture, phase, prof };
+window.TGL = { tick, S, picture, phase, prof, win };
 function boot() { const app = $("app"); if (!app || app.style.display === "none" || !$("lvCard")) { setTimeout(boot, 800); return } if (build()) { setInterval(() => { const c = $("lvCard"); if (c && c.offsetParent !== null) tick() }, 1000); document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(true) }) } }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
