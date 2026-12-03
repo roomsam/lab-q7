@@ -23,9 +23,9 @@ async function market() {
   return { btc: P, btc15: ch(c[9], P), btc60: ch(+k[0][1], P), oi15: o ? ch(o[9], o[12]) : null, oi60: o ? ch(o[0], o[12]) : null, funding: pr ? +pr.lastFundingRate * 100 : null, topLS: tp && tp[0] ? +tp[0].longShortRatio : null };
 }
 
-async function claude(model, system, user, max = 700) {
-  const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": AKEY, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify({ model, max_tokens: max, system, messages: [{ role: "user", content: user }] }) });
-  if (!r.ok) throw new Error("claude " + r.status + " " + (await r.text()).slice(0, 200)); const j = await r.json(); return (j.content || []).map(x => x.text || "").join("").trim();
+async function claude(model, system, user, max = 700, prefill = "") {
+  const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": AKEY, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify({ model, max_tokens: max, system, messages: prefill ? [{ role: "user", content: user }, { role: "assistant", content: prefill }] : [{ role: "user", content: user }] }) });
+  if (!r.ok) throw new Error("claude " + r.status + " " + (await r.text()).slice(0, 200)); const j = await r.json(); return (prefill + (j.content || []).map(x => x.text || "").join("")).trim();
 }
 
 const TRIAGE = `Είσαι φίλτρο ειδήσεων για έναν trader (crypto, χρυσός, forex, δείκτες ΗΠΑ). Απάντησε ΜΟΝΟ με JSON: {"kind":"news|price|other","importance":0-3}.
@@ -38,18 +38,18 @@ const DEEPSYS = `Γράφεις σύντομη ανάλυση ειδήσεων �
 - Χρησιμοποιείς τα δεδομένα αγοράς που σου δίνονται (BTC, OI, funding) μόνο για το crypto και λες τι δείχνουν ΤΩΡΑ (π.χ. «νέα short: τιμή ↓ με OI ↑», «καθάρισμα long: τιμή ↓ με OI ↓»). Για τις άλλες αγορές γράφεις «χωρίς έλεγχο τιμής».
 - Ορίζοντας: λεπτά/ώρες/μέρες/μήνες. Πόσο σημαντικό: μικρό/μεσαίο/υψηλό.
 - Αν είναι αναφορά ρευστοποιήσεων/τιμής: μία γραμμή κατάστασης + τον κανόνα «μην πουλάς μέσα στο καθάρισμα, μην αγοράζεις πριν τελειώσει (OI να σταματήσει να πέφτει, ανάκτηση επιπέδου σε 1–3 ώρες)».
-- Μορφή Discord, ΚΑΤΩ από 1.500 χαρακτήρες. Πρώτη γραμμή: emoji + **έντονη ετικέτα** (π.χ. «🔴 **Σημαντικό · πιθανή πίεση στα crypto**»). Μετά: «📰 Νέο:» μία γραμμή στα ελληνικά. «Επίδραση (εκτίμηση):» λίστα. «Πόσο σημαντικό · Ορίζοντας». «Η αγορά τώρα:» (μόνο crypto). Τελευταία γραμμή πάντα: «⚠️ Εκπαιδευτικό — όχι οικονομική συμβουλή. Η εκτίμηση μπορεί να είναι λάθος.»`;
+- Μορφή Discord, ΚΑΤΩ από 1.300 χαρακτήρες· σύντομες γραμμές, χωρίς περιττές εξηγήσεις. Πρώτη γραμμή: emoji + **έντονη ετικέτα** (π.χ. «🔴 **Σημαντικό · πιθανή πίεση στα crypto**»). Μετά: «📰 Νέο:» μία γραμμή στα ελληνικά. «Επίδραση (εκτίμηση):» λίστα. «Πόσο σημαντικό · Ορίζοντας». «Η αγορά τώρα:» (μόνο crypto). Τελευταία γραμμή πάντα: «⚠️ Εκπαιδευτικό — όχι οικονομική συμβουλή. Η εκτίμηση μπορεί να είναι λάθος.»`;
 
 async function handle(m) {
   const txt = textOf(m); if (!txt || txt.length < 8) return "κενό";
   let tri = { kind: "other", importance: 0 };
-  try { const a = await claude(FAST, TRIAGE, txt.slice(0, 1500), 60); tri = JSON.parse(a.slice(a.indexOf("{"), a.lastIndexOf("}") + 1)) } catch (e) { return "triage σφάλμα: " + e.message }
+  try { const a = await claude(FAST, TRIAGE, txt.slice(0, 1500), 120, "{"); const m = a.match(/\{[\s\S]*?\}/); if (m) tri = JSON.parse(m[0]); else { const k = (a.match(/news|price|other/) || ["other"])[0], im = +((a.match(/importance\D*(\d)/) || [0, 0])[1]); tri = { kind: k, importance: im } } } catch (e) { return "triage σφάλμα: " + e.message }
   const big = tri.kind === "news" && tri.importance >= 2;
   const liq = tri.kind === "price" && /liquidat/i.test(txt) && /\$\s?([2-9]\d{2}|\d,\d{3}),?\d{3},?\d{3}|billion/i.test(txt); // ρευστοποιήσεις ≥ ~200 εκ. $
   if (!big && !liq) return `παράλειψη (${tri.kind}/${tri.importance})`;
   const mk = await market();
   const md = mk ? `BTC ${mk.btc.toFixed(0)} · 15′ ${mk.btc15.toFixed(2)}% · 60′ ${mk.btc60.toFixed(2)}% · OI 15′ ${mk.oi15 == null ? "—" : mk.oi15.toFixed(2) + "%"} · OI 60′ ${mk.oi60 == null ? "—" : mk.oi60.toFixed(2) + "%"} · funding ${mk.funding == null ? "—" : mk.funding.toFixed(4) + "%"} · μεγάλοι L/S ${mk.topLS == null ? "—" : mk.topLS.toFixed(2)}` : "δεν διαβάστηκαν δεδομένα αγοράς";
-  const out = await claude(DEEP, DEEPSYS, `Νέο (Watcher Guru, ${tA(Date.parse(m.timestamp))} ώρα Ελλάδας):\n${txt.slice(0, 2500)}\n\nΤύπος: ${tri.kind}, σημασία ${tri.importance}/3.\nΑγορά crypto τώρα (Binance): ${md}`, 900);
+  const out = await claude(DEEP, DEEPSYS, `Νέο (Watcher Guru, ${tA(Date.parse(m.timestamp))} ώρα Ελλάδας):\n${txt.slice(0, 2500)}\n\nΤύπος: ${tri.kind}, σημασία ${tri.importance}/3.\nΑγορά crypto τώρα (Binance): ${md}`, 1800);
   const msg = out.length > 1950 ? out.slice(0, 1940) + "\n…" : out;
   if (DRY) console.log("DRY>\n" + msg + "\n");
   else { const r = await fetch(HOOK, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ content: msg, allowed_mentions: { parse: [] } }) }); if (!r.ok) return "discord " + r.status }
