@@ -37,7 +37,7 @@ jobs:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-          NEWS_CHANNEL_ID: ${{ vars.NEWS_CHANNEL_ID }}
+          NEWS_CHANNEL_ID: "1455665686763540642"
           STATE_FILE: .notify/news.json
           TEST_LAST: ${{ inputs.test_last }}
           DRY_RUN: ${{ inputs.test_last != '0' && '1' || '0' }}
