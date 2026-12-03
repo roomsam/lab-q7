@@ -43,7 +43,7 @@ const DEEPSYS = `Γράφεις σύντομη ανάλυση ειδήσεων �
 async function handle(m) {
   const txt = textOf(m); if (!txt || txt.length < 8) return "κενό";
   let tri = { kind: "other", importance: 0 };
-  try { const a = await claude(FAST, TRIAGE, txt.slice(0, 1500), 120, "{"); const m = a.match(/\{[\s\S]*?\}/); if (m) tri = JSON.parse(m[0]); else { const k = (a.match(/news|price|other/) || ["other"])[0], im = +((a.match(/importance\D*(\d)/) || [0, 0])[1]); tri = { kind: k, importance: im } } } catch (e) { return "triage σφάλμα: " + e.message }
+  try { const a = await claude(FAST, TRIAGE, txt.slice(0, 1500), 300); if (process.env.DEBUG_TRIAGE) console.log("triage>", JSON.stringify(a).slice(0, 200)); const m = a.match(/\{[\s\S]*?\}/); if (m) tri = JSON.parse(m[0]); else { if (!a) return "triage κενή απάντηση"; const k = (a.match(/news|price|other/) || ["other"])[0], im = +((a.match(/importance\D*(\d)/) || [0, 0])[1]); tri = { kind: k, importance: im } } } catch (e) { return "triage σφάλμα: " + e.message }
   const big = tri.kind === "news" && tri.importance >= 2;
   const liq = tri.kind === "price" && /liquidat/i.test(txt) && /\$\s?([2-9]\d{2}|\d,\d{3}),?\d{3},?\d{3}|billion/i.test(txt); // ρευστοποιήσεις ≥ ~200 εκ. $
   if (!big && !liq) return `παράλειψη (${tri.kind}/${tri.importance})`;

@@ -40,6 +40,7 @@ jobs:
           NEWS_CHANNEL_ID: "1455665686763540642"
           STATE_FILE: .notify/news.json
           TEST_LAST: ${{ inputs.test_last }}
+          DEBUG_TRIAGE: ${{ inputs.test_last != '0' && '1' || '' }}
           DRY_RUN: ${{ inputs.test_last != '0' && '1' || '0' }}
       - uses: actions/cache/save@v4
         if: ${{ always() && inputs.test_last == '0' }}
