@@ -12,7 +12,7 @@ on:
         type: string
         default: "0"
 concurrency:
-  group: news-watch
+  group: news-watch-${{ inputs.test_last != '0' && 'test' || 'live' }}
   cancel-in-progress: false
 permissions:
   contents: read
