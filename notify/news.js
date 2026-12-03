@@ -30,7 +30,8 @@ async function claude(model, system, user, max = 700, prefill = "") {
 
 const TRIAGE = `Είσαι φίλτρο ειδήσεων για έναν trader (crypto, χρυσός, forex, δείκτες ΗΠΑ). Απάντησε ΜΟΝΟ με JSON: {"kind":"news|price|other","importance":0-3}.
 "price" = απλή αναφορά τιμής ή ρευστοποιήσεων («Bitcoin falls under $X», «$Y longs liquidated»). "news" = πραγματικό γεγονός (πολιτική, κεντρικές τράπεζες, ρυθμιστικά, hack, ETF, εταιρείες, γεωπολιτικά, δηλώσεις που κινούν αγορές). "other" = διαφήμιση, μιμίδιο, ασήμαντο.
-importance: 0 ασήμαντο, 1 μικρό/τοπικό, 2 μεσαίο, 3 υψηλό (μπορεί να κινήσει αγορές σε ώρες).`;
+importance: 0 ασήμαντο, 1 μικρό/τοπικό, 2 μεσαίο, 3 υψηλό (μπορεί να κινήσει αγορές σε ώρες).
+ΠΑΝΤΑ importance 3: οτιδήποτε απειλεί την ασφάλεια ή την εμπιστοσύνη στο bitcoin/crypto — κρυπτογράφηση, κβαντικοί υπολογιστές, κενά ασφαλείας, hack ανταλλακτηρίου ή stablecoin, πτώχευση/πάγωμα αναλήψεων, απαγόρευση από μεγάλη χώρα, depeg stablecoin, προειδοποιήσεις κυβερνήσεων/κεντρικών τραπεζών/μεγάλων εταιρειών τεχνολογίας για τέτοιους κινδύνους. Επίσης 3: αποφάσεις/δηλώσεις Fed-ΕΚΤ-BoJ, δασμοί/κυρώσεις, πόλεμος, ETF εγκρίσεις/απορρίψεις.`;
 const DEEPSYS = `Γράφεις σύντομη ανάλυση ειδήσεων για τον Δημήτρη, trader (BTC, ETH, χρυσός XAUUSD, forex, δείκτες ΗΠΑ). Ελληνικά. Κανόνες:
 - Ειλικρίνεια: αν το νέο είναι κακό για μια αγορά, γράψ' το καθαρά. Αν είναι ασαφές, γράψε «ασαφές» — μη μαντεύεις. Μη σβήνεις τη γνώμη για να είσαι καλυμμένος.
 - Αναφέρεις ΜΟΝΟ τις αγορές που επηρεάζει πραγματικά το νέο (π.χ. USD, JPY, EUR, χρυσός, πετρέλαιο, Nasdaq/S&P, συγκεκριμένη μετοχή, BTC, ETH, συγκεκριμένο coin), η καθεμία με 🟢 καλό / 🔴 κακό / 🟡 ουδέτερο-ασαφές και μισή γραμμή «γιατί».
@@ -60,7 +61,7 @@ async function handle(m) {
 (async () => {
   if (!TOKEN || !CH || !AKEY || (!HOOK && !DRY)) { console.log("news: λείπει κάποιο κλειδί ή το κανάλι (DISCORD_BOT_TOKEN / NEWS_CHANNEL_ID / ANTHROPIC_API_KEY / DISCORD_WEBHOOK)"); return }
   const end = Date.now() + RUN_MIN * 6e4;
-  if (TEST) { const a = await discord(`/channels/${CH}/messages?limit=${TEST}`); for (const m of a.reverse()) console.log(tA(Date.parse(m.timestamp)), "→", await handle(m)); return }
+  if (TEST) { const a = await discord(`/channels/${CH}/messages?limit=${TEST}`); for (const m of a.reverse()) { console.log(tA(Date.parse(m.timestamp)), "|", textOf(m).replace(/\s+/g, " ").slice(0, 110)); console.log("   →", await handle(m)) } return }
   if (!st.last) { const a = await discord(`/channels/${CH}/messages?limit=1`); st.last = a[0] ? a[0].id : "0"; save(); console.log("news: ξεκίνημα από το τελευταίο μήνυμα, χωρίς παλιά") }
   while (Date.now() < end) {
     try {
