@@ -1,0 +1,54 @@
+name: news-watch
+# Ανάλυση ειδήσεων Watcher Guru → Discord. Κάθε εκτέλεση διαβάζει το κανάλι ανά ~75″ για ~5,5 ώρες και μετά ξεκινά την επόμενη.
+on:
+  workflow_dispatch:
+    inputs:
+      chain:
+        description: "Συνέχισε την αλυσίδα μετά"
+        type: boolean
+        default: true
+      test_last:
+        description: "Δοκιμή: ανάλυσε τα τελευταία Ν μηνύματα και τύπωσε μόνο (0 = κανονική λειτουργία)"
+        type: string
+        default: "0"
+concurrency:
+  group: news-watch
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache/restore@v4
+        with:
+          path: .notify
+          key: news-state-${{ github.run_id }}
+          restore-keys: news-state-
+      - name: Ειδήσεις → Claude → Discord
+        run: node notify/news.js
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          NEWS_CHANNEL_ID: ${{ vars.NEWS_CHANNEL_ID }}
+          STATE_FILE: .notify/news.json
+          TEST_LAST: ${{ inputs.test_last }}
+          DRY_RUN: ${{ inputs.test_last != '0' && '1' || '0' }}
+      - uses: actions/cache/save@v4
+        if: ${{ always() && inputs.test_last == '0' }}
+        with:
+          path: .notify
+          key: news-state-${{ github.run_id }}
+      - name: Επόμενη βάρδια
+        if: ${{ always() && inputs.chain && inputs.test_last == '0' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo '{"ref":"main","inputs":{"chain":"true","test_last":"0"}}' | gh api -X POST repos/${{ github.repository }}/actions/workflows/news.yml/dispatches --input -
