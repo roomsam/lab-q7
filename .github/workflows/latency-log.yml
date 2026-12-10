@@ -1,0 +1,36 @@
+name: latency-log
+# Καταγραφή (forward) τιμών +10″/+30″/+1′/+3′/+5′/+10′ μετά από κάθε κλείσιμο 4ωρου και του χρόνου αποστολής των σημάτων.
+# Γράφει μόνο στο branch latency-log. Δεν αλλάζει την εφαρμογή ούτε στέλνει ειδοποιήσεις. Αλυσίδα όπως τα signals.
+on:
+  workflow_dispatch:
+    inputs:
+      chain:
+        description: "Συνέχισε την αλυσίδα μετά"
+        type: boolean
+        default: true
+concurrency:
+  group: latency-log
+  cancel-in-progress: false
+permissions:
+  contents: write
+  actions: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Καταγραφή
+        run: node scripts/diag/latency.js
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_MIN: "335"
+          TG_MODEL_KEY: ${{ secrets.TG_MODEL_KEY }}
+      - name: Επόμενη βάρδια
+        if: ${{ always() && inputs.chain }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo '{"ref":"main","inputs":{"chain":"true"}}' | gh api -X POST repos/${{ github.repository }}/actions/workflows/latency-log.yml/dispatches --input -
