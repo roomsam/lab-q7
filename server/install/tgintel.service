@@ -1,0 +1,24 @@
+[Unit]
+Description=TG Intel backend (μόνο ανάλυση & ειδοποιήσεις — καμία συναλλαγή)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=tgintel
+Group=tgintel
+WorkingDirectory=/opt/tgintel
+EnvironmentFile=/etc/tgintel/env
+ExecStart=/usr/bin/node --no-warnings /opt/tgintel/server/index.js
+Restart=always
+RestartSec=5
+# Αν η μνήμη ξεφύγει, επανεκκίνηση αντί για πάγωμα του server
+MemoryMax=600M
+# Σκλήρυνση: ο χρήστης tgintel γράφει μόνο στη βάση του
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/tgintel
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

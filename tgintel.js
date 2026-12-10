@@ -521,5 +521,5 @@ function build() {
   return true;
 }
 const iv = setInterval(() => { if (build()) clearInterval(iv) }, 500);
-window.TGINTEL = { E, compute, transition, levels, radar, sessions, profile, show };
+window.TGINTEL = { E, compute, transition, levels, radar, sessions, profile, show, pull };
 })();

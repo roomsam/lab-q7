@@ -55,7 +55,7 @@ const save = () => {
   for (const x of SM.list) if (!FINAL.includes(x.st) && now - x.created > 3 * 864e5) { x.st = "EXPIRED"; x.hist.push({ st: "EXPIRED", t: now, why: "αρχειοθέτηση: έληξε χωρίς παρακολούθηση" }); SM.log.push({ id: x.id, sym: x.sym, dir: x.dir, from: "?", to: "EXPIRED", t: now, why: "αρχειοθέτηση" }) }
   const keep = [], out = [];
   for (const x of SM.list) (FINAL.includes(x.st) && now - x.created > 3 * 864e5 ? out : keep).push(x);
-  if (out.length) SM.arch = SM.arch.concat(out.map(x => ({ id: x.id, sym: x.sym, dir: x.dir, st: x.st, created: x.created, end: x.hist.length ? x.hist[x.hist.length - 1].t : null, R: x.R, R2: x.R2, rr: x.entry && x.entry.rr, rr2: x.entry && x.entry.rr2, cost: x.entry ? COST * x.entry.px / x.entry.risk : null, mfe: x.mfe, mae: x.mae, missed: !!x.missed, lateRR: x.lateRR, rrPlan: x.rrPlan, ver: x.ver || "SM-1", env: x.env || "test", ctx: x.ctx || null, lat: x.lat || null, gap: !!x.gap, trig: !!x.entry }))).slice(-1500);
+  if (out.length) SM.arch = SM.arch.concat(out.map(x => ({ id: x.id, sym: x.sym, dir: x.dir, st: x.st, created: x.created, end: x.hist.length ? x.hist[x.hist.length - 1].t : null, R: x.R, R2: x.R2, rr: x.entry && x.entry.rr, rr2: x.entry && x.entry.rr2, cost: x.entry ? COST * x.entry.px / x.entry.risk : null, fundR: (x.fund || []).reduce((a, f) => a + (f.R || 0), 0), mfe: x.mfe, mae: x.mae, missed: !!x.missed, lateRR: x.lateRR, rrPlan: x.rrPlan, ver: x.ver || "SM-1", env: x.env || "test", ctx: x.ctx || null, lat: x.lat || null, gap: !!x.gap, trig: !!x.entry }))).slice(-1500);
   SM.list = keep; SM.log = SM.log.slice(-600); SM.alerts = SM.alerts.slice(-80);
   ls.set("tg.rt.setups", SM.list); ls.set("tg.rt.log", SM.log); ls.set("tg.rt.alerts", SM.alerts); ls.set("tg.rt.arch", SM.arch);
 };
@@ -86,7 +86,7 @@ function catchUp(su, X) { // μετά από κενό (κλειστή σελίδ
 //       Λήξη trade 4ω (στην τιμή). Κόστος: 0,10% της αξίας (taker 2×0,04% + slippage) αφαιρείται σε R στα στατιστικά.
 const VERS = ["SM-1", "SM-2"];
 const COST = 0.0012; // Binance USDT-M taker 0,05% × 2 + slippage 0,02% (εκτίμηση· funding δεν περιλαμβάνεται για ≤4ω)
-const PROD = location.hostname === "roomsam.github.io"; // μόνο η ζωντανή σελίδα μετρά στα στατιστικά· preview/δοκιμές όχι
+const PROD = location.hostname === "roomsam.github.io" || window.TG_SERVER === true; // μόνο η ζωντανή σελίδα μετρά στα στατιστικά· preview/δοκιμές όχι
 function step(X, RD) {
   if (!X) return; const now = Date.now(), A = X.A1;
   SM.list = ls.get("tg.rt.setups", SM.list);                       // συγχρονισμός αν είναι ανοιχτές δύο καρτέλες: χωρίς διπλά
@@ -234,8 +234,8 @@ function render() {
   for (const x of host.querySelectorAll("details.sub")) if (op.includes(x.querySelector("summary").textContent)) x.open = true;
 }
 // ---------------- Strategy Intelligence: στατιστικά ανά στρατηγική (μόνο πραγματικό forward test) ----------------
-function records() { const A = SM.arch.slice(), L = SM.list.filter(x => FINAL.includes(x.st)).map(x => ({ id: x.id, sym: x.sym, dir: x.dir, st: x.st, created: x.created, R: x.R, R2: x.R2, rr: x.entry && x.entry.rr, rr2: x.entry && x.entry.rr2, cost: x.entry ? COST * x.entry.px / x.entry.risk : null, mfe: x.mfe, mae: x.mae, missed: !!x.missed, lateRR: x.lateRR, ver: x.ver || "SM-1", env: x.env || "test", ctx: x.ctx || null, lat: x.lat || null, gap: !!x.gap, trig: !!x.entry })); const seen = new Set(), out = []; for (const r of A.concat(L)) { if (r.env !== "prod") continue; if (seen.has(r.id + r.created)) continue; seen.add(r.id + r.created); out.push(r) } return out }
-function st(rs, key) { const v = rs.filter(r => fin(r[key])).sort((a, b) => a.created - b.created).map(r => r[key] - (r.cost || 0)); if (!v.length) return null; const w = v.filter(x => x > 0), l = v.filter(x => x <= 0); let eq = 0, pk = 0, dd = 0; for (const x of v) { eq += x; pk = Math.max(pk, eq); dd = Math.max(dd, pk - eq) } return { n: v.length, win: w.length / v.length, exp: sum(v) / v.length, pf: l.length && sum(l) ? sum(w) / -sum(l) : Infinity, dd } }
+function records() { const A = SM.arch.slice(), L = SM.list.filter(x => FINAL.includes(x.st)).map(x => ({ id: x.id, sym: x.sym, dir: x.dir, st: x.st, created: x.created, R: x.R, R2: x.R2, rr: x.entry && x.entry.rr, rr2: x.entry && x.entry.rr2, cost: x.entry ? COST * x.entry.px / x.entry.risk : null, fundR: (x.fund || []).reduce((a, f) => a + (f.R || 0), 0), mfe: x.mfe, mae: x.mae, missed: !!x.missed, lateRR: x.lateRR, ver: x.ver || "SM-1", env: x.env || "test", ctx: x.ctx || null, lat: x.lat || null, gap: !!x.gap, trig: !!x.entry })); const seen = new Set(), out = []; for (const r of A.concat(L)) { if (r.env !== "prod") continue; if (seen.has(r.id + r.created)) continue; seen.add(r.id + r.created); out.push(r) } return out }
+function st(rs, key) { const v = rs.filter(r => fin(r[key])).sort((a, b) => a.created - b.created).map(r => r[key] - (r.cost || 0) + (r.fundR || 0)); if (!v.length) return null; const w = v.filter(x => x > 0), l = v.filter(x => x <= 0); let eq = 0, pk = 0, dd = 0; for (const x of v) { eq += x; pk = Math.max(pk, eq); dd = Math.max(dd, pk - eq) } return { n: v.length, win: w.length / v.length, exp: sum(v) / v.length, pf: l.length && sum(l) ? sum(w) / -sum(l) : Infinity, dd } }
 function stratHTML(sym) {
   const R = records(), MINN = 30;
   if (!R.length) return `<div class="inTx mut" style="margin-top:6px">Ανεπαρκή δεδομένα — δεν έχει ολοκληρωθεί κανένα setup ακόμα σε αυτή τη συσκευή.</div><div class="exp">Ιστορική δοκιμή (replay BTC): δεν έχει γίνει ακόμα — θα εμφανίζεται ΧΩΡΙΣΤΑ από το forward test. Οι σκιώδεις λογαριασμοί του 4H μένουν στην καρτέλα Μοντέλο (δεν διπλασιάζονται εδώ).</div>`;
@@ -276,5 +276,5 @@ function boot() {
   return true;
 }
 const iv = setInterval(() => { if (boot()) clearInterval(iv) }, 700);
-window.TGRT = { RT, SM, TG, step, flow };
+window.TGRT = { RT, SM, TG, step, flow, stream, clock, records, feed: (X, RD) => { CACHE.X = X; CACHE.RD = RD; step(X, RD) } };
 })();

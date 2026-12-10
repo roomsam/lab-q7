@@ -1,0 +1,10 @@
+# HTTPS αυτόματα (Let's Encrypt). Μόνο ανάγνωση προς τα έξω· ο Node ακούει μόνο τοπικά.
+{$TG_DOMAIN} {
+	encode gzip
+	@ro method GET OPTIONS
+	handle @ro {
+		reverse_proxy 127.0.0.1:8787
+	}
+	respond 405
+	header -Server
+}

@@ -1,0 +1,42 @@
+#cloud-config
+# TG Intel — εγκατάσταση σε DigitalOcean Basic 1GB (Ubuntu 24.04), Frankfurt.
+# ΔΕΝ περιέχει κανένα μυστικό: τα κλειδιά τα βάζεις εσύ μετά, με `sudo tgintel-setup` (κρυφή πληκτρολόγηση).
+package_update: true
+package_upgrade: true
+packages: [git, ufw, fail2ban, curl, ca-certificates, gnupg, unattended-upgrades, caddy]
+users:
+  - default
+  - name: tgintel
+    system: true
+    shell: /usr/sbin/nologin
+    home: /opt/tgintel
+write_files:
+  - path: /etc/ssh/sshd_config.d/10-tgintel.conf
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin prohibit-password
+  - path: /etc/fail2ban/jail.d/sshd.local
+    content: |
+      [sshd]
+      enabled = true
+      maxretry = 5
+      bantime = 1h
+runcmd:
+  # 1GB swap: δίχτυ ασφαλείας για τη μνήμη του 1GB droplet
+  - [bash, -c, "fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab"]
+  # Node 22 (NodeSource)
+  - [bash, -c, "curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt-get install -y nodejs"]
+  # Firewall: μόνο SSH, HTTP (για το πιστοποιητικό), HTTPS
+  - [bash, -c, "ufw default deny incoming && ufw default allow outgoing && ufw allow 22/tcp && ufw allow 80/tcp && ufw allow 443/tcp && ufw --force enable"]
+  - [systemctl, restart, ssh]
+  - [systemctl, enable, --now, fail2ban]
+  # Κώδικας από το ΔΗΜΟΣΙΟ repo (κανένα token για ανάγνωση)
+  - [bash, -c, "rm -rf /opt/tgintel && git clone -q https://github.com/roomsam/lab-q7.git /opt/tgintel && chown -R tgintel:tgintel /opt/tgintel"]
+  - [bash, -c, "mkdir -p /var/lib/tgintel /etc/tgintel && chown tgintel:tgintel /var/lib/tgintel && chmod 700 /var/lib/tgintel"]
+  - [bash, -c, "printf 'DB_FILE=/var/lib/tgintel/tgintel.db\nDATA_DIR=/var/lib/tgintel\nPORT=8787\nHOST=127.0.0.1\nCORS_ORIGINS=https://roomsam.github.io\nTG_BRANCH=main\nAPP_REV=init\n' > /etc/tgintel/env && chown root:tgintel /etc/tgintel/env && chmod 640 /etc/tgintel/env"]
+  - [cp, /opt/tgintel/server/install/tgintel.service, /opt/tgintel/server/install/tgintel-update.service, /opt/tgintel/server/install/tgintel-update.timer, /etc/systemd/system/]
+  - [install, -m, "0755", /opt/tgintel/server/install/setup-secrets.sh, /usr/local/bin/tgintel-setup]
+  - [systemctl, daemon-reload]
+  - [systemctl, enable, --now, tgintel, tgintel-update.timer]
+final_message: "TG Intel εγκαταστάθηκε. Επόμενο βήμα: ssh και `sudo tgintel-setup` για τα κλειδιά και το domain."

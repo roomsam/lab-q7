@@ -1,0 +1,14 @@
+{
+  "_doc": "Κάθε αγορά δηλώνει provider (από πού έρχονται τα δεδομένα) και engine (ποιοι κανόνες τρέχουν). Νέες αγορές (GC, NQ, ES, Oil, macro) προστίθενται εδώ με δικό τους provider/engine, χωρίς αλλαγή στον υπόλοιπο κώδικα.",
+  "markets": [
+    { "id": "BTCUSDT", "provider": "binance-futures", "engine": "crypto-intel", "enabled": true, "rules": { "spot": "BTCUSDT", "oiUnit": "contracts", "sessions": "global-fx" } },
+    { "id": "ETHUSDT", "provider": "binance-futures", "engine": "crypto-intel", "enabled": true, "rules": { "spot": "ETHUSDT", "oiUnit": "contracts", "sessions": "global-fx" } },
+    { "id": "SOLUSDT", "provider": "binance-futures", "engine": "crypto-intel", "enabled": true, "rules": { "spot": "SOLUSDT", "oiUnit": "contracts", "sessions": "global-fx" } },
+    { "id": "XAUUSDT", "provider": "binance-futures", "engine": "crypto-intel", "enabled": true, "rules": { "spot": null, "oiUnit": "contracts", "sessions": "global-fx", "note": "δείγμα Binance perp, όχι η αγορά χρυσού (COMEX GC θα έρθει με δικό provider)" } },
+    { "id": "GC", "provider": "cme-futures", "engine": "futures-intel", "enabled": false, "rules": { "sessions": "cme-globex", "note": "μελλοντικό: πραγματικά δεδομένα COMEX — χρειάζεται πάροχο με άδεια" } },
+    { "id": "NQ", "provider": "cme-futures", "engine": "futures-intel", "enabled": false, "rules": { "sessions": "cme-globex" } },
+    { "id": "ES", "provider": "cme-futures", "engine": "futures-intel", "enabled": false, "rules": { "sessions": "cme-globex" } },
+    { "id": "CL", "provider": "cme-futures", "engine": "futures-intel", "enabled": false, "rules": { "sessions": "cme-globex" } },
+    { "id": "MACRO", "provider": "macro-calendar", "engine": "macro", "enabled": false, "rules": {} }
+  ]
+}

@@ -1,0 +1,6 @@
+[Unit]
+Description=TG Intel: έλεγχος για νέα έκδοση από το δημόσιο repo
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tgintel/server/install/update.sh

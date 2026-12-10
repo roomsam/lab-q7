@@ -1,0 +1,9 @@
+[Unit]
+Description=TG Intel: έλεγχος ενημέρωσης κάθε 15′
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+
+[Install]
+WantedBy=timers.target

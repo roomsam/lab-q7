@@ -1,0 +1,54 @@
+name: backend-watchdog
+# Εξωτερικός φύλακας του TG Intel backend: ελέγχει από τους servers του GitHub (όχι από τον ίδιο τον server)
+# αν ο backend απαντά και αν τα δεδομένα είναι φρέσκα. Ειδοποίηση Discord μόνο όταν ΑΛΛΑΖΕΙ η κατάσταση (πέφτει / επανέρχεται).
+# Δεν κάνει τίποτα μέχρι να υπάρξει το αρχείο server/DEPLOYED με το URL (μετά το deploy, με έγκρισή σου).
+on:
+  schedule: [{ cron: "*/10 * * * *" }]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: backend-watchdog, cancel-in-progress: false }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: server/DEPLOYED, sparse-checkout-cone-mode: false }
+      - id: cfg
+        run: |
+          if [ -f server/DEPLOYED ]; then echo "url=$(head -1 server/DEPLOYED | tr -d '[:space:]')" >> $GITHUB_OUTPUT; else echo "δεν έχει γίνει deploy — παράλειψη"; fi
+      - if: steps.cfg.outputs.url != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: .wd
+          key: wd-${{ github.run_id }}
+          restore-keys: wd-
+      - if: steps.cfg.outputs.url != ''
+        id: chk
+        env:
+          URL: ${{ steps.cfg.outputs.url }}
+        run: |
+          probe() { curl -s -m 15 "$URL/health" -o h.json -w '%{http_code}' || echo 000; }
+          c=$(probe); if [ "$c" != 200 ]; then sleep 60; c=$(probe); fi        # 2 αποτυχίες με 1′ διαφορά
+          why=""
+          if [ "$c" = 000 ]; then why="δεν απαντά (δίκτυο/server κάτω)";
+          elif [ "$c" != 200 ]; then why="HTTP $c · παλιά δεδομένα: $(jq -r '.stale|join(",")' h.json 2>/dev/null)";
+          else why=$(jq -r '[.markets[]|select(.dataAgeMs==null or .dataAgeMs>90000)|.sym]|join(",")' h.json); [ -n "$why" ] && why="παλιά δεδομένα: $why";
+               d=$(jq -r '.sys.disk.freeMB // 99999' h.json); [ "$d" -lt 1500 ] && why="${why:+$why · }δίσκος ελεύθερος ${d}MB"; fi
+          mkdir -p .wd; prev=$(cat .wd/state 2>/dev/null || echo ok)
+          now=ok; [ -n "$why" ] && now=down
+          echo "$now" > .wd/state; echo "prev=$prev now=$now why=$why"
+          echo "prev=$prev" >> $GITHUB_OUTPUT; echo "now=$now" >> $GITHUB_OUTPUT; echo "why=$why" >> $GITHUB_OUTPUT
+      - if: steps.cfg.outputs.url != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .wd
+          key: wd-${{ github.run_id }}
+      - if: steps.chk.outputs.now != steps.chk.outputs.prev
+        env:
+          HOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          NOW: ${{ steps.chk.outputs.now }}
+          WHY: ${{ steps.chk.outputs.why }}
+        run: |
+          if [ "$NOW" = down ]; then m="🚨 **TG Intel backend**: $WHY — η εφαρμογή γυρνά σε τοπικούς υπολογισμούς."; else m="✅ **TG Intel backend**: λειτουργεί ξανά."; fi
+          jq -n --arg c "$m" '{content:$c, allowed_mentions:{parse:[]}}' | curl -s -m 15 -H 'content-type: application/json' -d @- "$HOOK"
