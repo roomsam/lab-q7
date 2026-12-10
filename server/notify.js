@@ -7,10 +7,10 @@ async function discord(text) {
   if (r.status === 429) { const j = await r.json().catch(() => ({})); await new Promise(z => setTimeout(z, Math.ceil((j.retry_after || 2) * 1000))); return discord(text) }
   if (!r.ok) throw new Error("discord " + r.status); return { ok: true };
 }
-const ICON = { APPROACHING: "🟠", ARMED: "🟧", TRIGGERED: "🟢", INVALIDATED: "⛔", "TOO LATE": "⏱", COMPLETED: "🏁" };
+const ICON = { APPROACHING: "🟠", ARMED: "🟧", TRIGGERED: "🟢", TP1: "🎯", STOP: "🛑", INVALIDATED: "⛔", "TOO LATE": "⏱", COMPLETED: "🏁", EXPIRED: "⌛" };
 function text(sym, a, su) {
-  const st = a.key.split("|")[1], ver = su && su.ver || "SM-1", e = su && su.entry;
-  let m = `${ICON[st] || "•"} **${sym.replace("USDT", "")}** ${ver}${ver === "SM-2" ? " (shadow)" : ""} · ${a.txt}\n${a.why}\n🕒 ${fmtT(a.t)}`;
+  const st = a.st || a.key.split("|")[1], ver = su && su.ver || "SM-1", e = su && su.entry;
+  let m = `${ICON[st] || "•"} **${a.txt}**\n${a.why}\n🕒 ${fmtT(a.t)}`;
   if (st === "TRIGGERED" && e) m += `\nΕίσοδος ${e.px} · stop ${e.stop} · TP1 ${e.tp} (R/R ${e.rr.toFixed(2)})${e.tp2 ? ` · TP2 ${e.tp2}` : ""}`;
   return m + "\n_Πειραματικό · υποθετικό trade · όχι επενδυτική συμβουλή_";
 }

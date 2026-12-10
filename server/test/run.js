@@ -81,6 +81,6 @@ async function testLive() {
   hook.close();
 }
 (async () => {
-  await testBackup(); testFunding(); if (process.argv.includes("--live")) await testLive();
+  await testBackup(); testFunding(); require("./ntf.test.js")(ok); if (process.argv.includes("--live")) await testLive();
   console.log(fail ? `\n${fail} αποτυχίες` : "\nΟΛΑ ΠΕΡΑΣΑΝ"); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1) });

@@ -32,11 +32,11 @@ async function create(market, store, log) {
     async tick() {
       await I.pull(false);
       const X = I.compute(sym); if (!X) return { ok: false };
-      const LV = I.levels(X), TR = I.transition(X), RD = I.radar(X, LV, TR);
+      const LV = I.levels(X), TR = I.transition(X), RD = I.radar(X, LV, TR), RD2 = I.radar2(X, LV, TR);
       G.stream(sym);
-      G.feed(X, RD);
-      // νέες ειδοποιήσεις (η εφαρμογή ήδη κάνει dedup 30′ ανά setup/κατάσταση)
-      const fresh = []; for (const a of G.SM.alerts) { const k = a.key + "|" + a.t; if (!seenAlerts.has(k)) { seenAlerts.add(k); fresh.push(a) } }
+      G.feed(X, RD, RD2);
+      // νέες ειδοποιήσεις: ΜΟΝΟ όσες πέρασαν το Notification Intelligence (ntf)· οι υπόλοιπες μένουν αθόρυβα στη βάση/αρχείο
+      const fresh = []; for (const a of G.SM.alerts) { const k = a.key + "|" + a.t; if (!seenAlerts.has(k)) { seenAlerts.add(k); if (a.ntf !== false) fresh.push(a) } }
       if (seenAlerts.size > 2000) seenAlerts = new Set([...seenAlerts].slice(-500));
       return { ok: true, X, TR, RD, fresh };
     },
