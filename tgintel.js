@@ -286,7 +286,17 @@ const CSS = `
 #inCard svg{display:block;width:100%;height:auto}
 #inCard .note{margin-top:10px;padding:9px 11px;border-radius:12px;background:rgba(59,130,246,.07);border:1px solid rgba(59,130,246,.25);font-size:12.5px;color:#b7c3d6;line-height:1.45}
 #inCard .tl{border-left:2px solid #22304a;margin:8px 0 0 6px;padding-left:12px}#inCard .tl div{position:relative;padding:4px 0;font-size:13.5px}#inCard .tl div:before{content:"";position:absolute;left:-17px;top:10px;width:8px;height:8px;border-radius:99px;background:var(--c,#60a5fa)}
-#tgNav.has7 button{font-size:11px;letter-spacing:-.2px;padding:8px 1px;text-overflow:clip}#tgNav.has7{gap:2px;padding:4px}
+#inCard .sub{border-top:1px solid var(--line);margin-top:12px}#inCard .sub>summary{list-style:none;cursor:pointer;padding:11px 0 2px;color:#60a5fa;font-weight:700;font-size:13.5px;display:flex;justify-content:space-between}#inCard .sub>summary::-webkit-details-marker{display:none}#inCard .sub>summary:after{content:"⌄";font-size:16px}#inCard .sub[open]>summary:after{content:"⌃"}
+#inCard .lm{display:flex;flex-direction:column;gap:6px;margin-top:8px}#inCard .lm div{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:10px;font-size:14px;border-left:3px solid}
+#inCard .lm .a{background:rgba(239,68,68,.08);border-color:var(--dn)}#inCard .lm .b{background:rgba(34,197,94,.08);border-color:var(--up)}#inCard .lm .n{background:linear-gradient(90deg,rgba(59,130,246,.35),rgba(59,130,246,.12));border-color:var(--acc);font-weight:850;font-size:16px}
+#inCard .lm b{font-variant-numeric:tabular-nums;font-size:15px}#inCard .lm small{color:#8592a6;font-size:11.5px;margin-left:6px}
+#inCard .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}#inCard .side{border-radius:14px;padding:12px;text-align:center;border:1px solid var(--line)}
+#inCard .side.g{background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.35)}#inCard .side.r{background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.35)}
+#inCard .side .big{font-size:30px;font-weight:850;font-variant-numeric:tabular-nums}#inCard .lbl{font:700 10.5px ui-monospace,Menlo,monospace;letter-spacing:1.2px;color:#7f8fa8;text-transform:uppercase;margin-top:12px}
+#inCard .sc{border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-top:8px;background:var(--g-tile,#0a101b)}#inCard .sc.l{border-left:3px solid var(--up)}#inCard .sc.s{border-left:3px solid var(--dn)}
+#inCard .entry{margin-top:10px;padding:11px 12px;border-radius:12px;border:1px dashed}
+#tgNav.has7{width:calc(100vw - 12px);max-width:620px;gap:1px;padding:4px}#tgNav.has7 button{padding:8px 0;letter-spacing:-.35px;text-overflow:clip}
+@media(max-width:480px){#tgNav.has7 button{font-size:10px}#tgNav.has7 button b{font-size:16px}}
 @media(max-width:420px){#inCard .lad{grid-template-columns:74px 1fr 54px;font-size:12.5px}#inCard .inPx{font-size:26px}}`;
 
 const ST_COL = { "WATCH": "#60a5fa", "APPROACHING": "#f5b301", "ΣΤΗ ΖΩΝΗ": "#f5b301", "ARMED": "#fb923c", "TRIGGERED": "#22c55e", "ACTIVE": "#22c55e", "INVALIDATED": "#ef4444", "EXPIRED": "#7f8fa8", "TOO LATE": "#ef4444", "COMPLETED": "#7f8fa8", "NO TRADE": "#7f8fa8" };
@@ -310,6 +320,7 @@ function svgRadar(X, r) { // τιμή, ζώνη, στόχοι, ακύρωση
   return `<svg viewBox="0 0 ${W} ${H}"><rect x="0" y="${y(r.zoneB)}" width="${W}" height="${Math.max(4, y(r.zoneA) - y(r.zoneB))}" fill="rgba(245,179,1,.18)"/><text x="6" y="${y(r.zoneB) + 13}" fill="#f5b301" font-size="11.5">ΖΩΝΗ ΕΝΔΙΑΦΕΡΟΝΤΟΣ</text>${line(r.inv, "#ef4444", "ακύρωση", true)}${r.t1 ? line(r.t1.p, "#22c55e", "στόχος 1") : ""}${r.t2 ? line(r.t2.p, "#22c55e", "στόχος 2", true) : ""}<path d="${path}" fill="none" stroke="#60a5fa" stroke-width="2"/><circle cx="330" cy="${y(X.last)}" r="4" fill="#60a5fa"/><path d="${proj}" fill="none" stroke="#f5b301" stroke-width="1.6" stroke-dasharray="4 5" opacity=".75"/><text x="336" y="${y(X.last) - 7}" fill="#60a5fa" font-size="12">${px(X.last)}</text></svg>`;
 }
 
+function sub(title, body) { return `<details class="sub"><summary>${title}</summary>${body}</details>` }
 function acc(id, icon, title, sub, body) {
   const pins = ls.get("tg.in.pins", []), open = (ls.get("tg.in.open", "") === id) || pins.includes(id);
   return `<details class="inAcc" data-id="${id}"${open ? " open" : ""}><summary><span>${icon}</span><span class="ti">${title}</span><span class="su">${sub}</span><button class="pin${pins.includes(id) ? " on" : ""}" data-pin="${id}" title="Καρφίτσωμα">📌</button></summary><div class="bd">${body}</div></details>`;
@@ -333,11 +344,18 @@ function render() {
   else {
     const r = best, dcol = r.dir > 0 ? "up" : "dn";
     h += `<div class="inBox"><div class="inT"><span>B · Radar · επόμενη ευκαιρία</span><span>πειραματικό</span></div>
-      <div class="row" style="margin-top:8px"><div class="inBig ${dcol}">${r.dir > 0 ? "LONG" : "SHORT"} σενάριο · ${px(r.zoneA)}–${px(r.zoneB)}</div>${chip(r.st)}</div>
+      <div class="lbl" style="margin-top:8px">Πιθανή ευκαιρία (όχι σήμα εισόδου)</div><div class="row"><div class="inBig ${dcol}">${r.dir > 0 ? "LONG" : "SHORT"} σενάριο · ${px(r.zoneA)}–${px(r.zoneB)}</div>${chip(r.st)}</div>
       <div class="inSm">${r.type} · επίπεδο: ${r.z.labs.slice(0, 3).join(" + ")}</div>${svgRadar(X, r)}
       <div class="kv"><div><span>Απόσταση από ζώνη</span><b>${pc(Math.abs(r.dist) / X.last * 100)} · ${nn(Math.abs(r.distA), 2)} ATR</b></div><div><span>Κατάσταση</span><b style="font-size:13.5px">${r.why}</b></div>
       <div><span>Ακύρωση</span><b class="dn">${px(r.inv)}</b></div><div><span>Στόχοι</span><b class="up">${r.t1 ? px(r.t1.p) : "—"}${r.t2 ? " · " + px(r.t2.p) : ""}</b></div>
       <div><span>R/R από τη ζώνη (σχέδιο)</span><b>${fin(r.rrPlan) ? nn(r.rrPlan, 1) : "—"}</b></div><div><span>R/R αν μπεις τώρα</span><b class="${fin(r.rr) && r.rr < 1.2 ? "dn" : ""}">${fin(r.rr) ? nn(r.rr, 1) : "—"}</b></div></div>
+      ${(() => { const MIN = 1.5; let t, c, d;
+        if (r.st === "INVALIDATED") { t = "NO TRADE"; c = "var(--dn)"; d = "Η υπόθεση ακυρώθηκε." }
+        else if (!fin(r.rrPlan) || r.rrPlan < MIN) { t = "NO TRADE"; c = "var(--dn)"; d = `Το R/R από τη ζώνη (${fin(r.rrPlan) ? nn(r.rrPlan, 1) : "—"}) είναι κάτω από ${nn(MIN, 1)} — δεν αξίζει, ακόμα κι αν έρθει η τιμή.` }
+        else if (r.st === "TOO LATE" || (r.dist < 0 && fin(r.rr) && r.rr < MIN)) { t = "TOO LATE — ΜΗΝ ΚΥΝΗΓΑΣ ΤΗΝ ΤΙΜΗ"; c = "var(--dn)"; d = `Από την τρέχουσα τιμή το R/R είναι ${nn(r.rr, 1)}.` }
+        else if (r.st === "ARMED") { t = "ΕΤΟΙΜΟΤΗΤΑ — περίμενε το trigger"; c = "var(--warn)"; d = "Η τιμή είναι στη ζώνη με πρώιμες ενδείξεις. Είσοδος ΜΟΝΟ αν ολοκληρωθεί το trigger."; }
+        else { t = "ΑΝΑΜΟΝΗ — δεν υπάρχει είσοδος τώρα"; c = "var(--acc)"; d = "Πιθανή ευκαιρία, όχι είσοδος. Περιμένουμε την τιμή στη ζώνη και το trigger." }
+        return `<div class="entry" style="border-color:${c};color:${c}"><div class="lbl" style="margin:0 0 4px;color:${c}">Δυνατότητα εισόδου τώρα</div><b style="font-size:16px">${t}</b><div class="inSm" style="margin-top:4px">${d} Ελάχιστο R/R: ${nn(MIN, 1)}.</div></div>` })()}
       <div class="inSm" style="margin-top:8px"><b>Trigger:</b> sweep της ζώνης και επιστροφή (reclaim) με κλείσιμο 5′ ${r.dir > 0 ? "πάνω" : "κάτω"} από ${px(r.z.p)}, delta ${r.dir > 0 ? "θετικό" : "αρνητικό"}, χωρίς νέες θέσεις κόντρα (OI). Λήξη: ${hA(r.exp)}.</div>
       ${RD.length > 1 ? `<div class="inSm" style="margin-top:6px">Και το αντίθετο σενάριο: ${RD.filter(x => x !== r).map(x => `${x.dir > 0 ? "LONG" : "SHORT"} ${px(x.zoneA)}–${px(x.zoneB)} (${x.st})`).join(" · ")}</div>` : ""}
       <div class="exp">Η ζώνη, το trigger και η ακύρωση είναι τρία διαφορετικά επίπεδα. Τα στοπ/στόχοι δεν μετακινούνται για να «χωρέσει» καθυστερημένη είσοδος. Φάση 2: πλήρης μηχανή καταστάσεων και ειδοποιήσεις.</div></div>`;
@@ -351,23 +369,33 @@ function render() {
   const lv = (lab, v) => `<div><span>${lab}</span><b>${px(v)}</b></div>`;
   const noTrade = X.vpT && Math.abs(X.last - X.vpT.poc) < 0.15 * X.A1;
   const scen = RD.map(r => `<li><b class="${r.dir > 0 ? "up" : "dn"}">${r.dir > 0 ? "LONG" : "SHORT"}</b> στη ζώνη ${px(r.zoneA)}–${px(r.zoneB)} (${r.z.labs[0]}) · trigger: sweep & reclaim με delta υπέρ · ακύρωση ${px(r.inv)} · στόχος ${r.t1 ? px(r.t1.p) : "—"}</li>`).join("");
-  const plan = `<div class="kv"><div><span>Daily bias (συμπεριφορά, όχι μοντέλο)</span><b class="${bias[1]}">${bias[0]}</b></div><div><span>Καθεστώς</span><b>${regime}</b></div>
+  const evMax = (EV.list || []).reduce((m, e) => Math.max(m, e.t), 0), evStale = !EV.list || !EV.list.length || evMax < X.now + 2 * 864e5;
+  const scen2 = RD.length ? RD.map(r => `<div class="sc ${r.dir > 0 ? "l" : "s"}"><div class="row"><b class="${r.dir > 0 ? "up" : "dn"}">${r.dir > 0 ? "LONG" : "SHORT"} · ${px(r.zoneA)}–${px(r.zoneB)}</b>${chip(r.st)}</div><div class="inSm" style="margin-top:4px">${r.z.labs[0]} · trigger: sweep & reclaim με delta υπέρ · ακύρωση <b class="dn">${px(r.inv)}</b> · στόχος <b class="up">${r.t1 ? px(r.t1.p) : "—"}</b></div></div>`).join("") : '<div class="sc"><b class="mut">NO TRADE</b><div class="inSm">Κανένα επίπεδο σε λογική απόσταση — αναμονή.</div></div>';
+  const plan = `<div class="kv" style="margin-top:0"><div><span>Κατάσταση αγοράς</span><b class="${bias[1]}">${bias[0]}</b></div><div><span>Καθεστώς</span><b>${regime}</b></div></div>
+    <div class="lbl">Σενάρια ημέρας</div>${scen2}
+    ${noTrade ? `<div class="note">⛔ Η τιμή είναι πάνω στο σημερινό POC (${px(X.vpT.poc)}): περιοχή χωρίς πλεονέκτημα — no-trade μέχρι να φύγει προς τα άκρα.</div>` : ""}
+    ${evStale ? `<div class="note" style="border-color:rgba(245,179,1,.45);background:rgba(245,179,1,.07)">⚠️ Το οικονομικό ημερολόγιο καλύπτει μόνο έως ${evMax ? new Date(evMax).toLocaleDateString("el-GR", { day: "2-digit", month: "2-digit", timeZone: "Europe/Athens" }) : "—"} (η πηγή δεν έχει δημοσιεύσει ακόμα την επόμενη εβδομάδα). Έλεγξε τα γεγονότα και αλλού.</div>` : ""}
+    <div class="inSm" style="margin-top:10px"><b>Γεγονότα 24ω:</b> ${evs.length ? evs.map(e => `${hA(e.t)} ${e.country} ${esc(e.title)}`).join(" · ") : "κανένα σημαντικό στο ημερολόγιο"}${EV.list && EV.list.length ? ` <span class="mut">(ημερολόγιο έως ${new Date(evMax).toLocaleDateString("el-GR", { day: "2-digit", month: "2-digit", timeZone: "Europe/Athens" })})</span>` : ""}</div>
+    
+    ${sub("Επίπεδα, συνεδρίες, δομή και value area", `<div class="kv"><div><span>Daily bias (συμπεριφορά, όχι μοντέλο)</span><b class="${bias[1]}">${bias[0]}</b></div><div><span>Καθεστώς</span><b>${regime}</b></div>
     <div><span>Δομή 4ω</span><b class="${X.st4.c}">${X.st4.s}</b></div><div><span>Δομή 1ω</span><b class="${X.st1.c}">${X.st1.s}</b></div>
     ${X.pd ? lv("PDH", X.pd.h) + lv("PDL", X.pd.l) : ""}${X.pw ? lv("Προηγ. εβδομάδα υψηλό", X.pw.h) + lv("Προηγ. εβδομάδα χαμηλό", X.pw.l) : ""}
     ${X.S.map(z => z.started ? `<div><span>${z.n}</span><b>${px(z.lo)} – ${px(z.hi)}</b></div>` : `<div><span>${z.n}</span><b class="mut">ανοίγει ${hA(z.a)}</b></div>`).join("")}
     ${[X.IBL, X.IB].filter(Boolean).map(ib => `<div><span>Initial Balance ${ib.n}</span><b>${px(ib.lo)} – ${px(ib.hi)}</b></div>`).join("")}
     ${X.vpY ? `<div><span>Χθεσινό VAH / POC / VAL</span><b style="font-size:13.5px">${px(X.vpY.vah)} / ${px(X.vpY.poc)} / ${px(X.vpY.val)}</b></div>` : ""}${X.vpT ? `<div><span>Σημερινό VAH / POC / VAL</span><b style="font-size:13.5px">${px(X.vpT.vah)} / ${px(X.vpT.poc)} / ${px(X.vpT.val)}</b></div>` : ""}</div>
-    <div class="inSm" style="margin-top:10px"><b>Σενάρια:</b></div><ul class="inEv" style="padding-left:0">${scen || '<li class="mut">Κανένα επίπεδο σε λογική απόσταση — NO TRADE μέχρι να πλησιάσει η τιμή.</li>'}</ul>
-    ${noTrade ? `<div class="note">⛔ Η τιμή είναι πάνω στο σημερινό POC (${px(X.vpT.poc)}): περιοχή χωρίς πλεονέκτημα — no-trade μέχρι να φύγει προς τα άκρα.</div>` : ""}
-    <div class="inSm" style="margin-top:10px"><b>Γεγονότα 24ω:</b> ${evs.length ? evs.map(e => `${hA(e.t)} ${e.country} ${esc(e.title)}`).join(" · ") : "κανένα σημαντικό στο ημερολόγιο"}${EV.upd ? ` <span class="mut">(ημερολόγιο ${EV.upd.slice(0, 10)})</span>` : ""}</div>
+    `)}
     <div class="exp">Ώρες σε ώρα Ελλάδας με αυτόματη θερινή ώρα ανά αγορά. Συνεδρίες: ${nextS || "όλες έκλεισαν για σήμερα"}. VAH/POC/VAL/HVN/LVN = προσέγγιση από κεριά 5′ (όχι πραγματικό volume-at-price). Το μοντέλο 4H δεν χρησιμοποιείται ως φίλτρο (audit 10/12: AUC 0,511).</div>`;
   h += acc("plan", "🗓", "Daily Plan", `${bias[0]} · ${regime}`, plan);
   // Liquidity Map
   const KIND = { book: ["ορατή εντολή", "#22c55e"], liq: ["εκτίμηση ρευστότητας", "#f5b301"], vp: ["όγκος (προσέγγιση)", "#60a5fa"], tech: ["τεχνικό επίπεδο", "#7f8fa8"] };
   const rowL = z => { const k = [...z.kinds].map(x => `<span class="tag" style="color:${KIND[x][1]};border-color:${KIND[x][1]}55">${KIND[x][0]}</span>`).join(""); return `<div class="${z.p > X.last ? "dn" : "up"}">${px(z.p)}</div><div>${z.labs.slice(0, 2).join(" · ")}${z.labs.length > 2 ? ` +${z.labs.length - 2}` : ""}${k}</div><div class="mut" style="text-align:right">${pc((z.p / X.last - 1) * 100)}</div>` };
-  const map = `<div class="lad">${LV.up.slice(0, 6).reverse().map(rowL).join("")}<div class="now">${px(X.last)}</div><div class="now">● τιμή τώρα</div><div class="now"></div>${LV.dn.slice(0, 6).map(rowL).join("")}</div>
-    <div class="exp">Πράσινη ετικέτα = πραγματική ορατή εντολή στο βιβλίο (Binance, ±${X.BK ? nn(X.BK.cov, 2) : "—"}% κάλυψη, ηλικία από τότε που άνοιξε η σελίδα). Πορτοκαλί = εκτίμηση (ίσα υψηλά/χαμηλά). Μπλε/γκρι = τεχνικά επίπεδα. Ρευστοποιήσεις: δεν υπάρχει αξιόπιστη δωρεάν πηγή εδώ — δεν εμφανίζονται.</div>`;
   const far = z => Math.abs(z.p - X.last) >= 0.1 * X.A1, nU = LV.up.find(far), nD = LV.dn.find(far);
+  const shortLab = z => z.labs[0].replace(/ \(πιθανά stops από (πάνω|κάτω)\)/, "").replace(" (σήμερα)", "");
+  const imp = arr => arr.filter(z => Math.abs(z.p - X.last) >= 0.1 * X.A1).sort((a, b) => b.w - a.w).slice(0, 3).sort((a, b) => b.p - a.p);
+  const iU = imp(LV.up), iD = imp(LV.dn);
+  const lm = `<div class="lm">${iU.map(z => `<div class="a"><span>${shortLab(z)}<small>${pc((z.p / X.last - 1) * 100)}</small></span><b class="dn">${px(z.p)}</b></div>`).join("")}<div class="n"><span>● ΤΡΕΧΟΥΣΑ ΤΙΜΗ</span><b>${px(X.last)}</b></div>${iD.map(z => `<div class="b"><span>${shortLab(z)}<small>${pc((z.p / X.last - 1) * 100)}</small></span><b class="up">${px(z.p)}</b></div>`).join("")}</div>`;
+  const map = lm + `<div class="kv">${nU ? `<div><span>Ενδιαφέρον πάνω ↑</span><b class="dn">${px(nU.p)}</b><span>${pc((nU.p / X.last - 1) * 100)} · ${shortLab(nU)}</span></div>` : "<div><span>Ενδιαφέρον πάνω ↑</span><b>—</b></div>"}${nD ? `<div><span>Ενδιαφέρον κάτω ↓</span><b class="up">${px(nD.p)}</b><span>${pc((nD.p / X.last - 1) * 100)} · ${shortLab(nD)}</span></div>` : "<div><span>Ενδιαφέρον κάτω ↓</span><b>—</b></div>"}</div>` + sub("Όλα τα επίπεδα και οι λεπτομέρειες", `<div class="lad">${LV.up.slice(0, 6).reverse().map(rowL).join("")}<div class="now">${px(X.last)}</div><div class="now">● τιμή τώρα</div><div class="now"></div>${LV.dn.slice(0, 6).map(rowL).join("")}</div>
+    <div class="exp">Πράσινη ετικέτα = πραγματική ορατή εντολή στο βιβλίο (Binance, ±${X.BK ? nn(X.BK.cov, 2) : "—"}% κάλυψη, ηλικία από τότε που άνοιξε η σελίδα). Πορτοκαλί = εκτίμηση (ίσα υψηλά/χαμηλά). Μπλε/γκρι = τεχνικά επίπεδα. Ρευστοποιήσεις: δεν υπάρχει αξιόπιστη δωρεάν πηγή εδώ — δεν εμφανίζονται.</div>`);
   h += acc("liq", "🗺", "Liquidity Map", `${nU ? "↑ " + px(nU.p) : ""}${nU && nD ? " · " : ""}${nD ? "↓ " + px(nD.p) : ""}`, map);
   // Market Battle
   const BB = X.B, w = BB.w15, sw = BB.s15;
@@ -376,18 +404,42 @@ function render() {
   const shift = BB.p15 && w ? Math.sign(BB.p15.delta) !== Math.sign(w.delta) : false;
   const tb = (b, s_) => { const t = b + s_ || 1; return `<div class="bat"><div style="width:${b / t * 100}%;background:linear-gradient(90deg,#16a34a,#22c55e);color:#04120a">${Math.round(b / t * 100)}%</div><div style="width:${s_ / t * 100}%;background:linear-gradient(90deg,#ef4444,#b91c1c);justify-content:flex-end">${Math.round(s_ / t * 100)}%</div></div>` };
   const spotDom = sw && w ? Math.abs(sw.delta) / (Math.abs(sw.delta) + Math.abs(w.delta)) : NaN;
-  const battle = `${[["5′", BB.w5], ["15′", BB.w15], ["60′", BB.w60]].map(([l, z]) => z ? `<div class="row inSm" style="margin-top:6px"><span>Futures ${l}: αγορές ${usd(z.buy).replace("+", "")} · πωλήσεις ${usd(z.sell).replace("+", "")}</span><span>${pc(z.dp)}</span></div>${tb(z.buy, z.sell)}` : "").join("")}
+  const effSide = sg => { const z = X.blk15.slice(-8).filter(q => Math.sign(q.delta) === sg && Math.abs(q.delta) >= 0.3 * X.unit); if (z.length < 2) return NaN; return sum(z.map(q => q.dpA * sg)) / sum(z.map(q => Math.abs(q.delta) / X.unit)) };
+  const eB = effSide(1), eS = effSide(-1), lev = v => !fin(v) ? ["δεν πίεσαν", 0, "mut"] : v > 0.12 ? ["Υψηλή", Math.min(100, 55 + v * 150), ""] : v > 0.03 ? ["Μέτρια", 45, ""] : ["Χαμηλή", Math.max(8, 25 + v * 100), ""];
+  const LB = lev(eB), LS = lev(eS), bp = w ? Math.round(w.buy / (w.buy + w.sell) * 100) : NaN;
+  const head = fin(bp) && Math.abs(bp - 50) < 4 && Math.abs(w.dpA) < 0.05 ? "Ισορροπία δυνάμεων" : ctrl[1] === "wa" ? (w && w.delta < 0 ? "Οι πωλητές χάνουν τον έλεγχο" : "Οι αγοραστές χάνουν τον έλεγχο") : ctrl[0];
+  const battle = `<div class="inSm">${nm(s)} · τελευταία 15′ (futures)</div>
+    <div class="two"><div class="side g"><div class="up" style="font-weight:800">↗ ΑΓΟΡΑΣΤΕΣ</div><div class="big">${fin(bp) ? bp + "%" : "—"}</div><div class="inSm">επιθετικός όγκος</div></div><div class="side r"><div class="dn" style="font-weight:800">↘ ΠΩΛΗΤΕΣ</div><div class="big">${fin(bp) ? 100 - bp + "%" : "—"}</div><div class="inSm">επιθετικός όγκος</div></div></div>
+    <div class="lbl">Επιθετικότητα</div>${w ? tb(w.buy, w.sell) : ""}
+    <div class="lbl">Αποτελεσματικότητα (2ω)</div>
+    <div class="row inSm" style="margin-top:6px"><span class="up">Αγοραστές</span><b class="up">${LB[0]}</b></div>${bar(LB[1], 100, "var(--up)")}
+    <div class="row inSm" style="margin-top:8px"><span class="dn">Πωλητές</span><b class="dn">${LS[0]}</b></div>${bar(LS[1], 100, "var(--dn)")}
+    <div class="inBig ${ctrl[1]}" style="margin-top:14px">${head}</div><div class="inTx">${w ? (w.delta < 0 && w.dpA > -0.05 ? "Παρότι οι πωλητές είναι πιο επιθετικοί, δυσκολεύονται να οδηγήσουν την τιμή χαμηλότερα. Πιθανή απορρόφηση." : w.delta > 0 && w.dpA < 0.05 ? "Παρότι οι αγοραστές είναι πιο επιθετικοί, δυσκολεύονται να ανεβάσουν την τιμή. Πιθανή απορρόφηση/διανομή." : w.delta > 0 ? "Οι αγοραστές πιέζουν και η τιμή ακολουθεί." : "Οι πωλητές πιέζουν και η τιμή ακολουθεί.") : ""}</div>
+    <div class="inSm" style="margin-top:6px">Οι μπάρες αποτελεσματικότητας είναι ενδεικτικές (κίνηση τιμής ανά μονάδα επιθετικού όγκου), όχι βαθμονομημένες πιθανότητες.</div>
+    ${sub("Αναλυτικά: 5′ / 15′ / 60′, spot, αλλαγή ελέγχου", `${[["5′", BB.w5], ["15′", BB.w15], ["60′", BB.w60]].map(([l, z]) => z ? `<div class="row inSm" style="margin-top:6px"><span>Futures ${l}: αγορές ${usd(z.buy).replace("+", "")} · πωλήσεις ${usd(z.sell).replace("+", "")}</span><span>${pc(z.dp)}</span></div>${tb(z.buy, z.sell)}` : "").join("")}
     ${!gold && BB.s15 ? `<div class="row inSm" style="margin-top:6px"><span>Spot 15′: αγορές ${usd(BB.s15.buy).replace("+", "")} · πωλήσεις ${usd(BB.s15.sell).replace("+", "")}</span></div>${tb(BB.s15.buy, BB.s15.sell)}` : ""}
     <div class="kv"><div><span>Αποτελεσματικότητα αγοραστών (1ω)</span><b class="${X.effNow > 0 && TR.d1 > 0 ? "up" : "mut"}">${TR.d1 > 0 ? effTxt(X.effNow) : "δεν πιέζουν"}</b></div><div><span>Αποτελεσματικότητα πωλητών (1ω)</span><b class="${X.effNow > 0 && TR.d1 < 0 ? "dn" : "mut"}">${TR.d1 < 0 ? effTxt(X.effNow) : "δεν πιέζουν"}</b></div>
     <div><span>Αλλαγή ελέγχου (15′ vs προηγ. 15′)</span><b class="${shift ? "wa" : "mut"}">${shift ? "ΝΑΙ — άλλαξε πλευρά" : "όχι"}</b></div><div><span>Ποιος οδηγεί</span><b>${gold ? "μόνο futures (χωρίς spot)" : fin(spotDom) ? (spotDom > 0.5 ? "Spot" : "Futures") + ` (${Math.round(Math.max(spotDom, 1 - spotDom) * 100)}%)` : "—"}</b></div></div>
     <div class="note"><b class="${ctrl[1]}">${ctrl[0]}.</b> ${w ? `Τα τελευταία 15′ delta ${usd(w.delta)} και η τιμή ${pc(w.dp)} (${nn(w.dpA, 2)} ATR).` : ""} Μεγαλύτερος όγκος πωλήσεων δεν σημαίνει υποχρεωτικά κυριαρχία πωλητών — μετράει τι πέτυχαν στην τιμή.</div>
-    <div class="exp">Από κεριά 1′ Binance (taker buy/sell) · futures ${age(X.ages.m1)}${gold ? "" : ` · spot ${age(X.ages.s1)}`}. Δεν είναι ταυτότητα «φάλαινας».</div>`;
+    <div class="exp">Από κεριά 1′ Binance (taker buy/sell) · futures ${age(X.ages.m1)}${gold ? "" : ` · spot ${age(X.ages.s1)}`}. Δεν είναι ταυτότητα «φάλαινας».</div>`)}`;
   h += acc("battle", "⚔️", "Market Battle", `<span class="${ctrl[1]}">${ctrl[0]}</span>`, battle);
   // Market Pressure
   const OI = X.OI, f = X.prem && X.prem.f;
   const sc = (OI.c60 < -0.3 && X.p60 > 0.2), lu = (OI.c60 < -0.3 && X.p60 < -0.2), nl = (OI.c60 > 0.3 && X.p60 > 0.2), ns = (OI.c60 > 0.3 && X.p60 < -0.2);
   const squeezeS = ns && f < 0 && TR.d1 > 0, squeezeL = nl && f > 0.0003 && TR.d1 < 0;
-  const pres = `<div class="kv">
+  const comp = fin(X.compPct) && X.compPct < 0.3;
+  const pHead = sc ? ["Κλείνουν shorts (πιθανό short covering)", "up"] : lu ? ["Κλείνουν longs (πιθανό long unwinding)", "dn"] : squeezeS ? ["Συνθήκες για short squeeze", "wa"] : squeezeL ? ["Συνθήκες για long squeeze", "wa"] : ns ? ["Ανοίγουν νέα shorts", "dn"] : nl ? ["Ανοίγουν νέα longs", "up"] : TR.code === "abs" ? ["Απορρόφηση: επιθετικότητα χωρίς αποτέλεσμα", "wa"] : comp ? ["Η αγορά συμπιέζεται", "wa"] : ["Χωρίς ιδιαίτερη πίεση", "bl"];
+  const pTxt = comp && OI.c60 > 0.2 ? "Οι ανοιχτές θέσεις αυξάνονται, αλλά η τιμή μένει σε στενό εύρος. Πιθανή εκτόνωση, χωρίς επιβεβαιωμένη κατεύθυνση." : comp ? "Το εύρος της τελευταίας ώρας είναι από τα μικρότερα των τελευταίων ημερών. Συχνά προηγείται κίνησης — η κατεύθυνση δεν είναι γνωστή." : sc ? "Η τιμή ανεβαίνει ενώ οι ανοιχτές θέσεις μειώνονται: κλείνουν short, όχι νέες αγορές. Συχνά βραχύβιο." : lu ? "Η τιμή πέφτει ενώ οι θέσεις μειώνονται: καθάρισμα longs. Μετά το καθάρισμα συχνά σταθεροποιείται." : ns ? "Νέες θέσεις στην πτώση. Αν η τιμή σταματήσει να πέφτει, αυτοί οι short μπορεί να εγκλωβιστούν." : nl ? "Νέες θέσεις στην άνοδο. Αν η τιμή σταματήσει να ανεβαίνει, οι νέοι long μπορεί να εγκλωβιστούν." : "Οι μετρήσεις δεν δείχνουν συσσώρευση πίεσης αυτή τη στιγμή.";
+  const pAct = pHead[1] === "bl" ? "ΟΥΔΕΤΕΡΟ" : "ΠΑΡΑΚΟΛΟΥΘΗΣΗ — ΑΝΑΜΟΝΗ";
+  const svgP = (() => { const m = X.m5.slice(-72); if (m.length < 20) return ""; const W = 600, H = 150, lo = Math.min(...m.map(b => b.l)), hi = Math.max(...m.map(b => b.h)), y = p => 8 + (hi - p) / (hi - lo || 1) * (H - 26);
+    const up = [], dn = []; m.forEach((b, i) => { const z = m.slice(Math.max(0, i - 5), i + 1); up.push([i, Math.max(...z.map(q => q.h))]); dn.push([i, Math.min(...z.map(q => q.l))]) });
+    const X_ = i => (i / (m.length - 1) * W).toFixed(1), band = "M" + up.map(([i, p]) => X_(i) + " " + y(p).toFixed(1)).join(" L") + " L" + dn.slice().reverse().map(([i, p]) => X_(i) + " " + y(p).toFixed(1)).join(" L") + "Z";
+    return `<svg viewBox="0 0 ${W} ${H}"><path d="${band}" fill="rgba(245,179,1,.10)" stroke="rgba(245,179,1,.55)" stroke-dasharray="5 5"/><path d="M${m.map((b, i) => X_(i) + " " + y(b.c).toFixed(1)).join(" L")}" fill="none" stroke="var(--acc)" stroke-width="2"/><circle cx="${W}" cy="${y(m[m.length - 1].c)}" r="4" fill="var(--warn)"/><text x="4" y="${H - 4}" fill="#7f8fa8" font-size="11">τιμή 6ω (5′) · κίτρινο: εύρος τελευταίων 30′ σε κάθε σημείο (στένεμα = συμπίεση)</text></svg>` })();
+  const tile = (lab, v, cls) => `<div><span>${lab}</span><b class="${cls || ""}">${v}</b></div>`;
+  const pres = `<div class="inBig ${pHead[1]}" style="margin-top:0">${pHead[0]}</div>${svgP}
+    <div class="kv">${tile("OI · 4ω (ποσότητα)", pc(OI.c240), OI.c240 > 0 ? "up" : "dn")}${tile("Συμπίεση (εύρος 60′)", fin(X.compPct) ? Math.round(X.compPct * 100) + "ο εκατοστημόριο" : "—", comp ? "wa" : "")}${tile("Spot delta · 15′", gold ? "δεν υπάρχει" : usd(BB.s15 && BB.s15.delta), BB.s15 && BB.s15.delta > 0 ? "up" : "dn")}${tile("Futures delta · 15′", usd(BB.w15 && BB.w15.delta), BB.w15 && BB.w15.delta > 0 ? "up" : "dn")}</div>
+    <div class="inTx" style="margin-top:12px"><b>Τι συμβαίνει;</b><br>${pTxt}</div><div class="wa" style="font-weight:800;margin-top:8px">${pAct}</div>
+    ${sub("Αναλυτικές μετρήσεις", `<div class="kv">
     <div><span>OI (ποσότητα) 15′ / 60′ / 4ω</span><b>${pc(OI.c15)} / ${pc(OI.c60)} / ${pc(OI.c240)}</b></div><div><span>Επιτάχυνση OI (15′ vs προηγ. 15′)</span><b class="${OI.acc > 0.1 ? "wa" : "mut"}">${fin(OI.acc) ? (OI.acc > 0 ? "επιταχύνει " : "επιβραδύνει ") + nn(OI.acc, 2) + " μ.%" : "—"}</b></div>
     <div><span>Futures delta 15′ / 60′</span><b>${usd(BB.w15 && BB.w15.delta)} / ${usd(BB.w60 && BB.w60.delta)}</b></div><div><span>Spot delta 15′ / 60′</span><b>${gold ? "δεν υπάρχει" : usd(BB.s15 && BB.s15.delta) + " / " + usd(BB.s60 && BB.s60.delta)}</b></div>
     <div><span>Αποτελεσματικότητα τιμής (τώρα vs πριν)</span><b>${fin(X.effNow) && fin(X.effPrev) ? nn(X.effNow, 2) + " vs " + nn(X.effPrev, 2) : "—"}</b></div><div><span>Συμπίεση (εύρος 60′)</span><b class="${X.compPct < 0.25 ? "wa" : ""}">${nn(X.rng60, 2)} ATR · ${fin(X.compPct) ? Math.round(X.compPct * 100) + "ο εκατοστημόριο" : "—"}</b></div>
@@ -395,7 +447,7 @@ function render() {
     <div><span>Βιβλίο ±0,5% (αγορές)</span><b>${X.BK ? Math.round(X.BK.imb * 100) + "%" : "—"}</b>${X.BK ? bar(X.BK.imb, 1, X.BK.imb >= .5 ? "#22c55e" : "#ef4444") : ""}</div><div><span>Funding</span><b class="${f > 0.0003 ? "dn" : f < 0 ? "up" : ""}">${fin(f) ? (f * 100).toFixed(4).replace(".", ",") + "%" : "—"}</b></div></div>
     <div class="note">${[sc && "Πιθανό <b>short covering</b>: η τιμή ανεβαίνει και το OI πέφτει.", lu && "Πιθανό <b>long unwinding</b>: η τιμή πέφτει και το OI πέφτει.", nl && "Νέες θέσεις στην άνοδο (OI ↑ με τιμή ↑).", ns && "Νέες θέσεις στην πτώση (OI ↑ με τιμή ↓) — πιθανά νέα shorts.", squeezeS && "⚠️ Συνθήκες για <b>short squeeze</b>: νέα shorts, αρνητικό funding και αγοραστές επιθετικοί.", squeezeL && "⚠️ Συνθήκες για <b>long squeeze</b>: νέα longs, υψηλό funding και πωλητές επιθετικοί.", TR.code === "abs" && "Ενδείξεις <b>απορρόφησης</b>: επιθετικότητα χωρίς αποτέλεσμα στην τιμή."].filter(Boolean).join("<br>") || "Χωρίς ιδιαίτερη συσσώρευση πίεσης αυτή τη στιγμή."}</div>
     <div class="exp">Το OI μόνο του δεν δείχνει ποιος ανοίγει ή κλείνει — συνδυάζεται με τιμή και delta. OI σε ποσότητα συμβολαίων (όχι $) · ηλικία OI ${age(OI.age)}, ιστορικό 5′ ${age(OI.histAge)}. Καμία σύνθετη βαθμολογία δεν δείχνεται ως πιθανότητα μέχρι να βαθμονομηθεί.</div>
-    ${(() => { const W = E.walls[s]; if (!W) return ""; const g = W.gone.filter(x => /ακυρώθηκε/.test(x.how)).slice(0, 4); return g.length ? `<div class="inSm" style="margin-top:8px"><b>Τοίχοι που εξαφανίστηκαν πριν φτάσει η τιμή:</b> ${g.map(x => `${x.sd === "b" ? "αγορών" : "πωλήσεων"} ${px(x.p)} (έζησε ${age(x.first).replace(/[″′ω]/, m => m)} · ${hA(x.at)})`).join(" · ")}</div>` : "" })()}`;
+    ${(() => { const W = E.walls[s]; if (!W) return ""; const g = W.gone.filter(x => /ακυρώθηκε/.test(x.how)).slice(0, 4); return g.length ? `<div class="inSm" style="margin-top:8px"><b>Τοίχοι που εξαφανίστηκαν πριν φτάσει η τιμή:</b> ${g.map(x => `${x.sd === "b" ? "αγορών" : "πωλήσεων"} ${px(x.p)} (έζησε ${age(x.first).replace(/[″′ω]/, m => m)} · ${hA(x.at)})`).join(" · ")}</div>` : "" })()}`)}`;
   const pSum = sc ? "πιθανό short covering" : lu ? "πιθανό long unwinding" : ns ? "νέα shorts" : nl ? "νέα longs" : TR.code === "abs" ? "απορρόφηση" : "ήπια";
   h += acc("press", "🌡", "Market Pressure", pSum, pres);
   // Market Memory
@@ -405,9 +457,10 @@ function render() {
     <div class="note">⚠️ Περιορισμένη ιστορική κάλυψη: η μόνιμη καταγραφή στο Sheet δεν έχει συνδεθεί ακόμα. Οι αλλαγές φάσης κρατιούνται μόνο σε αυτή τη συσκευή (3 μέρες). Δεν εμφανίζονται επινοημένες ιστορικές αναγνώσεις.</div>`;
   h += acc("mem", "🧠", "Market Memory", RC.length ? RC[RC.length - 1].s : "—", mem);
   h += `<p class="inSm" style="margin:14px 2px 0">Intel · Φάση 1 · πειραματικό. Τίποτα εδώ δεν είναι επενδυτική συμβουλή ή επαληθευμένη στρατηγική. Οι υπάρχουσες καρτέλες λειτουργούν ανεξάρτητα.</p>`;
-  const openNow = [...el.querySelectorAll("details[open]")].map(x => x.dataset.id);
+  const openNow = [...el.querySelectorAll("details.inAcc[open]")].map(x => x.dataset.id), openSub = [...el.querySelectorAll("details.sub[open]")].map(x => x.querySelector("summary").textContent);
   el.innerHTML = h;
-  if (openNow.length) for (const x of el.querySelectorAll("details")) if (openNow.includes(x.dataset.id)) x.open = true;
+  if (openNow.length) for (const x of el.querySelectorAll("details.inAcc")) if (openNow.includes(x.dataset.id)) x.open = true;
+  for (const x of el.querySelectorAll("details.sub")) if (openSub.includes(x.querySelector("summary").textContent)) x.open = true;
 }
 
 // ---------------- καρτέλα & πλοήγηση (χωρίς αλλαγή στο tgopen.js) ----------------
@@ -436,7 +489,7 @@ function build() {
     const p = e.target.closest("[data-pin]"); if (p) { e.preventDefault(); e.stopPropagation(); const id = p.dataset.pin, P = ls.get("tg.in.pins", []); ls.set("tg.in.pins", P.includes(id) ? P.filter(x => x !== id) : P.concat(id)); render(); return }
     const s = e.target.closest("[data-s]"); if (s) { E.sym = s.dataset.s; ls.set("tg.in.sym", E.sym); for (const x of card.querySelectorAll("[data-s]")) x.classList.toggle("on", x === s); $("inBody").innerHTML = '<div class="inBox"><div class="inTx mut">Φόρτωση…</div></div>'; pull(true).then(render) }
   });
-  card.addEventListener("toggle", e => { const d = e.target; if (d.tagName !== "DETAILS" || !d.open) return; ls.set("tg.in.open", d.dataset.id); const P = ls.get("tg.in.pins", []); for (const x of card.querySelectorAll("details[open]")) if (x !== d && !P.includes(x.dataset.id)) x.open = false }, true);
+  card.addEventListener("toggle", e => { const d = e.target; if (d.tagName !== "DETAILS" || !d.open || !d.classList.contains("inAcc")) return; ls.set("tg.in.open", d.dataset.id); const P = ls.get("tg.in.pins", []); for (const x of card.querySelectorAll("details.inAcc[open]")) if (x !== d && !P.includes(x.dataset.id)) x.open = false }, true);
   if (location.hash === "#intel") setTimeout(() => show(true), 60);
   return true;
 }
