@@ -12,7 +12,6 @@ const hA = t => new Date(t).toLocaleTimeString("el-GR", { hour: "2-digit", minut
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const ST_COL = { WATCH: "#60a5fa", APPROACHING: "#f5b301", ARMED: "#fb923c", TRIGGERED: "#22c55e", ACTIVE: "#22c55e", INVALIDATED: "#ef4444", EXPIRED: "#7f8fa8", "TOO LATE": "#ef4444", COMPLETED: "#7f8fa8" };
 const chip = st => { const c = ST_COL[st] || "#60a5fa"; return `<span class="st" style="color:${c};border-color:${c}66;background:${c}14">${st}</span>` };
-const MIN_RR = 1.5;
 
 // ---------------- 1. ροή συναλλαγών σε πραγματικό χρόνο + μέτρηση καθυστέρησης ----------------
 const CACHE = { X: null, RD: null, step: 0 };
@@ -23,7 +22,7 @@ async function clock() { // διαφορά ρολογιού συσκευής ↔
 function stream(sym) {
   if (RT.sym === sym && RT.ws && RT.ws.readyState <= 1) return;
   try { if (RT.ws) RT.ws.close() } catch (e) { }
-  RT.sym = sym; RT.tr = []; RT.lat = [];
+  RT.sym = sym; RT.tr = []; RT.lat = []; RT.lastMsg = 0;
   const ws = new WebSocket(`wss://fstream.binance.com/market/ws/${sym.toLowerCase()}@aggTrade`); RT.ws = ws;
   ws.onopen = () => { RT.open = true; RT.retries = 0 };
   ws.onmessage = ev => { const now = Date.now(); let m; try { m = JSON.parse(ev.data) } catch (e) { return } if (!m || m.e !== "aggTrade") return;
@@ -45,54 +44,81 @@ const p95 = a => { const b = a.filter(fin).slice().sort((x, y) => x - y); return
 //  Είσοδος: η τιμή τη στιγμή του trigger · Stop: άκρο του sweep ∓ 0,05 ATR (ή η ακύρωση του Radar, ό,τι είναι πιο κοντά) · Στόχος: στόχος 1 του Radar
 //  Αν R/R < 1,5 στη στιγμή του trigger → TOO LATE (καταγράφεται, δεν προτείνεται είσοδος)
 //  ACTIVE → COMPLETED με αποτέλεσμα σε R (στόχος +R, στοπ −1R, λήξη στην τιμή) · INVALIDATED: η τιμή πέρασε την ακύρωση χωρίς trigger · EXPIRED: λήξη 4ω
-const SM = { list: ls.get("tg.rt.setups", []), log: ls.get("tg.rt.log", []), alerts: ls.get("tg.rt.alerts", []) };
-const save = () => { SM.list = SM.list.filter(x => Date.now() - x.created < 3 * 864e5).slice(-80); SM.log = SM.log.slice(-400); SM.alerts = SM.alerts.slice(-60); ls.set("tg.rt.setups", SM.list); ls.set("tg.rt.log", SM.log); ls.set("tg.rt.alerts", SM.alerts) };
-function snap(X) { const f = flow(30); return { px: X.last, d30: f ? Math.round(f.d) : null, oi60: fin(X.OI.c60) ? +X.OI.c60.toFixed(3) : null, t: Date.now() } }
-function go(su, st, X, why) {
-  if (su.st === st) return; const prev = su.st; su.st = st; su.hist.push({ st, t: Date.now(), why, ...snap(X) });
-  SM.log.push({ id: su.id, sym: su.sym, dir: su.dir, from: prev, to: st, t: Date.now(), why, px: X.last });
-  if (["APPROACHING", "ARMED", "TRIGGERED", "INVALIDATED", "TOO LATE", "COMPLETED"].includes(st)) alert(su, st, why, X);
-}
+const SM = { list: ls.get("tg.rt.setups", []), log: ls.get("tg.rt.log", []), alerts: ls.get("tg.rt.alerts", []), arch: ls.get("tg.rt.arch", []) };
+// Ρύθμιση χρήστη για ελάχιστο R/R (1,5 / 2 / 3 / 4 / 5). Η στρατηγική SM-1 καταγράφεται ΠΑΝΤΑ με το αρχικό 1,5 για σύγκριση·
+// η ρύθμιση του χρήστη αλλάζει μόνο το αν το trigger του προτείνεται ως είσοδος («περνά το φίλτρο σου»).
+const RR_OPTS = [1.5, 2, 3, 4, 5]; let USER_RR = ls.get("tg.rt.minrr", 1.5);
 const FINAL = ["COMPLETED", "INVALIDATED", "EXPIRED", "TOO LATE"];
+const save = () => {
+  const now = Date.now();
+  // κανένα setup δεν φεύγει χωρίς τελική κατάσταση: ό,τι είναι παλιό και ανοιχτό κλείνει ως EXPIRED με καταγραφή
+  for (const x of SM.list) if (!FINAL.includes(x.st) && now - x.created > 3 * 864e5) { x.st = "EXPIRED"; x.hist.push({ st: "EXPIRED", t: now, why: "αρχειοθέτηση: έληξε χωρίς παρακολούθηση" }); SM.log.push({ id: x.id, sym: x.sym, dir: x.dir, from: "?", to: "EXPIRED", t: now, why: "αρχειοθέτηση" }) }
+  const keep = [], out = [];
+  for (const x of SM.list) (FINAL.includes(x.st) && now - x.created > 3 * 864e5 ? out : keep).push(x);
+  if (out.length) SM.arch = SM.arch.concat(out.map(x => ({ id: x.id, sym: x.sym, dir: x.dir, st: x.st, created: x.created, end: x.hist.length ? x.hist[x.hist.length - 1].t : null, R: x.R, rr: x.entry && x.entry.rr, rrPlan: x.rrPlan, ver: x.ver, lat: x.lat || null, gap: !!x.gap }))).slice(-1500);
+  SM.list = keep; SM.log = SM.log.slice(-600); SM.alerts = SM.alerts.slice(-80);
+  ls.set("tg.rt.setups", SM.list); ls.set("tg.rt.log", SM.log); ls.set("tg.rt.alerts", SM.alerts); ls.set("tg.rt.arch", SM.arch);
+};
+function snap(X, P) { const f = flow(30); return { px: P, d30: f ? Math.round(f.d) : null, oi60: fin(X.OI.c60) ? +X.OI.c60.toFixed(3) : null } }
+function go(su, st, X, why, P) {
+  if (su.st === st) return; const prev = su.st; su.st = st; const t = Date.now(); su.hist.push({ st, t, why, ...snap(X, P) });
+  SM.log.push({ id: su.id, sym: su.sym, dir: su.dir, from: prev, to: st, t, why, px: P });
+  if (["APPROACHING", "ARMED", "TRIGGERED", "INVALIDATED", "TOO LATE", "COMPLETED"].includes(st)) alert(su, st, why, X);
+  if (st === "TRIGGERED" || st === "TOO LATE") setTimeout(() => { try { render() } catch (e) { } }, 0);
+}
+const fresh = () => RT.open && RT.tr.length > 0 && Date.now() - RT.lastMsg < 5000;   // ροή ζωντανή;
+function catchUp(su, X) { // μετά από κενό (κλειστή σελίδα/αλλαγή νομίσματος/αποσύνδεση): ανοιχτό trade αξιολογείται συντηρητικά από κεριά 1′ — κανένα νέο trigger από το κενό
+  const m1 = ((window.TGINTEL.E.d[su.sym] || {}).m1 || []).filter(b => b.t >= su.last && b.ct < Date.now()); const e = su.entry, d = su.dir;
+  for (const b of m1) { const hs = d > 0 ? b.l <= e.stop : b.h >= e.stop, ht = e.tp && (d > 0 ? b.h >= e.tp : b.l <= e.tp);
+    if (hs) { su.R = -1; go(su, "COMPLETED", X, "στοπ κατά το κενό (από κεριά 1′, συντηρητικά)", e.stop); return true }
+    if (ht) { su.R = Math.abs(e.tp - e.px) / e.risk; go(su, "COMPLETED", X, `στόχος κατά το κενό (από κεριά 1′) +${nn(su.R, 1)}R`, e.tp); return true } }
+  return false;
+}
 function step(X, RD) {
   if (!X) return; const now = Date.now(), A = X.A1;
-  // νέα setups από το Radar (ένα ενεργό ανά σύμβολο/πλευρά/επίπεδο)
+  SM.list = ls.get("tg.rt.setups", SM.list);                       // συγχρονισμός αν είναι ανοιχτές δύο καρτέλες: χωρίς διπλά
+  const live = fresh() && RT.sym === X.s, P = live ? RT.tr[RT.tr.length - 1].p : X.last;
   for (const r of RD) {
-    if (!fin(r.rrPlan) || r.rrPlan < MIN_RR) continue;            // χωρίς αρκετό R/R δεν ανοίγει καν setup
-    const lvl = Math.round(r.z.p / (A * 0.15));
-    const id = `${X.s}-${r.dir > 0 ? "L" : "S"}-${lvl}`;
-    if (SM.list.some(x => x.id === id && !FINAL.includes(x.st))) continue;
-    if (SM.list.some(x => x.id === id && now - x.created < 2 * 36e5)) continue;   // cooldown 2ω για το ίδιο επίπεδο
-    SM.list.push({ id, sym: X.s, dir: r.dir, lvl: r.z.p, zoneA: r.zoneA, zoneB: r.zoneB, inv: r.inv, t1: r.t1 ? r.t1.p : null, t2: r.t2 ? r.t2.p : null, labs: r.z.labs.slice(0, 2), rrPlan: r.rrPlan, created: now, exp: now + 4 * 36e5, st: null, hist: [], ver: "SM-1" });
-    go(SM.list[SM.list.length - 1], "WATCH", X, "νέα ζώνη από το Radar");
+    if (!fin(r.rrPlan) || r.rrPlan < 1.5) continue;               // SM-1: αρχικό κατώφλι 1,5 (σταθερό για σύγκριση)
+    const id = `${X.s}-${r.dir > 0 ? "L" : "S"}-${Math.round(r.z.p / (A * 0.15))}`;
+    if (SM.list.some(x => x.id === id && (!FINAL.includes(x.st) || now - x.created < 2 * 36e5))) continue;   // ένα ανά επίπεδο, cooldown 2ω
+    if (SM.list.some(x => x.sym === X.s && x.dir === r.dir && !FINAL.includes(x.st) && Math.abs(x.lvl - r.z.p) < 0.25 * A)) continue; // όχι διπλό σε σχεδόν ίδιο επίπεδο
+    const su = { id, sym: X.s, dir: r.dir, lvl: r.z.p, zoneA: r.zoneA, zoneB: r.zoneB, inv: r.inv, t1: r.t1 ? r.t1.p : null, t2: r.t2 ? r.t2.p : null, labs: r.z.labs.slice(0, 2), rrPlan: r.rrPlan, created: now, exp: now + 4 * 36e5, st: null, hist: [], ver: "SM-1", last: now, A };
+    SM.list.push(su); go(su, "WATCH", X, "νέα ζώνη από το Radar", P);
   }
-  const f30 = flow(30), fl = RT.tr.length ? RT.tr[RT.tr.length - 1].p : X.last, P = fl;
+  const f30 = live ? flow(30) : null;
   for (const su of SM.list.filter(x => x.sym === X.s && !FINAL.includes(x.st))) {
-    const d = su.dir, distA = (P - su.lvl) * d / A;
+    const d = su.dir, gap = now - (su.last || su.created) > 120e3;
+    if (gap) { su.gap = (su.gap || 0) + 1; su.sweep = undefined; su.watchFrom = now; if ((su.st === "ACTIVE" || su.st === "TRIGGERED") && catchUp(su, X)) { su.last = now; continue } }
+    su.last = now;
+    if (!live) continue;                                             // χωρίς ζωντανή ροή: καμία μετάβαση trigger (μόνο λήξεις)
+    const distA = (P - su.lvl) * d / A;
     if (su.st === "ACTIVE" || su.st === "TRIGGERED") {
-      const e = su.entry; if (su.st === "TRIGGERED") go(su, "ACTIVE", X, "παρακολούθηση υποθετικού trade");
+      const e = su.entry; if (su.st === "TRIGGERED") go(su, "ACTIVE", X, "παρακολούθηση υποθετικού trade", P);
       const hitS = d > 0 ? P <= e.stop : P >= e.stop, hitT = e.tp && (d > 0 ? P >= e.tp : P <= e.tp);
       su.mfe = Math.max(su.mfe || 0, (P - e.px) * d / e.risk); su.mae = Math.min(su.mae || 0, (P - e.px) * d / e.risk);
-      if (hitS) { su.R = -1; go(su, "COMPLETED", X, "χτύπησε στοπ (−1R)") }
-      else if (hitT) { su.R = Math.abs(e.tp - e.px) / e.risk; go(su, "COMPLETED", X, `στόχος (+${nn(su.R, 1)}R)`) }
-      else if (now > e.t + 4 * 36e5) { su.R = (P - e.px) * d / e.risk; go(su, "COMPLETED", X, `λήξη 4ω (${nn(su.R, 2)}R)`) }
+      if (hitS) { su.R = -1; go(su, "COMPLETED", X, "χτύπησε στοπ (−1R)", P) }
+      else if (hitT) { su.R = Math.abs(e.tp - e.px) / e.risk; go(su, "COMPLETED", X, `στόχος (+${nn(su.R, 1)}R)`, P) }
+      else if (now > e.t + 4 * 36e5) { su.R = (P - e.px) * d / e.risk; go(su, "COMPLETED", X, `λήξη 4ω (${nn(su.R, 2)}R)`, P) }
       continue;
     }
-    if (now > su.exp) { go(su, "EXPIRED", X, "πέρασαν 4 ώρες χωρίς trigger"); continue }
-    if ((P - su.inv) * d < 0) { go(su, "INVALIDATED", X, "η τιμή πέρασε το επίπεδο ακύρωσης χωρίς trigger"); continue }
-    // sweep: η τιμή πέρασε το επίπεδο (μέσα στα τελευταία 15′ της ροής ή στα κεριά 1′)
-    const sweepPx = d > 0 ? Math.min(...RT.tr.filter(x => x.T >= now - 15 * 6e4).map(x => x.p), X.last) : Math.max(...RT.tr.filter(x => x.T >= now - 15 * 6e4).map(x => x.p), X.last);
-    const swept = d > 0 ? sweepPx < su.lvl : sweepPx > su.lvl, reclaimed = (P - su.lvl) * d > 0.02 * A;
-    if (swept) su.sweep = d > 0 ? Math.min(su.sweep || Infinity, sweepPx) : Math.max(su.sweep || -Infinity, sweepPx);
-    if (su.sweep !== undefined && reclaimed && f30 && f30.d * d > 0) {
+    if (now > su.exp) { go(su, "EXPIRED", X, "πέρασαν 4 ώρες χωρίς trigger", P); continue }
+    if ((P - su.inv) * d < 0) { go(su, "INVALIDATED", X, "η τιμή πέρασε το επίπεδο ακύρωσης χωρίς trigger", P); continue }
+    if (su.t1 && (P - su.t1) * d >= 0) { go(su, "TOO LATE", X, "η κίνηση έγινε χωρίς trigger — έφτασε στον στόχο 1 (χαμένη ευκαιρία, όχι trade)", P); continue }
+    // sweep: ΜΟΝΟ από συναλλαγές μετά τη δημιουργία του setup και μετά από κάθε κενό (όχι εκπρόθεσμα triggers)
+    const from = Math.max(su.created, su.watchFrom || 0), Z = RT.tr.filter(x => x.rx > from);
+    if (Z.length) { const ext = d > 0 ? Math.min(...Z.map(x => x.p)) : Math.max(...Z.map(x => x.p)); if ((ext - su.lvl) * d < 0) su.sweep = d > 0 ? Math.min(su.sweep ?? Infinity, ext) : Math.max(su.sweep ?? -Infinity, ext) }
+    const reclaimed = (P - su.lvl) * d > 0.02 * A, lastT = RT.tr[RT.tr.length - 1];
+    if (su.sweep !== undefined && reclaimed && f30 && f30.d * d > 0 && lastT && now - lastT.rx < 3000) {
       const stop0 = su.sweep - d * 0.05 * A, stop = d > 0 ? Math.max(stop0, su.inv) : Math.min(stop0, su.inv), risk = Math.abs(P - stop), rr = su.t1 ? Math.abs(su.t1 - P) / risk : NaN;
-      if (!(rr >= MIN_RR) || (su.t1 && (su.t1 - P) * d <= 0)) { go(su, "TOO LATE", X, `trigger αλλά R/R ${nn(rr, 1)} < ${nn(MIN_RR, 1)} — μην κυνηγάς`); continue }
-      su.entry = { px: P, stop, tp: su.t1, risk, rr, t: now, exch: RT.tr.length ? RT.tr[RT.tr.length - 1].T : null, det: Date.now() };
-      RT.det.push(su.entry.exch ? su.entry.det + RT.off - su.entry.exch : NaN);
-      go(su, "TRIGGERED", X, `sweep ${px(su.sweep)} + reclaim + delta 30″ ${usd(f30.d)} · R/R ${nn(rr, 1)}`); continue;
+      const lat = { exch: lastT.T, recv: lastT.rx, det: Date.now() };   // χρόνοι: συναλλαγή στη Binance → λήψη → ανίχνευση
+      if (!(rr >= 1.5)) { su.lat = lat; go(su, "TOO LATE", X, `trigger αλλά R/R ${nn(rr, 1)} < 1,5 — μην κυνηγάς`, P); continue }
+      su.entry = { px: P, stop, tp: su.t1, risk, rr, t: now, userRR: USER_RR, passUser: rr >= USER_RR }; su.lat = lat;
+      RT.det.push(lat.det + RT.off - lat.exch);
+      go(su, "TRIGGERED", X, `sweep ${px(su.sweep)} + reclaim + delta 30″ ${usd(f30.d)} · R/R ${nn(rr, 1)}${rr >= USER_RR ? "" : ` (κάτω από το φίλτρο σου 1:${nn(USER_RR, 1)})`}`, P); continue;
     }
-    if (Math.abs(distA) <= 0.1 || (su.sweep !== undefined && !reclaimed)) go(su, "ARMED", X, su.sweep !== undefined ? "sweep έγινε — αναμονή reclaim με delta υπέρ" : "η τιμή μπήκε στη ζώνη");
-    else if (distA > 0 && distA <= 0.6 && su.st === "WATCH") go(su, "APPROACHING", X, `απόσταση ${nn(distA, 2)} ATR`);
+    if (Math.abs(distA) <= 0.1 || (su.sweep !== undefined && !reclaimed)) go(su, "ARMED", X, su.sweep !== undefined ? "sweep έγινε — αναμονή reclaim με delta υπέρ" : "η τιμή μπήκε στη ζώνη", P);
+    else if (distA > 0 && distA <= 0.6 && su.st === "WATCH") go(su, "APPROACHING", X, `απόσταση ${nn(distA, 2)} ATR`, P);
   }
   save();
 }
@@ -103,7 +129,8 @@ function alert(su, st, why, X) {
   const key = su.id + "|" + st, now = Date.now();
   if (SM.alerts.some(a => a.key === key && now - a.t < 30 * 6e4)) return;     // dedup 30′
   const txt = `${su.sym.replace("USDT", "")} ${su.dir > 0 ? "LONG" : "SHORT"} ${px(su.zoneA)}–${px(su.zoneB)} → ${st}`;
-  SM.alerts.push({ key, t: now, txt, why, age0: 0 });
+  SM.alerts.push({ key, t: now, txt, why });
+  if (su.lat && st === su.st && (st === "TRIGGERED" || st === "TOO LATE")) su.lat.alert = Date.now();
   if (AL.enabled && document.visibilityState !== "hidden") {
     try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = st === "TRIGGERED" ? 880 : 520; g.gain.value = .05; o.connect(g); g.connect(c.destination); o.start(); setTimeout(() => { o.stop(); c.close() }, 220) } catch (e) { }
   }
@@ -139,9 +166,9 @@ function render() {
   let h = "";
   // Radar state machine
   const row = su => `<div class="sc ${su.dir > 0 ? "l" : "s"}"><div class="row"><b class="${su.dir > 0 ? "up" : "dn"}">${su.dir > 0 ? "LONG" : "SHORT"} · ${px(su.zoneA)}–${px(su.zoneB)}</b>${chip(su.st)}</div>
-    <div class="inSm" style="margin-top:4px">${esc(su.labs.join(" + "))} · ακύρωση ${px(su.inv)} · στόχος ${px(su.t1)}${su.entry ? ` · <b>είσοδος ${px(su.entry.px)} / στοπ ${px(su.entry.stop)} / R/R ${nn(su.entry.rr, 1)}</b>` : ""}${fin(su.R) ? ` · <b class="${su.R >= 0 ? "up" : "dn"}">${su.R >= 0 ? "+" : ""}${nn(su.R, 2)}R</b>` : ""}</div>
+    <div class="inSm" style="margin-top:4px">${esc(su.labs.join(" + "))} · ακύρωση ${px(su.inv)} · στόχος ${px(su.t1)}${su.entry ? ` · <b>είσοδος ${px(su.entry.px)} / στοπ ${px(su.entry.stop)} / R/R ${nn(su.entry.rr, 1)}</b> ${su.entry.rr >= USER_RR ? '<span class="up">✔ περνά το φίλτρο σου 1:' + nn(USER_RR, 1) + '</span>' : '<span class="wa">✖ κάτω από το φίλτρο σου 1:' + nn(USER_RR, 1) + '</span>'}` : ""}${su.gap ? ' · <span class="wa">υπήρξε κενό παρακολούθησης</span>' : ''}${fin(su.R) ? ` · <b class="${su.R >= 0 ? "up" : "dn"}">${su.R >= 0 ? "+" : ""}${nn(su.R, 2)}R</b>` : ""}</div>
     <div class="inSm">${su.hist.slice(-4).map(x => `${hA(x.t).slice(0, 5)} ${x.st}`).join(" → ")} · τελευταίο: ${esc(su.hist[su.hist.length - 1].why)}</div></div>`;
-  h += card("C · Radar · καταστάσεις setup", "πειραματικό · SM-1", `${act.length ? act.map(row).join("") : '<div class="inTx mut" style="margin-top:6px">Κανένα ενεργό setup με R/R ≥ 1,5 — NO TRADE.</div>'}
+  h += card("C · Radar · καταστάσεις setup", "πειραματικό · SM-1", `<div class="row" style="margin-top:6px"><span class="inSm">Ελάχιστο R/R για είσοδο (δικό σου φίλτρο)</span><span>${RR_OPTS.map(v => `<button class="btnx ${v === USER_RR ? "" : "g"}" style="padding:5px 9px;margin-left:4px" data-rr="${v}">1:${nn(v, v % 1 ? 1 : 0)}</button>`).join("")}</span></div><div class="inSm">Η στρατηγική SM-1 καταγράφεται πάντα με το αρχικό 1:1,5 για σύγκριση· το φίλτρο σου δείχνει μόνο αν ένα trigger αξίζει για σένα.</div>${act.length ? act.map(row).join("") : '<div class="inTx mut" style="margin-top:6px">Κανένα ενεργό setup με R/R ≥ 1,5 — NO TRADE.</div>'}
     ${done.length ? sub("Ολοκληρωμένα / ακυρωμένα (αυτή η συσκευή)", done.map(row).join("")) : ""}
     <div class="exp">WATCH → APPROACHING → ARMED → TRIGGERED → ACTIVE → COMPLETED · ή INVALIDATED / EXPIRED / TOO LATE. Trigger = sweep + reclaim + delta 30″ υπέρ, από τη ροή συναλλαγών (χωρίς αναμονή κεριού). Υποθετικά trades: δεν εκτελείται τίποτα.</div>`);
   // Speed
@@ -162,10 +189,12 @@ function render() {
   h += card("F · Early Warning & καθυστέρηση", "μόνο με ανοιχτή σελίδα", `<div class="row" style="margin-top:6px"><span class="inTx">Ειδοποιήσεις (ήχος/ειδοποίηση συσκευής) για APPROACHING, ARMED, TRIGGERED, INVALIDATED, TOO LATE</span><button class="btnx ${AL.enabled ? "" : "g"}" data-g="ntf">${AL.enabled ? "ΕΝΕΡΓΕΣ" : "Ενεργοποίηση"}</button></div>
     ${al.length ? `<div class="tl">${al.map(a => `<div style="--c:#f5b301"><b>${hA(a.t).slice(0, 5)}</b> — ${esc(a.txt)} <span class="inSm">(${esc(a.why)} · πριν ${Math.round((Date.now() - a.t) / 6e4)}′)</span></div>`).join("")}</div>` : '<div class="inSm" style="margin-top:6px">Καμία ειδοποίηση ακόμα.</div>'}
     <div class="kv"><div><span>Binance → συσκευή (διάμεσος / 95%)</span><b>${lat.length ? Math.round(med(lat)) + " / " + Math.round(p95(lat)) + " ms" : "—"}</b></div><div><span>Ρολόι συσκευής vs Binance</span><b>${RT.offAt ? (RT.off >= 0 ? "+" : "") + Math.round(RT.off) + " ms (RTT " + RT.rtt + ")" : "—"}</b></div>
-    <div><span>Ανίχνευση trigger μετά τη συναλλαγή</span><b>${RT.det.length ? Math.round(med(RT.det)) + " ms" : "— (κανένα trigger ακόμα)"}</b></div><div><span>Σύνδεση ροής</span><b class="${up ? "up" : "wa"}">${up ? "ζωντανή" : RT.open ? "σιωπή >5″" : "επανασύνδεση…"}</b></div></div>
+    ${(() => { const L = SM.list.concat([]).map(x => x.lat).filter(Boolean), m = f => { const v = L.map(f).filter(fin); return v.length ? Math.round(med(v)) + " ms (n " + v.length + ")" : "— (κανένα trigger ακόμα)" };
+      return `<div><span>1 · Λήψη δεδομένων (συναλλαγή → συσκευή)</span><b>${lat.length ? Math.round(med(lat)) + " ms" : "—"}</b></div><div><span>2 · Αναγνώριση trigger (λήψη → ανίχνευση)</span><b>${m(x => x.det - x.recv)}</b></div><div><span>3 · Εμφάνιση σήματος (ανίχνευση → οθόνη)</span><b>${m(x => x.shown - x.det)}</b></div><div><span>4 · Ειδοποίηση (ανίχνευση → αποστολή)</span><b>${m(x => x.alert - x.det)}</b></div>` })()}<div><span>Σύνδεση ροής</span><b class="${up ? "up" : "wa"}">${up ? "ζωντανή" : RT.open ? "σιωπή >5″" : "επανασύνδεση…"}</b></div></div>
     <div class="exp">Μετρημένα, όχι υπόσχεση: χρόνος από το timestamp της Binance μέχρι να φτάσει στη συσκευή, διορθωμένος για τη διαφορά ρολογιού. Χωρίς backend οι ειδοποιήσεις ΔΕΝ λειτουργούν με κλειστή σελίδα (Φάση 4, μετά από έγκριση κόστους).</div>`);
   const op = [...host.querySelectorAll("details.sub[open]")].map(x => x.querySelector("summary").textContent);
   host.innerHTML = h;
+  let ch = false; for (const su of SM.list) if (su.lat && !su.lat.shown && (su.st === "TRIGGERED" || su.st === "ACTIVE" || su.st === "TOO LATE")) { su.lat.shown = Date.now(); ch = true } if (ch) ls.set("tg.rt.setups", SM.list);
   for (const x of host.querySelectorAll("details.sub")) if (op.includes(x.querySelector("summary").textContent)) x.open = true;
 }
 function sub(t, b) { return `<details class="sub"><summary>${t}</summary>${b}</details>` }
@@ -175,6 +204,7 @@ function boot() {
   const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
   const host = document.createElement("div"); host.id = "inP2"; body.insertAdjacentElement("afterend", host);
   host.addEventListener("click", e => {
+    const rb = e.target.closest("[data-rr]"); if (rb) { USER_RR = +rb.dataset.rr; ls.set("tg.rt.minrr", USER_RR); render(); try { window.TGINTEL && document.getElementById("inBody") && window.dispatchEvent(new Event("tg-rr")) } catch (x) { } return }
     const b = e.target.closest("[data-g]"); if (!b) return; const k = b.dataset.g;
     if (k === "ntf") { AL.enabled = !AL.enabled; ls.set("tg.rt.notify", AL.enabled); if (AL.enabled && "Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => { }); render() }
     if (k === "close") { TG.pos = null; ls.set("tg.rt.guard", null); render() }
