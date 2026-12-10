@@ -349,9 +349,9 @@ function render() {
       <div class="kv"><div><span>Απόσταση από ζώνη</span><b>${pc(Math.abs(r.dist) / X.last * 100)} · ${nn(Math.abs(r.distA), 2)} ATR</b></div><div><span>Κατάσταση</span><b style="font-size:13.5px">${r.why}</b></div>
       <div><span>Ακύρωση</span><b class="dn">${px(r.inv)}</b></div><div><span>Στόχοι</span><b class="up">${r.t1 ? px(r.t1.p) : "—"}${r.t2 ? " · " + px(r.t2.p) : ""}</b></div>
       <div><span>R/R από τη ζώνη (σχέδιο)</span><b>${fin(r.rrPlan) ? nn(r.rrPlan, 1) : "—"}</b></div><div><span>R/R αν μπεις τώρα</span><b class="${fin(r.rr) && r.rr < 1.2 ? "dn" : ""}">${fin(r.rr) ? nn(r.rr, 1) : "—"}</b></div></div>
-      ${(() => { const MIN = 1.5; let t, c, d;
+      ${(() => { const MIN = ls.get("tg.rt.minrr", 1.5); let t, c, d;
         if (r.st === "INVALIDATED") { t = "NO TRADE"; c = "var(--dn)"; d = "Η υπόθεση ακυρώθηκε." }
-        else if (!fin(r.rrPlan) || r.rrPlan < MIN) { t = "NO TRADE"; c = "var(--dn)"; d = `Το R/R από τη ζώνη (${fin(r.rrPlan) ? nn(r.rrPlan, 1) : "—"}) είναι κάτω από ${nn(MIN, 1)} — δεν αξίζει, ακόμα κι αν έρθει η τιμή.` }
+        else if (!fin(r.rrPlan) || r.rrPlan < MIN) { t = "NO TRADE"; c = "var(--dn)"; d = `Το R/R από τη ζώνη (${fin(r.rrPlan) ? nn(r.rrPlan, 1) : "—"}) είναι κάτω από το ελάχιστο 1:${nn(MIN, 1)} — δεν αξίζει, ακόμα κι αν έρθει η τιμή.` }
         else if (r.st === "TOO LATE" || (r.dist < 0 && fin(r.rr) && r.rr < MIN)) { t = "TOO LATE — ΜΗΝ ΚΥΝΗΓΑΣ ΤΗΝ ΤΙΜΗ"; c = "var(--dn)"; d = `Από την τρέχουσα τιμή το R/R είναι ${nn(r.rr, 1)}.` }
         else if (r.st === "ARMED") { t = "ΕΤΟΙΜΟΤΗΤΑ — περίμενε το trigger"; c = "var(--warn)"; d = "Η τιμή είναι στη ζώνη με πρώιμες ενδείξεις. Είσοδος ΜΟΝΟ αν ολοκληρωθεί το trigger."; }
         else { t = "ΑΝΑΜΟΝΗ — δεν υπάρχει είσοδος τώρα"; c = "var(--acc)"; d = "Πιθανή ευκαιρία, όχι είσοδος. Περιμένουμε την τιμή στη ζώνη και το trigger." }
