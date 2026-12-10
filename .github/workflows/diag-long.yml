@@ -1,0 +1,59 @@
+name: diag-long
+# Διαγνωστικό: γιατί χάνουν τα LONG του 4H v3; Walk-forward (train | validation | test), καθυστερήσεις εισόδου σε 1′,
+# έξοδοι, κόστη, funding, καθεστώτα. Τρέχει μόνο με το χέρι. ΔΕΝ αλλάζει μοντέλα, σελίδα ή ειδοποιήσεις.
+on:
+  workflow_dispatch:
+    inputs:
+      test_from:
+        description: "Πρώτος μήνας δοκιμής (YYYY-MM)"
+        default: "2025-06"
+      test_to:
+        description: "Τελευταίος μήνας δοκιμής (YYYY-MM)"
+        default: "2026-11"
+      seeds:
+        description: "Seeds LightGBM"
+        default: "7,11,23"
+permissions:
+  contents: write
+concurrency: diag-long
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q lightgbm==4.6.0 numpy scikit-learn
+      - name: Ιστορικό 4ωρων, funding, metrics
+        run: python3 -I scripts/train/dl.py /tmp/d
+      - name: Πρόσφατο funding
+        run: node scripts/train/fund.js /tmp/d/fund.json
+      - name: Χαρακτηριστικά v3 (όλες οι γραμμές, και όσες δεν έχουν label)
+        env:
+          ALLROWS: "1"
+        run: node --max-old-space-size=8000 scripts/train/build3.js /tmp/d features.js /tmp/ds /tmp/d/fund.json
+      - name: Κεριά 1 λεπτού για την περίοδο δοκιμής
+        run: python3 -I scripts/diag/dl1m.py /tmp/m1 ${{ inputs.test_from }} $(date -u -d yesterday +%F)
+      - name: Διαγνωστικό
+        env:
+          TG_SEEDS: ${{ inputs.seeds }}
+        run: python3 scripts/diag/diag.py /tmp/ds /tmp/d /tmp/m1 ${{ inputs.test_from }} ${{ inputs.test_to }} /tmp/diag.json
+      - name: Αποθήκευση αποτελέσματος (branch diag-results)
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f /tmp/diag.json ] || exit 0
+          f="diag/long-${{ github.run_id }}.json"
+          gh api -X PUT repos/${{ github.repository }}/contents/$f -f message="diag-long ${{ github.run_id }}" -f branch=diag-results -f content="$(base64 -w0 /tmp/diag.json)" >/dev/null && echo "saved $f"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: diag-long
+          path: /tmp/diag.json
+          if-no-files-found: ignore
