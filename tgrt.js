@@ -210,6 +210,7 @@ function card(title, tag, body, col) { return `<div class="inBox ${col ? "b" + c
 function render() {
   const host = $("inP2"), I = window.TGINTEL; if (!host || !I) return; const s = I.E.sym, X = I.compute(s); if (!X) { host.innerHTML = ""; return }
   const LV = I.levels(X), TR = I.transition(X), RD = I.radar(X, LV, TR), RD2 = I.radar2 ? I.radar2(X, LV, TR) : []; CACHE.X = X; CACHE.RD = RD; CACHE.RD2 = RD2; step(X, RD, RD2);
+  if (I.busy && I.busy()) return;   // ο χρήστης κυλά: η μηχανή (step) τρέχει κανονικά, μόνο η εμφάνιση περιμένει
   const v1n = SM.list.filter(x => x.sym === s && x.rad === "V1" && !FINAL.includes(x.st)).length, mine = SM.list.filter(x => x.sym === s && x.rad !== "V1"), act = mine.filter(x => !FINAL.includes(x.st)), done = mine.filter(x => FINAL.includes(x.st)).slice(-6).reverse();
   let h = "";
   // Radar state machine
@@ -244,10 +245,8 @@ function render() {
     ${(() => { const L = SM.list.concat([]).map(x => x.lat).filter(Boolean), m = f => { const v = L.map(f).filter(fin); return v.length ? Math.round(med(v)) + " ms (n " + v.length + ")" : "— (κανένα trigger ακόμα)" };
       return `<div><span>1 · Λήψη δεδομένων (συναλλαγή → συσκευή)</span><b>${lat.length ? Math.round(med(lat)) + " ms" : "—"}</b></div><div><span>2 · Αναγνώριση trigger (λήψη → ανίχνευση)</span><b>${m(x => x.det - x.recv)}</b></div><div><span>3 · Εμφάνιση σήματος (ανίχνευση → οθόνη)</span><b>${m(x => x.shown - x.det)}</b></div><div><span>4 · Ειδοποίηση (ανίχνευση → αποστολή)</span><b>${m(x => x.alert - x.det)}</b></div>` })()}<div><span>Σύνδεση ροής</span><b class="${up ? "up" : "wa"}">${up ? "ζωντανή" : RT.open ? "σιωπή >5″" : "επανασύνδεση…"}</b></div></div>
     <div class="exp">Μετρημένα, όχι υπόσχεση: χρόνος από το timestamp της Binance μέχρι να φτάσει στη συσκευή, διορθωμένος για τη διαφορά ρολογιού. Χωρίς backend οι ειδοποιήσεις ΔΕΝ λειτουργούν με κλειστή σελίδα (Φάση 4, μετά από έγκριση κόστους).</div>`);
-  const op = [...host.querySelectorAll("details.sub[open]")].map(x => x.querySelector("summary").textContent);
-  host.innerHTML = h;
+  if (I.patch) I.patch(host, h); else host.innerHTML = h;
   let ch = false; for (const su of SM.list) if (su.lat && !su.lat.shown && (su.st === "TRIGGERED" || su.st === "ACTIVE" || su.st === "TOO LATE")) { su.lat.shown = Date.now(); ch = true } if (ch) ls.set("tg.rt.setups", SM.list);
-  for (const x of host.querySelectorAll("details.sub")) if (op.includes(x.querySelector("summary").textContent)) x.open = true;
 }
 // ---------------- Strategy Intelligence: στατιστικά ανά στρατηγική (μόνο πραγματικό forward test) ----------------
 function records() { const A = SM.arch.slice(), L = SM.list.filter(x => FINAL.includes(x.st)).map(x => ({ id: x.id, sym: x.sym, dir: x.dir, st: x.st, created: x.created, R: x.R, R2: x.R2, rr: x.entry && x.entry.rr, rr2: x.entry && x.entry.rr2, cost: x.entry ? COST * x.entry.px / x.entry.risk : null, fundR: (x.fund || []).reduce((a, f) => a + (f.R || 0), 0), mfe: x.mfe, mae: x.mae, missed: !!x.missed, lateRR: x.lateRR, ver: x.ver || "SM-1", env: x.env || "test", ctx: x.ctx || null, lat: x.lat || null, gap: !!x.gap, trig: !!x.entry, rad: x.rad || "V1", farTP: !!x.farTP })); const seen = new Set(), out = []; for (const r of A.concat(L)) { if (r.env !== "prod") continue; if (seen.has(r.id + r.created)) continue; seen.add(r.id + r.created); out.push(r) } return out }

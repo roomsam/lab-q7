@@ -268,6 +268,7 @@ function radar(X, LV, TR) {
 //  · μόνο δομικά επίπεδα (οι τοίχοι δείχνονται ως δυναμικά, με σταθερότητα — δεν δημιουργούν ζώνη)
 //  · πλευρά από το είδος του επιπέδου· ουδέτερα (POC/HVN κ.λπ.) κρατούν την πλευρά που πήραν πρώτη φορά
 //  · LONG και SHORT ανεξάρτητα, «κολλημένα»: η ζώνη αλλάζει μόνο αν ακυρωθεί/εξαφανιστεί >2′ ή αν άλλη ζώνη είναι σαφώς πιο κοντά για ≥2′
+//    (ή αμέσως, αν η τιμή είναι ήδη ≤0,6 ATR από τη νέα ζώνη). Τα setups που υπάρχουν ΔΕΝ επηρεάζονται από αλλαγή ζώνης.
 //  · σταθερό κλειδί ζώνης (από την τιμή όταν πρωτοεπιλέχθηκε) → σταθερά setup IDs
 //  · TP1 έως 2 ATR από τη ζώνη· αν δεν υπάρχει, κρατιέται ο μακρινός με σήμανση «χωρίς κοντινό στόχο»
 const RS = {};
@@ -290,7 +291,7 @@ function radar2(X, LV, TR) {
       if (!cur) { cur = R.cur[dir] = { p: best.p, z: best, seen: now, t0: now, key: Math.round(best.p * 100) }; R.ch[dir] = null }
       else { const c = R.ch[dir]; const closer = Math.abs(best.p - X.last) + 0.25 * A < Math.abs(cur.z.p - X.last);
         if (!closer) R.ch[dir] = null; else if (!c || Math.abs(c.p - best.p) > 0.25 * A) R.ch[dir] = { p: best.p, t: now };
-        else if (now - c.t >= 120e3) { cur = R.cur[dir] = { p: best.p, z: best, seen: now, t0: now, key: Math.round(best.p * 100) }; R.ch[dir] = null } }
+        else if (now - c.t >= 120e3 || (dir > 0 ? X.last - (best.p + 0.1 * A) : (best.p - 0.1 * A) - X.last) <= 0.6 * A) { /* 2′ μόνο για αντικατάσταση· αν η τιμή φτάνει ήδη στη νέα ζώνη, αλλάζει αμέσως */ cur = R.cur[dir] = { p: best.p, z: best, seen: now, t0: now, key: Math.round(best.p * 100) }; R.ch[dir] = null } }
     } else R.ch[dir] = null;
     if (!cur) continue;
     const z = cur.z, zoneA = z.p - 0.1 * A, zoneB = z.p + 0.1 * A, inv = z.p - dir * 0.45 * A;
@@ -410,7 +411,26 @@ function acc(id, icon, title, sub, body) {
   return `<details class="inAcc" data-id="${id}"${open ? " open" : ""}><summary><span>${icon}</span><span class="ti">${title}</span><span class="su">${sub}</span><button class="pin${pins.includes(id) ? " on" : ""}" data-pin="${id}" title="Καρφίτσωμα">📌</button></summary><div class="bd">${body}</div></details>`;
 }
 
+// ---------------- σταθερή οθόνη κατά την ανανέωση (iPhone, 10/12) ----------------
+// Η ανανέωση δεδομένων συνεχίζει, αλλά: (α) δεν ξαναζωγραφίζει την ώρα που ο χρήστης κυλά/αγγίζει, (β) αλλάζει ΜΟΝΟ τις κάρτες
+// που άλλαξαν, (γ) κρατά ανοιχτές κάρτες/λεπτομέρειες όπως τις άφησε ο χρήστης, (δ) κρατά την ίδια κάρτα στην ίδια θέση οθόνης.
+let lastTouch = 0; let selfScroll = 0; for (const ev of ["touchstart", "touchmove", "scroll", "wheel"]) addEventListener(ev, () => { if (ev === "scroll" && Date.now() - selfScroll < 150) return; lastTouch = Date.now() }, { passive: true });
+const busy = () => Date.now() - lastTouch < 800;
+const keyOf = (n, i) => (n.dataset && n.dataset.id) || (n.tagName + "." + (n.className || "") + "#" + i);
+function patch(el, html) {
+  const kids = [...el.children]; let anc = null;
+  for (let i = 0; i < kids.length; i++) { const r = kids[i].getBoundingClientRect(); if (r.bottom > 0) { anc = { k: keyOf(kids[i], i), top: r.top }; break } }
+  const hadAcc = !!el.querySelector("details.inAcc"), openAcc = new Set([...el.querySelectorAll("details.inAcc[open]")].map(x => x.dataset.id)), openSub = new Set([...el.querySelectorAll("details.sub[open]")].map(x => x.querySelector("summary").textContent));
+  const t = document.createElement("template"); t.innerHTML = html; const nk = [...t.content.children];
+  E.patchT = Date.now();
+  for (const x of t.content.querySelectorAll("details.inAcc")) if (hadAcc) x.open = openAcc.has(x.dataset.id);
+  for (const x of t.content.querySelectorAll("details.sub")) x.open = openSub.has(x.querySelector("summary").textContent);
+  if (nk.length === kids.length && nk.every((n, i) => keyOf(n, i) === keyOf(kids[i], i))) { nk.forEach((n, i) => { if (n.outerHTML !== kids[i].outerHTML) kids[i].replaceWith(n) }) }
+  else el.replaceChildren(...nk);
+  if (anc) { const now = [...el.children], i = now.findIndex((n, j) => keyOf(n, j) === anc.k); if (i >= 0) { const d = now[i].getBoundingClientRect().top - anc.top; if (Math.abs(d) > 1) { selfScroll = Date.now(); window.scrollBy(0, d) } } }
+}
 function render() {
+  if (busy()) { clearTimeout(E.defer); E.defer = setTimeout(render, 900); return }   // ο χρήστης κυλά/διαβάζει: ανανέωση μόλις σταματήσει
   const el = $("inBody"); if (!el) return; const s = E.sym, X = compute(s);
   const d = E.d[s] || {}, t24 = d.t24, okAge = E.lastOk ? Date.now() - E.lastOk : Infinity;
   const live = okAge < 60e3 && !E.err, stCol = live ? "#22c55e" : okAge < 180e3 ? "#f5b301" : "#ef4444";
@@ -551,10 +571,7 @@ function render() {
     <div class="note">⚠️ Περιορισμένη ιστορική κάλυψη: η μόνιμη καταγραφή στο Sheet δεν έχει συνδεθεί ακόμα. Οι αλλαγές φάσης κρατιούνται μόνο σε αυτή τη συσκευή (3 μέρες). Δεν εμφανίζονται επινοημένες ιστορικές αναγνώσεις.</div>`;
   h += acc("mem", "🧠", "Market Memory", RC.length ? RC[RC.length - 1].s : "—", mem);
   h += `<p class="inSm" style="margin:14px 2px 0">Intel · Φάση 1 · πειραματικό. Τίποτα εδώ δεν είναι επενδυτική συμβουλή ή επαληθευμένη στρατηγική. Οι υπάρχουσες καρτέλες λειτουργούν ανεξάρτητα.</p>`;
-  const openNow = [...el.querySelectorAll("details.inAcc[open]")].map(x => x.dataset.id), openSub = [...el.querySelectorAll("details.sub[open]")].map(x => x.querySelector("summary").textContent);
-  el.innerHTML = h;
-  if (openNow.length) for (const x of el.querySelectorAll("details.inAcc")) if (openNow.includes(x.dataset.id)) x.open = true;
-  for (const x of el.querySelectorAll("details.sub")) if (openSub.includes(x.querySelector("summary").textContent)) x.open = true;
+  patch(el, h);
 }
 
 // ---------------- καρτέλα & πλοήγηση (χωρίς αλλαγή στο tgopen.js) ----------------
@@ -583,10 +600,10 @@ function build() {
     const p = e.target.closest("[data-pin]"); if (p) { e.preventDefault(); e.stopPropagation(); const id = p.dataset.pin, P = ls.get("tg.in.pins", []); ls.set("tg.in.pins", P.includes(id) ? P.filter(x => x !== id) : P.concat(id)); render(); return }
     const s = e.target.closest("[data-s]"); if (s) { E.sym = s.dataset.s; ls.set("tg.in.sym", E.sym); for (const x of card.querySelectorAll("[data-s]")) x.classList.toggle("on", x === s); $("inBody").innerHTML = '<div class="inBox"><div class="inTx mut">Φόρτωση…</div></div>'; pull(true).then(render) }
   });
-  card.addEventListener("toggle", e => { const d = e.target; if (d.tagName !== "DETAILS" || !d.open || !d.classList.contains("inAcc")) return; ls.set("tg.in.open", d.dataset.id); const P = ls.get("tg.in.pins", []); for (const x of card.querySelectorAll("details.inAcc[open]")) if (x !== d && !P.includes(x.dataset.id)) x.open = false }, true);
+  card.addEventListener("toggle", e => { const d = e.target; if (d.tagName !== "DETAILS" || !d.open || !d.classList.contains("inAcc") || Date.now() - (E.patchT || 0) < 600) return; /* αγνοεί ανοίγματα από την ανανέωση */ ls.set("tg.in.open", d.dataset.id); const P = ls.get("tg.in.pins", []); for (const x of card.querySelectorAll("details.inAcc[open]")) if (x !== d && !P.includes(x.dataset.id)) x.open = false }, true);
   if (location.hash === "#intel") setTimeout(() => show(true), 60);
   return true;
 }
 const iv = setInterval(() => { if (build()) clearInterval(iv) }, 500);
-window.TGINTEL = { E, compute, transition, levels, radar, radar2, sessions, profile, show, pull };
+window.TGINTEL = { E, compute, transition, levels, radar, radar2, sessions, profile, show, pull, patch, busy };
 })();
