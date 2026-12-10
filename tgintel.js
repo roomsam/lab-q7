@@ -139,6 +139,14 @@ function compute(s) {
 }
 
 // ---------------- Market Transition ----------------
+// Αποτελεσματικότητα = κίνηση τιμής (σε ATR 1ω) ανά «μονάδα προσπάθειας» (καθαρό delta / διάμεσο |delta| 15′ των 4 ωρών), με πρόσημο ώστε >0 = η τιμή πάει προς την πλευρά των επιθετικών.
+// «Πριν» = 3ωρο→1ωρο πριν, «τώρα» = τελευταία ώρα. Αν το «τώρα» είναι ≤0 η τιμή πήγε ΑΝΤΙΘΕΤΑ — δεν λέμε «x% λιγότερο» (θα έβγαινε >100%).
+function effTxt(what, verb, X) {
+  const a = X.effPrev, b = X.effNow, u = X.unit;
+  const per = v => nn(Math.abs(v), 2) + " ATR";
+  if (!(b > 0)) return `Οι ${what === "πωλήσεων" ? "πωλήσεις" : "αγορές"} δεν μετακινούν πια την τιμή προς την πλευρά τους: πριν κάθε μονάδα ${what} (${usd(u).replace("+", "")}) ${verb} την τιμή ${per(a)}, την τελευταία ώρα η τιμή κινήθηκε αντίθετα (${per(b)}).`;
+  return `Κάθε μονάδα ${what} (${usd(u).replace("+", "")}) μετακινεί την τιμή ${per(b)} έναντι ${per(a)} πριν — ${Math.round((1 - b / a) * 100)}% λιγότερο.`;
+}
 function transition(X) {
   const pro = [], con = []; const T = X.st4.dir || 0, T1 = X.st1.dir || 0, trend = T !== 0 ? T : T1;
   const m5 = X.m5, lb = m5.slice(-24), prior = m5.slice(-96, -24);
@@ -158,7 +166,7 @@ function transition(X) {
     if (fin(lowNew) && lowNew > 0.2 * X.A1 && dp2 < -0.3) { phase = "Η πτώση συνεχίζεται"; code = "cont"; col = "dn"; con.push(`Νέο χαμηλό τις τελευταίες 2 ώρες (κάτω από το προηγούμενο κατά ${nn(lowNew / X.A1, 2)} ATR).`) }
     else { phase = "Η πτωτική τάση παραμένει"; code = "trend"; col = "dn" }
     if (d2 < 0 && dp2 > -0.3) { pro.push(`Οι πωλητές ήταν επιθετικοί τις 2 τελευταίες ώρες (delta ${usd(d2)}), αλλά η τιμή κινήθηκε μόλις ${nn(dp2, 2)} ATR.`); phase = "Οι πωλητές χάνουν αποτελεσματικότητα"; code = "exh"; col = "wa" }
-    if (fin(effDrop) && effDrop > 0.5 && d1 < 0) { pro.push(`Κάθε μονάδα πωλήσεων μετακινεί την τιμή ${Math.round(effDrop * 100)}% λιγότερο από πριν.`); if (code !== "cont") { phase = "Οι πωλητές χάνουν αποτελεσματικότητα"; code = "exh"; col = "wa" } }
+    if (fin(effDrop) && effDrop > 0.5 && d1 < 0) { pro.push(effTxt("πωλήσεων", "έριχνε", X)); if (code !== "cont") { phase = "Οι πωλητές χάνουν αποτελεσματικότητα"; code = "exh"; col = "wa" } }
     if (absorbSell) { pro.push(`Ισχυρές πωλήσεις την τελευταία ώρα (${nn(big, 1)}× του συνηθισμένου) χωρίς πτώση τιμής → πιθανή απορρόφηση.`); phase = "Πιθανή απορρόφηση πωλήσεων"; code = "abs"; col = "wa" }
     if ((code === "exh" || code === "abs") && X.OI.c60 < -0.3 && X.p60 > 0) pro.push(`Το OI πέφτει (${pc(X.OI.c60)}) ενώ η τιμή ανεβαίνει → κλείσιμο shorts.`);
     if ((code === "exh" || code === "abs") && d1 > 0) { pro.push(`Το delta της τελευταίας ώρας γύρισε θετικό (${usd(d1)}).`); phase = "Πιθανή μετάβαση — όχι επιβεβαιωμένη"; code = "trans"; col = "wa" }
@@ -171,7 +179,7 @@ function transition(X) {
     if (fin(highNew) && highNew > 0.2 * X.A1 && dp2 > 0.3) { phase = "Η άνοδος συνεχίζεται"; code = "cont"; col = "up"; con.push(`Νέο υψηλό τις τελευταίες 2 ώρες.`) }
     else { phase = "Η ανοδική τάση παραμένει"; code = "trend"; col = "up" }
     if (d2 > 0 && dp2 < 0.3) { pro.push(`Οι αγοραστές ήταν επιθετικοί (delta ${usd(d2)}), αλλά η τιμή κινήθηκε μόλις ${nn(dp2, 2)} ATR.`); phase = "Οι αγοραστές χάνουν αποτελεσματικότητα"; code = "exh"; col = "wa" }
-    if (fin(effDrop) && effDrop > 0.5 && d1 > 0) { pro.push(`Κάθε μονάδα αγορών μετακινεί την τιμή ${Math.round(effDrop * 100)}% λιγότερο από πριν.`); if (code !== "cont") { phase = "Οι αγοραστές χάνουν αποτελεσματικότητα"; code = "exh"; col = "wa" } }
+    if (fin(effDrop) && effDrop > 0.5 && d1 > 0) { pro.push(effTxt("αγορών", "ανέβαζε", X)); if (code !== "cont") { phase = "Οι αγοραστές χάνουν αποτελεσματικότητα"; code = "exh"; col = "wa" } }
     if (absorbBuy) { pro.push(`Ισχυρές αγορές την τελευταία ώρα (${nn(big, 1)}× του συνηθισμένου) χωρίς άνοδο τιμής → πιθανή απορρόφηση/διανομή.`); phase = "Πιθανή απορρόφηση αγορών (διανομή)"; code = "abs"; col = "wa" }
     if ((code === "exh" || code === "abs") && d1 < 0) { pro.push(`Το delta της τελευταίας ώρας γύρισε αρνητικό (${usd(d1)}).`); phase = "Πιθανή μετάβαση — όχι επιβεβαιωμένη"; code = "trans"; col = "wa" }
     if (brokeDn && lastH && lastH.c < lastHL) { phase = "Επιβεβαιωμένη αλλαγή δομής 1ω (κλείσιμο κάτω από το τελευταίο HL)"; code = "conf"; col = "dn"; pro.push(`Κλείσιμο 1ω κάτω από ${px(lastHL)}.`) }
@@ -190,42 +198,53 @@ function transition(X) {
 
 // ---------------- επίπεδα (Liquidity Map) ----------------
 function levels(X) {
-  const L = [], add = (p, lab, kind, w) => { if (fin(p)) L.push({ p, lab, kind, w: w || 1 }) };
-  if (X.pd) { add(X.pd.h, "Χθεσινό υψηλό (PDH)", "tech", 3); add(X.pd.l, "Χθεσινό χαμηλό (PDL)", "tech", 3) }
+  const L = [], dayS = Math.floor(X.now / 864e5) * 864e5, add = (p, lab, kind, w, since) => { if (fin(p)) L.push({ p, lab, kind, w: w || 1, since: since || null }) };
+  const CONF = 6 * 3e5; // ένα swing 5′ επιβεβαιώνεται 5 κεριά μετά το κερί του (+ το ίδιο)
+  if (X.pd) { add(X.pd.h, "Χθεσινό υψηλό (PDH)", "tech", 3, dayS); add(X.pd.l, "Χθεσινό χαμηλό (PDL)", "tech", 3, dayS) }
   if (X.pw) { add(X.pw.h, "Υψηλό προηγ. εβδομάδας", "tech", 3); add(X.pw.l, "Χαμηλό προηγ. εβδομάδας", "tech", 3) }
-  for (const s of X.S) if (s.started) { add(s.hi, `Υψηλό ${s.n.split(" (")[0]}`, "tech", 2); add(s.lo, `Χαμηλό ${s.n.split(" (")[0]}`, "tech", 2) }
+  for (const s of X.S) if (s.started) { add(s.hi, `Υψηλό ${s.n.split(" (")[0]}`, "tech", 2, s.a); add(s.lo, `Χαμηλό ${s.n.split(" (")[0]}`, "tech", 2, s.a) }
   for (const ib of [X.IBL, X.IB]) if (ib) { add(ib.hi, `IB ${ib.n} υψηλό`, "tech", 2); add(ib.lo, `IB ${ib.n} χαμηλό`, "tech", 2) }
   if (X.vpY) { add(X.vpY.vah, "Χθεσινό VAH", "vp", 2); add(X.vpY.poc, "Χθεσινό POC", "vp", 2); add(X.vpY.val, "Χθεσινό VAL", "vp", 2) }
   if (X.vpT) { add(X.vpT.vah, "Σημερινό VAH", "vp", 2); add(X.vpT.poc, "Σημερινό POC", "vp", 2); add(X.vpT.val, "Σημερινό VAL", "vp", 2); X.vpT.hvn.forEach(p => add(p, "HVN (σήμερα)", "vp", 1)); X.vpT.lvn.forEach(p => add(p, "LVN (σήμερα)", "vp", 1)) }
   const sw = swings(X.m5.slice(-576), 5), tol = 0.05 * X.A1;
-  for (const arr of [[sw.H, "Ίσα υψηλά (πιθανά stops από πάνω)"], [sw.L, "Ίσα χαμηλά (πιθανά stops από κάτω)"]]) { const a = arr[0], used = new Set(); for (let i = 0; i < a.length; i++) { if (used.has(i)) continue; const g = [i]; for (let k = i + 1; k < a.length; k++) if (!used.has(k) && Math.abs(a[i].p - a[k].p) <= tol && a[k].t - a[i].t > 36e5) g.push(k); if (g.length > 1) { g.forEach(x => used.add(x)); add(sum(g.map(x => a[x].p)) / g.length, arr[1] + (g.length > 2 ? " ×" + g.length : ""), "liq", 2) } } }
-  const lastH = sw.H.slice(-3), lastL = sw.L.slice(-3); lastH.forEach(x => add(x.p, "Swing high 5′", "tech", 1)); lastL.forEach(x => add(x.p, "Swing low 5′", "tech", 1));
-  const W = E.walls[X.s]; if (W) for (const k in W.live) { const w = W.live[k]; if (Date.now() - w.first > 60e3) add(w.p, `Τοίχος ${w.sd === "b" ? "αγορών" : "πωλήσεων"} ${usd(w.v).replace("+", "")} · ${age(w.first)}`, "book", 2) }
+  for (const arr of [[sw.H, "Ίσα υψηλά (πιθανά stops από πάνω)"], [sw.L, "Ίσα χαμηλά (πιθανά stops από κάτω)"]]) { const a = arr[0], used = new Set(); for (let i = 0; i < a.length; i++) { if (used.has(i)) continue; const g = [i]; for (let k = i + 1; k < a.length; k++) if (!used.has(k) && Math.abs(a[i].p - a[k].p) <= tol && a[k].t - a[i].t > 36e5) g.push(k); if (g.length > 1) { g.forEach(x => used.add(x)); const ct = g.map(x => a[x].t + CONF).sort((u, v) => u - v); add(sum(g.map(x => a[x].p)) / g.length, arr[1] + (g.length > 2 ? " ×" + g.length : ""), "liq", 2, ct[1]) } } }
+  const lastH = sw.H.slice(-3), lastL = sw.L.slice(-3); lastH.forEach(x => add(x.p, "Swing high 5′", "tech", 1, x.t + CONF)); lastL.forEach(x => add(x.p, "Swing low 5′", "tech", 1, x.t + CONF));
+  const W = E.walls[X.s]; if (W) for (const k in W.live) { const w = W.live[k]; if (Date.now() - w.first > 60e3) add(w.p, `Τοίχος ${w.sd === "b" ? "αγορών" : "πωλήσεων"} ${usd(w.v).replace("+", "")} · ${age(w.first)}`, "book", 2, w.first) }
   const up = L.filter(x => x.p > X.last).sort((a, b) => a.p - b.p), dn = L.filter(x => x.p <= X.last).sort((a, b) => b.p - a.p);
-  const merge = arr => { const o = []; for (const x of arr) { const y = o.find(z => Math.abs(z.p - x.p) <= 0.08 * X.A1); if (y) { if (!y.labs.includes(x.lab)) y.labs.push(x.lab); y.w += x.w; y.kinds.add(x.kind) } else o.push({ p: x.p, labs: [x.lab], w: x.w, kinds: new Set([x.kind]) }) } return o };
-  return { up: merge(up).slice(0, 7), dn: merge(dn).slice(0, 7) };
+  const merge = arr => { const o = []; for (const x of arr) { const y = o.find(z => Math.abs(z.p - x.p) <= 0.08 * X.A1); if (y) { if (!y.labs.includes(x.lab)) y.labs.push(x.lab); y.w += x.w; y.kinds.add(x.kind); if (x.since && (!y.since || x.since < y.since)) y.since = x.since } else o.push({ p: x.p, labs: [x.lab], w: x.w, kinds: new Set([x.kind]), since: x.since }) } return o };
+  return { up: merge(up).slice(0, 7), dn: merge(dn).slice(0, 7), all: merge(L.slice().sort((a, b) => a.p - b.p)) };
 }
 
 // ---------------- Radar (πειραματικό) ----------------
 function radar(X, LV, TR) {
   const out = [], A = X.A1, now = X.now;
-  const pick = (arr, side) => { const c = arr.filter(z => z.w >= 3 && Math.abs(z.p - X.last) >= 0.15 * A && Math.abs(z.p - X.last) <= 3 * A); return c[0] || null };
+  // υποψήφια επίπεδα: ισχυρά (βάρος ≥3), έως 3 ATR. LONG = στηρίξεις κάτω ή ζώνη που η τιμή είναι ακόμα μέσα· SHORT αντίστοιχα.
+  // κάθε επίπεδο ανήκει σε ΜΙΑ πλευρά: χαμηλά/VAL/στηρίξεις → LONG, υψηλά/VAH → SHORT· αν είναι ανάμικτο, κρίνει η θέση της τιμής.
+  const side = z => { const lo = z.labs.filter(l => /χαμηλ|Χαμηλ|low|VAL|αγορών/.test(l)).length, hi = z.labs.filter(l => /υψηλ|Υψηλ|high|VAH|πωλήσεων/.test(l)).length; return lo > hi ? 1 : hi > lo ? -1 : z.p <= X.last ? 1 : -1 };
+  const pick = dir => { const c = (LV.all || []).filter(z => z.w >= 3 && Math.abs(z.p - X.last) <= 3 * A && side(z) === dir && (dir > 0 ? z.p <= X.last + 0.45 * A : z.p >= X.last - 0.45 * A)).sort((u, v) => Math.abs(u.p - X.last) - Math.abs(v.p - X.last)); return c[0] || null };
   const mk = (z, dir) => {
-    if (!z) return null; const zoneA = z.p - dir * 0.1 * A, zoneB = z.p + dir * 0.1 * A, inv = z.p - dir * 0.45 * A;
+    if (!z) return null; const zoneA = Math.min(z.p - 0.1 * A, z.p + 0.1 * A), zoneB = Math.max(z.p - 0.1 * A, z.p + 0.1 * A), inv = z.p - dir * 0.45 * A;
     const tgtArr = dir > 0 ? LV.up : LV.dn, t1 = tgtArr.find(q => dir > 0 ? q.p > X.last + 0.3 * A : q.p < X.last - 0.3 * A), t2 = t1 && tgtArr.find(q => dir > 0 ? q.p > t1.p + 0.3 * A : q.p < t1.p - 0.3 * A);
-    const dist = (X.last - z.p) * dir, distA = dist / A; // >0 = η τιμή είναι «πριν» τη ζώνη
-    const entryNow = X.last, risk = Math.abs(entryNow - inv), rr = t1 ? Math.abs(t1.p - entryNow) / Math.max(risk, 1e-9) : NaN, rrPlan = t1 ? Math.abs(t1.p - z.p) / Math.abs(z.p - inv) : NaN;
+    const dist = (X.last - z.p) * dir, distA = dist / A;                              // από το ΚΕΝΤΡΟ (επίπεδο)
+    const edge = dir > 0 ? X.last - zoneB : zoneA - X.last, edgeA = edge / A;          // από το ΠΛΗΣΙΕΣΤΕΡΟ όριο (≤0 = μέσα στη ζώνη)
+    const inZone = X.last >= zoneA && X.last <= zoneB;
+    const entryNow = X.last, risk = Math.abs(entryNow - inv), rr = t1 ? Math.abs(t1.p - entryNow) / Math.max(risk, 1e-9) : NaN, rrPlan = t1 ? Math.abs(t1.p - z.p) / Math.abs(z.p - inv) : NaN, rrPlan2 = t2 ? Math.abs(t2.p - z.p) / Math.abs(z.p - inv) : NaN;
     let st = "WATCH", why = "";
-    if (distA < -0.5) { st = "INVALIDATED"; why = "η τιμή πέρασε τη ζώνη και το επίπεδο ακύρωσης" }
-    else if (distA <= 0.1) { st = "ΣΤΗ ΖΩΝΗ"; why = "αναμονή trigger (sweep + reclaim + αλλαγή delta)" }
-    else if (distA <= 0.6) { st = "APPROACHING"; why = "η τιμή πλησιάζει — προετοιμασία" }
+    if (distA < -0.45) { st = "INVALIDATED"; why = "η τιμή πέρασε το επίπεδο ακύρωσης" }
+    else if (inZone || (distA < 0 && distA >= -0.45)) { st = "ΣΤΗ ΖΩΝΗ"; why = distA < 0 && !inZone ? "η τιμή πέρασε το επίπεδο (πιθανό sweep) — αναμονή reclaim" : "αναμονή trigger (sweep + reclaim + αλλαγή delta)" }
+    else if (edgeA <= 0.6) { st = "APPROACHING"; why = "η τιμή πλησιάζει — προετοιμασία" }
     else { why = "η ζώνη απέχει — παρακολούθηση" }
     const flow = TR.d1 * dir > 0, absorb = TR.code === "abs";
     if (st === "ΣΤΗ ΖΩΝΗ" && (flow || absorb)) { st = "ARMED"; why = absorb ? "πιθανή απορρόφηση στη ζώνη" : "το delta γύρισε υπέρ της πλευράς" }
-    if (st === "WATCH" && fin(rr) && dist < 0 && rr < 1.2) { st = "TOO LATE"; why = "η τιμή έφυγε· το R/R από εδώ δεν αξίζει" }
-    return { dir, z, zoneA: Math.min(zoneA, zoneB), zoneB: Math.max(zoneA, zoneB), inv, t1, t2, dist, distA, rr, rrPlan, st, why, type: dir > 0 ? "Αντίδραση σε στήριξη (sweep & reclaim)" : "Απόρριψη σε αντίσταση (sweep & reclaim)", exp: now + 4 * 36e5 };
+    // προειδοποίηση συμφωνίας με το Market Transition (δεν ακυρώνει τη στρατηγική)
+    let warn = "";
+    if (dir < 0 && (TR.code === "exh" || TR.code === "abs" || TR.code === "trans") && TR.d1 <= 0 && /πωλητ|πωλήσ|μετάβαση/.test(TR.phase)) warn = "Το Market Transition δείχνει ότι οι πωλητές χάνουν αποτελεσματικότητα. Το SHORT σενάριο έχει αυξημένο ρίσκο — δεν ακυρώνεται, αλλά θέλει καθαρό trigger.";
+    if (dir > 0 && (TR.code === "exh" || TR.code === "abs" || TR.code === "trans") && TR.d1 >= 0 && /αγοραστ|αγορών|μετάβαση/.test(TR.phase)) warn = "Το Market Transition δείχνει ότι οι αγοραστές χάνουν αποτελεσματικότητα. Το LONG σενάριο έχει αυξημένο ρίσκο — δεν ακυρώνεται, αλλά θέλει καθαρό trigger.";
+    if (dir < 0 && TR.code === "conf" && TR.col === "up") warn = "Επιβεβαιωμένη ανοδική αλλαγή δομής 1ω — το SHORT πάει κόντρα στη νέα δομή.";
+    if (dir > 0 && TR.code === "conf" && TR.col === "dn") warn = "Επιβεβαιωμένη καθοδική αλλαγή δομής 1ω — το LONG πάει κόντρα στη νέα δομή.";
+    return { dir, z, zoneA, zoneB, inv, t1, t2, dist, distA, edge, edgeA, inZone, rr, rrPlan, rrPlan2, st, why, warn, since: z.since, type: dir > 0 ? "Αντίδραση σε στήριξη (sweep & reclaim)" : "Απόρριψη σε αντίσταση (sweep & reclaim)", exp: now + 4 * 36e5 };
   };
-  const L = mk(pick(LV.dn), 1), S = mk(pick(LV.up), -1);
+  const L = mk(pick(1), 1), S = mk(pick(-1), -1);
   if (L) out.push(L); if (S) out.push(S);
   return out;
 }
@@ -339,16 +358,24 @@ function render() {
     <div class="row" style="align-items:flex-start;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:220px"><div class="inSm" style="margin-top:6px">Υπέρ της υπόθεσης</div><ul class="inEv p">${TR.pro.map(x => `<li>${x}</li>`).join("") || "<li>—</li>"}</ul></div><div style="flex:1;min-width:220px"><div class="inSm" style="margin-top:6px">Κατά της υπόθεσης</div><ul class="inEv c">${TR.con.map(x => `<li>${x}</li>`).join("") || '<li class="mut">Τίποτα σημαντικό αυτή τη στιγμή</li>'}</ul></div></div>
     <div class="exp">Φάσεις σήμερα: ${MEM.filter(m => m.t > Date.now() - 864e5).slice(-5).map(m => `<span class="${m.col}">${hA(m.t)} ${esc(m.phase.split(" —")[0])}</span>`).join(" → ") || "—"} · Δεν είναι πρόβλεψη αντιστροφής· περιγράφει τη συμπεριφορά.</div></div>`;
   // B. Intraday Radar
-  const best = RD.filter(r => r.st !== "INVALIDATED").sort((a, b) => Math.abs(a.distA) - Math.abs(b.distA))[0];
-  if (!best) h += `<div class="inBox"><div class="inT"><span>B · Radar · επόμενη ευκαιρία</span><span>πειραματικό</span></div><div class="row" style="margin-top:8px"><div class="inBig mut">NO TRADE</div>${chip("NO TRADE")}</div><div class="inTx">Δεν υπάρχει σημαντικό επίπεδο σε λογική απόσταση (0,15–3 ATR) — περιμένουμε.</div></div>`;
-  else {
+  const SMa = ((window.TGRT && window.TGRT.SM && window.TGRT.SM.list) || []).filter(x => x.sym === s && (x.ver || "SM-1") === "SM-1" && (x.st === "ACTIVE" || x.st === "TRIGGERED") && x.entry);
+  for (const a of SMa) { const e = a.entry, Rn = (X.last - e.px) * a.dir / e.risk;
+    h += `<div class="inBox b${a.dir > 0 ? "up" : "dn"}"><div class="inT"><span>B · Radar · ενεργό trade (SM-1)</span><span>υποθετικό · πειραματικό</span></div><div class="row" style="margin-top:8px"><div class="inBig ${a.dir > 0 ? "up" : "dn"}">${a.dir > 0 ? "LONG" : "SHORT"} ACTIVE · ${Rn >= 0 ? "+" : ""}${nn(Rn, 2)}R</div>${chip("ACTIVE")}</div>
+      <div class="kv"><div><span>Είσοδος (${hA(e.t)})</span><b>${px(e.px)}</b></div><div><span>Stop trade (σταθερό)</span><b class="dn">${px(e.stop)}</b></div><div><span>TP1 / TP2 (σταθερά)</span><b class="up">${px(e.tp)} / ${px(e.tp2)}</b></div><div><span>R/R στο trigger TP1 / TP2</span><b>${nn(e.rr, 2)} / ${fin(e.rr2) ? nn(e.rr2, 2) : "—"}</b></div></div>
+      <div class="inSm" style="margin-top:6px">Δεν είναι νέα ευκαιρία: τα επίπεδα πάγωσαν τη στιγμή του trigger και δεν αλλάζουν αναδρομικά.${fin(a.R) ? ` Η πολιτική TP1 έκλεισε ${nn(a.R, 2)}R· συνεχίζει μόνο η σκιώδης TP2.` : ""}</div></div>` }
+  const best = RD.filter(r => r.st !== "INVALIDATED" && !SMa.some(a => a.dir === r.dir && Math.abs(a.lvl - r.z.p) < 0.25 * X.A1)).sort((a, b) => Math.max(0, a.edgeA) - Math.max(0, b.edgeA))[0];
+  if (!best && !SMa.length) h += `<div class="inBox"><div class="inT"><span>B · Radar · επόμενη ευκαιρία</span><span>πειραματικό</span></div><div class="row" style="margin-top:8px"><div class="inBig mut">NO TRADE</div>${chip("NO TRADE")}</div><div class="inTx">Δεν υπάρχει σημαντικό επίπεδο σε λογική απόσταση (0,15–3 ATR) — περιμένουμε.</div></div>`;
+  else if (best) {
     const r = best, dcol = r.dir > 0 ? "up" : "dn";
+    // μία πηγή αλήθειας: αν η μηχανή καταστάσεων (SM-1) έχει setup στο ίδιο επίπεδο/πλευρά, δείχνουμε τη δική της κατάσταση
+    const SMl = (window.TGRT && window.TGRT.SM && window.TGRT.SM.list) || [], twin = SMl.find(x => x.sym === s && (x.ver || "SM-1") === "SM-1" && x.dir === r.dir && Math.abs(x.lvl - r.z.p) < 0.25 * X.A1 && !["COMPLETED", "INVALIDATED", "EXPIRED", "TOO LATE"].includes(x.st));
+    if (twin) { r.st = twin.st; r.why = twin.hist.length ? twin.hist[twin.hist.length - 1].why : r.why }
     h += `<div class="inBox"><div class="inT"><span>B · Radar · επόμενη ευκαιρία</span><span>πειραματικό</span></div>
       <div class="lbl" style="margin-top:8px">Πιθανή ευκαιρία (όχι σήμα εισόδου)</div><div class="row"><div class="inBig ${dcol}">${r.dir > 0 ? "LONG" : "SHORT"} σενάριο · ${px(r.zoneA)}–${px(r.zoneB)}</div>${chip(r.st)}</div>
-      <div class="inSm">${r.type} · επίπεδο: ${r.z.labs.slice(0, 3).join(" + ")}</div>${svgRadar(X, r)}
-      <div class="kv"><div><span>Απόσταση από ζώνη</span><b>${pc(Math.abs(r.dist) / X.last * 100)} · ${nn(Math.abs(r.distA), 2)} ATR</b></div><div><span>Κατάσταση</span><b style="font-size:13.5px">${r.why}</b></div>
-      <div><span>Ακύρωση</span><b class="dn">${px(r.inv)}</b></div><div><span>Στόχοι</span><b class="up">${r.t1 ? px(r.t1.p) : "—"}${r.t2 ? " · " + px(r.t2.p) : ""}</b></div>
-      <div><span>R/R από τη ζώνη (σχέδιο)</span><b>${fin(r.rrPlan) ? nn(r.rrPlan, 1) : "—"}</b></div><div><span>R/R αν μπεις τώρα</span><b class="${fin(r.rr) && r.rr < 1.2 ? "dn" : ""}">${fin(r.rr) ? nn(r.rr, 1) : "—"}</b></div></div>
+      <div class="inSm">${r.type} · επίπεδο: ${r.z.labs.slice(0, 3).join(" + ")}${r.since ? ` · <b>το επίπεδο υπάρχει από ${new Date(r.since).toLocaleString("el-GR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Athens" })}</b>` : ""}</div>${r.warn ? `<div class="note" style="border-color:rgba(245,179,1,.45);background:rgba(245,179,1,.07)">⚠️ ${r.warn}</div>` : ""}${svgRadar(X, r)}
+      <div class="kv"><div><span>Απόσταση από το πλησιέστερο όριο</span><b>${r.inZone ? "μέσα στη ζώνη" : r.edge < 0 ? "πέρασε το όριο" : pc(r.edge / X.last * 100) + " · " + nn(r.edgeA, 2) + " ATR"}</b><span>από το κέντρο ${px(r.z.p)}: ${pc(Math.abs(r.dist) / X.last * 100)}</span></div><div><span>Κατάσταση</span><b style="font-size:13.5px">${r.why}</b></div>
+      <div><span>Ακύρωση σεναρίου</span><b class="dn">${px(r.inv)}</b><span>όχι stop trade — το stop ορίζεται στο trigger (άκρο sweep ±0,05 ATR)</span></div><div><span>Στόχοι</span><b class="up">${r.t1 ? px(r.t1.p) : "—"}${r.t2 ? " · " + px(r.t2.p) : ""}</b></div>
+      <div><span>R/R σχεδίου · προς TP1 / TP2</span><b>${fin(r.rrPlan) ? nn(r.rrPlan, 2) : "—"} / ${fin(r.rrPlan2) ? nn(r.rrPlan2, 2) : "—"}</b><span>το φίλτρο κρίνεται στο TP1 (η έξοδος της SM-1)</span></div><div><span>R/R αν μπεις τώρα</span><b class="${fin(r.rr) && r.rr < 1.2 ? "dn" : ""}">${fin(r.rr) ? nn(r.rr, 1) : "—"}</b></div></div>
       ${(() => { const MIN = ls.get("tg.rt.minrr", 1.5); let t, c, d;
         if (r.st === "INVALIDATED") { t = "NO TRADE"; c = "var(--dn)"; d = "Η υπόθεση ακυρώθηκε." }
         else if (!fin(r.rrPlan) || r.rrPlan < MIN) { t = "NO TRADE"; c = "var(--dn)"; d = `Το R/R από τη ζώνη (${fin(r.rrPlan) ? nn(r.rrPlan, 1) : "—"}) είναι κάτω από το ελάχιστο 1:${nn(MIN, 1)} — δεν αξίζει, ακόμα κι αν έρθει η τιμή.` }
@@ -356,7 +383,7 @@ function render() {
         else if (r.st === "ARMED") { t = "ΕΤΟΙΜΟΤΗΤΑ — περίμενε το trigger"; c = "var(--warn)"; d = "Η τιμή είναι στη ζώνη με πρώιμες ενδείξεις. Είσοδος ΜΟΝΟ αν ολοκληρωθεί το trigger."; }
         else { t = "ΑΝΑΜΟΝΗ — δεν υπάρχει είσοδος τώρα"; c = "var(--acc)"; d = "Πιθανή ευκαιρία, όχι είσοδος. Περιμένουμε την τιμή στη ζώνη και το trigger." }
         return `<div class="entry" style="border-color:${c};color:${c}"><div class="lbl" style="margin:0 0 4px;color:${c}">Δυνατότητα εισόδου τώρα</div><b style="font-size:16px">${t}</b><div class="inSm" style="margin-top:4px">${d} Ελάχιστο R/R: ${nn(MIN, 1)}.</div></div>` })()}
-      <div class="inSm" style="margin-top:8px"><b>Trigger:</b> sweep της ζώνης και επιστροφή (reclaim) με κλείσιμο 5′ ${r.dir > 0 ? "πάνω" : "κάτω"} από ${px(r.z.p)}, delta ${r.dir > 0 ? "θετικό" : "αρνητικό"}, χωρίς νέες θέσεις κόντρα (OI). Λήξη: ${hA(r.exp)}.</div>
+      <div class="inSm" style="margin-top:8px"><b>Trigger (SM-1):</b> sweep του ${px(r.z.p)} και επιστροφή ≥0,02 ATR ${r.dir > 0 ? "πάνω" : "κάτω"} από αυτό με delta 30″ ${r.dir > 0 ? "θετικό" : "αρνητικό"} — από τη ροή συναλλαγών, χωρίς αναμονή κεριού. <b>SM-2 (shadow):</b> απορρόφηση μέσα στη ζώνη χωρίς sweep και έξοδος από το ${r.dir > 0 ? "άνω" : "κάτω"} όριο. Λήξη: ${hA(r.exp)}.</div>
       ${RD.length > 1 ? `<div class="inSm" style="margin-top:6px">Και το αντίθετο σενάριο: ${RD.filter(x => x !== r).map(x => `${x.dir > 0 ? "LONG" : "SHORT"} ${px(x.zoneA)}–${px(x.zoneB)} (${x.st})`).join(" · ")}</div>` : ""}
       <div class="exp">Η ζώνη, το trigger και η ακύρωση είναι τρία διαφορετικά επίπεδα. Τα στοπ/στόχοι δεν μετακινούνται για να «χωρέσει» καθυστερημένη είσοδος. Φάση 2: πλήρης μηχανή καταστάσεων και ειδοποιήσεις.</div></div>`;
   }
