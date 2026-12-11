@@ -68,11 +68,15 @@ function go(su, st, X, why, P) {
 }
 const fresh = () => RT.open && RT.tr.length > 0 && Date.now() - RT.lastMsg < 5000;   // ροή ζωντανή;
 function catchUp(su, X) { // μετά από κενό (κλειστή σελίδα/αλλαγή νομίσματος/αποσύνδεση): ανοιχτό trade αξιολογείται συντηρητικά από κεριά 1′ — κανένα νέο trigger από το κενό
-  const m1 = ((window.TGINTEL.E.d[su.sym] || {}).m1 || []).filter(b => b.t >= su.last && b.ct < Date.now()); const e = su.entry, d = su.dir;
-  for (const b of m1) { const hs = d > 0 ? b.l <= e.stop : b.h >= e.stop, ht = e.tp && (d > 0 ? b.h >= e.tp : b.l <= e.tp);
-    if (hs) { if (!fin(su.R)) su.R = -1; if (!fin(su.R2)) su.R2 = -1; go(su, "COMPLETED", X, "στοπ κατά το κενό (από κεριά 1′, συντηρητικά)", e.stop); return true }
+  const e = su.entry, d = su.dir, from = su.evalT || e.t;   // από το σημείο που ελέγχθηκε τελευταία η διαδρομή της τιμής (όχι από το τελευταίο «βήμα»)
+  const D = window.TGINTEL.E.d[su.sym] || {}, k1 = D.m1 || [], useM5 = !k1.length || k1[0].t > from, tf = useM5 ? 3e5 : 6e4;   // αν τα κεριά 1′ (4ω) δεν φτάνουν πίσω, κεριά 5′
+  const m1 = (useM5 ? D.m5 || [] : k1).filter(b => b.ct >= from && b.t >= Math.floor(e.t / tf) * tf + tf && b.ct < Date.now());
+  for (const b of m1) { if (b.t >= e.t + 4 * 36e5) { const R = (b.o - e.px) * d / e.risk; if (!fin(su.R)) su.R = R; if (!fin(su.R2)) su.R2 = R; go(su, "COMPLETED", X, `λήξη 4ω (από κεριά ${useM5 ? "5′" : "1′"})`, b.o); return true }
+    const hs = d > 0 ? b.l <= e.stop : b.h >= e.stop, ht = e.tp && (d > 0 ? b.h >= e.tp : b.l <= e.tp);
+    if (hs) { if (!fin(su.R)) su.R = -1; if (!fin(su.R2)) su.R2 = -1; go(su, "COMPLETED", X, `στοπ κατά το κενό (από κεριά ${useM5 ? "5′" : "1′"}, συντηρητικά)`, e.stop); return true }
     if (ht && !fin(su.R)) { su.R = Math.abs(e.tp - e.px) / e.risk; su.hist.push({ st: "ACTIVE", t: Date.now(), why: "TP1 κατά το κενό (κεριά 1′)" }) }
-    if (e.tp2 && (d > 0 ? b.h >= e.tp2 : b.l <= e.tp2) && fin(su.R)) { su.R2 = Math.abs(e.tp2 - e.px) / e.risk; go(su, "COMPLETED", X, "TP2 κατά το κενό (κεριά 1′)", e.tp2); return true } }
+    if (e.tp2 && (d > 0 ? b.h >= e.tp2 : b.l <= e.tp2) && fin(su.R)) { su.R2 = Math.abs(e.tp2 - e.px) / e.risk; go(su, "COMPLETED", X, "TP2 κατά το κενό (κεριά 1′)", e.tp2); return true }
+    su.evalT = b.ct + 1 }
   return false;
 }
 // ======== ΠΡΟΚΑΘΟΡΙΣΜΕΝΟΙ ΚΑΝΟΝΕΣ (κλειδωμένοι 10/12/2026, πριν από κάθε forward test — δεν αλλάζουν εκ των υστέρων) ========
@@ -108,6 +112,12 @@ function step(X, RD, RD2) {
   for (const su of SM.list.filter(x => x.sym === X.s && !FINAL.includes(x.st))) {
     if (!su.ver) su.ver = "SM-1";
     const d = su.dir, gap = now - (su.last || su.created) > 120e3;
+    if (su.st === "ACTIVE" || su.st === "TRIGGERED") {               // διαχείριση ανοιχτού trade: ΚΑΘΕ τιμή από την είσοδο ελέγχεται (ροή ή κεριά 1′)
+      if (gap) su.gap = (su.gap || 0) + 1;
+      const covered = live && RT.tr[0].T <= (su.evalT || su.entry.t) + 2000;   // η ροή καλύπτει όλο το διάστημα από τον τελευταίο έλεγχο;
+      if (!covered && catchUp(su, X)) { su.last = now; continue }
+      if (live) manage(su, X, P, now);
+      su.last = now; continue }
     if (gap) { su.gap = (su.gap || 0) + 1; su.sweep = undefined; su.abs = undefined; su.watchFrom = now; if ((su.st === "ACTIVE" || su.st === "TRIGGERED") && catchUp(su, X)) { su.last = now; continue } }
     su.last = now;
     if (!live) continue;                                             // χωρίς ζωντανή ροή: καμία μετάβαση trigger (μόνο λήξεις)
@@ -150,8 +160,11 @@ function sessionOf(t) { const I = window.TGINTEL, S = I.sessions(t), live = S.fi
 // διαχείριση υποθετικού trade: κύρια πολιτική TP1, σκιώδης TP2 (ίδια είσοδος/stop)
 function manage(su, X, P, now) {
   const e = su.entry, d = su.dir; if (su.st === "TRIGGERED") go(su, "ACTIVE", X, "παρακολούθηση υποθετικού trade", P);
-  su.mfe = Math.max(su.mfe || 0, (P - e.px) * d / e.risk); su.mae = Math.min(su.mae || 0, (P - e.px) * d / e.risk);
-  const hitS = (P - e.stop) * d <= 0, hit1 = e.tp && (P - e.tp) * d >= 0, hit2 = e.tp2 && (P - e.tp2) * d >= 0, exp = now > e.t + 4 * 36e5;
+  // όλες οι συναλλαγές από τον τελευταίο έλεγχο (όχι μόνο η τελευταία τιμή): ένα φιτίλι ανάμεσα σε δύο βήματα δεν χάνεται
+  const from = su.evalT || e.t, W = RT.tr.filter(t => t.T > from && t.T >= e.t), hi = W.length ? Math.max(...W.map(t => t.p)) : P, lo = W.length ? Math.min(...W.map(t => t.p)) : P;
+  const adv = d > 0 ? lo : hi, fav = d > 0 ? hi : lo; if (W.length) su.evalT = W[W.length - 1].T;
+  su.mfe = Math.max(su.mfe || 0, (fav - e.px) * d / e.risk); su.mae = Math.min(su.mae || 0, (adv - e.px) * d / e.risk);
+  const hitS = (adv - e.stop) * d <= 0, hit1 = e.tp && (fav - e.tp) * d >= 0, hit2 = e.tp2 && (fav - e.tp2) * d >= 0, exp = now > e.t + 4 * 36e5;   // αν στο ίδιο διάστημα και στοπ και στόχος → στοπ (συντηρητικά)
   if (!fin(su.R)) { if (hitS) su.R = -1; else if (hit1) su.R = Math.abs(e.tp - e.px) / e.risk; else if (exp) su.R = (P - e.px) * d / e.risk }
   if (!fin(su.R2)) { if (!e.tp2) su.R2 = su.R; else if (hitS) su.R2 = -1; else if (hit2) su.R2 = Math.abs(e.tp2 - e.px) / e.risk; else if (exp) su.R2 = (P - e.px) * d / e.risk }
   if (fin(su.R) && fin(su.R2)) go(su, "COMPLETED", X, `TP1: ${su.R >= 0 ? "+" : ""}${nn(su.R, 2)}R · TP2: ${su.R2 >= 0 ? "+" : ""}${nn(su.R2, 2)}R (πριν τα κόστη)`, P);
