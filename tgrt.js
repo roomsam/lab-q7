@@ -160,13 +160,17 @@ function sessionOf(t) { const I = window.TGINTEL, S = I.sessions(t), live = S.fi
 // διαχείριση υποθετικού trade: κύρια πολιτική TP1, σκιώδης TP2 (ίδια είσοδος/stop)
 function manage(su, X, P, now) {
   const e = su.entry, d = su.dir; if (su.st === "TRIGGERED") go(su, "ACTIVE", X, "παρακολούθηση υποθετικού trade", P);
-  // όλες οι συναλλαγές από τον τελευταίο έλεγχο (όχι μόνο η τελευταία τιμή): ένα φιτίλι ανάμεσα σε δύο βήματα δεν χάνεται
-  const from = su.evalT || e.t, W = RT.tr.filter(t => t.T > from && t.T >= e.t), hi = W.length ? Math.max(...W.map(t => t.p)) : P, lo = W.length ? Math.min(...W.map(t => t.p)) : P;
-  const adv = d > 0 ? lo : hi, fav = d > 0 ? hi : lo; if (W.length) su.evalT = W[W.length - 1].T;
-  su.mfe = Math.max(su.mfe || 0, (fav - e.px) * d / e.risk); su.mae = Math.min(su.mae || 0, (adv - e.px) * d / e.risk);
-  const hitS = (adv - e.stop) * d <= 0, hit1 = e.tp && (fav - e.tp) * d >= 0, hit2 = e.tp2 && (fav - e.tp2) * d >= 0, exp = now > e.t + 4 * 36e5;   // αν στο ίδιο διάστημα και στοπ και στόχος → στοπ (συντηρητικά)
-  if (!fin(su.R)) { if (hitS) su.R = -1; else if (hit1) su.R = Math.abs(e.tp - e.px) / e.risk; else if (exp) su.R = (P - e.px) * d / e.risk }
-  if (!fin(su.R2)) { if (!e.tp2) su.R2 = su.R; else if (hitS) su.R2 = -1; else if (hit2) su.R2 = Math.abs(e.tp2 - e.px) / e.risk; else if (exp) su.R2 = (P - e.px) * d / e.risk }
+  // όλες οι συναλλαγές από τον τελευταίο έλεγχο, με τη ΣΕΙΡΑ που έγιναν: μετράει όποιο επίπεδο (SL ή TP) χτυπήθηκε πρώτο χρονικά.
+  // (Η προτεραιότητα του SL ισχύει μόνο στα κεριά του catchUp, όπου η σειρά μέσα στο ίδιο κερί δεν είναι γνωστή.)
+  const from = su.evalT || e.t, W = RT.tr.filter(t => t.T > from && t.T >= e.t).sort((x, y) => x.T - y.T), seq = W.length ? W.map(t => t.p) : [P];
+  if (W.length) su.evalT = W[W.length - 1].T;
+  for (const q of seq) { su.mfe = Math.max(su.mfe || 0, (q - e.px) * d / e.risk); su.mae = Math.min(su.mae || 0, (q - e.px) * d / e.risk);
+    const s_ = (q - e.stop) * d <= 0;
+    if (!fin(su.R)) { if (s_) su.R = -1; else if (e.tp && (q - e.tp) * d >= 0) su.R = Math.abs(e.tp - e.px) / e.risk }
+    if (!fin(su.R2) && e.tp2) { if (s_) su.R2 = -1; else if ((q - e.tp2) * d >= 0) su.R2 = Math.abs(e.tp2 - e.px) / e.risk } }
+  if (!e.tp2 && !fin(su.R2) && fin(su.R)) su.R2 = su.R;
+  const exp = now > e.t + 4 * 36e5;
+  if (exp) { if (!fin(su.R)) su.R = (P - e.px) * d / e.risk; if (!fin(su.R2)) su.R2 = (P - e.px) * d / e.risk }
   if (fin(su.R) && fin(su.R2)) go(su, "COMPLETED", X, `TP1: ${su.R >= 0 ? "+" : ""}${nn(su.R, 2)}R · TP2: ${su.R2 >= 0 ? "+" : ""}${nn(su.R2, 2)}R (πριν τα κόστη)`, P);
   else if (fin(su.R) && !su.r1noted) { su.r1noted = true; const w = `πολιτική TP1 έκλεισε ${nn(su.R, 2)}R — συνεχίζει μόνο η σκιώδης TP2`; su.hist.push({ st: "ACTIVE", t: now, why: w, px: P }); alert(su, su.R > 0 ? "TP1" : "STOP", w, X) }
 }
