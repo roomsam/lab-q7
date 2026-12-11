@@ -452,6 +452,7 @@ function render() {
   const SIDES = [1, -1].map(d => RD2.find(r => r.dir === d && r.st !== "INVALIDATED" && !SMa.some(a => a.dir === r.dir && Math.abs(a.lvl - r.z.p) < 0.25 * X.A1))).filter(Boolean);
   if (!SIDES.length && !SMa.length) h += `<div class="inBox"><div class="inT"><span>B · Radar · επόμενη ευκαιρία</span><span>πειραματικό</span></div><div class="row" style="margin-top:8px"><div class="inBig mut">NO TRADE</div>${chip("NO TRADE")}</div><div class="inTx">Δεν υπάρχει σημαντικό επίπεδο σε λογική απόσταση (0,15–3 ATR) — περιμένουμε.</div></div>`;
   if (SIDES.length === 1 && !SMa.length) { const d = -SIDES[0].dir; h += `<div class="inBox"><div class="inT"><span>B · Radar · ${d > 0 ? "LONG" : "SHORT"} σενάριο</span><span>πειραματικό</span></div><div class="inSm" style="margin-top:6px">Καμία δομική ζώνη ${d > 0 ? "στήριξης" : "αντίστασης"} σε απόσταση έως 3 ATR — η πλευρά ${d > 0 ? "LONG" : "SHORT"} παρακολουθείται ανεξάρτητα και θα εμφανιστεί μόλις υπάρξει.</div></div>` }
+  if (SIDES.length) h += "<!--CMP-->";   // συγκριτικό συμπέρασμα: συμπληρώνεται στο τέλος, όταν έχουν υπολογιστεί Pressure και Battle
   for (const r of SIDES) {
     const dcol = r.dir > 0 ? "up" : "dn";
     // μία πηγή αλήθειας: αν η μηχανή καταστάσεων (SM-1) έχει setup στο ίδιο επίπεδο/πλευρά, δείχνουμε τη δική της κατάσταση
@@ -587,6 +588,42 @@ function render() {
     <div class="note">⚠️ Περιορισμένη ιστορική κάλυψη: η μόνιμη καταγραφή στο Sheet δεν έχει συνδεθεί ακόμα. Οι αλλαγές φάσης κρατιούνται μόνο σε αυτή τη συσκευή (3 μέρες). Δεν εμφανίζονται επινοημένες ιστορικές αναγνώσεις.</div>`;
   h += acc("mem", "🧠", "Market Memory", RC.length ? RC[RC.length - 1].s : "—", mem);
   h += `<p class="inSm" style="margin:14px 2px 0">Intel · Φάση 1 · πειραματικό. Τίποτα εδώ δεν είναι επενδυτική συμβουλή ή επαληθευμένη στρατηγική. Οι υπάρχουσες καρτέλες λειτουργούν ανεξάρτητα.</p>`;
+  // ---- B · σύγκριση σεναρίων LONG / SHORT (μόνο ανάγνωση υπαρχόντων υπολογισμών — δεν αλλάζει σενάρια, επίπεδα, triggers ή SM-1/SM-2) ----
+  if (h.includes("<!--CMP-->")) { let cmp = ""; try {
+    const F = [], vote = (name, v, why) => F.push({ name, v, why });   // v: +1 LONG, −1 SHORT, 0 ουδέτερο, null μη διαθέσιμο
+    const MTc = (() => { try { return window.TGMTF ? window.TGMTF.analyze(s) : null } catch (e) { return null } })();
+    // Δομή = ΕΝΑΣ παράγοντας (4ω/1ω και 15′ είναι συσχετισμένα): ψήφος μόνο όταν η ενδοημερήσια δεν είναι κόντρα στην κύρια τάση
+    if (MTc && MTc.ok) { const dw = t => t > 0 ? "ανοδική" : t < 0 ? "καθοδική" : "χωρίς κατεύθυνση", v = MTc.M && MTc.cur !== -MTc.M ? MTc.M : 0;
+      vote(`Market Structure (${MTc.src} + 15′)`, v, `κύρια ${dw(MTc.M)}, ενδοημερήσια ${dw(MTc.cur)}${MTc.M && MTc.cur === -MTc.M ? " — κόντρα μεταξύ τους" : ""}`) }
+    else vote("Market Structure", null, "δεν υπολογίστηκε");
+    if (X.vpT && fin(X.vpT.vah) && fin(X.vpT.val)) vote("Volume Profile (σήμερα, προσέγγιση)", X.last > X.vpT.vah ? 1 : X.last < X.vpT.val ? -1 : 0, X.last > X.vpT.vah ? `πάνω από VAH ${px(X.vpT.vah)}` : X.last < X.vpT.val ? `κάτω από VAL ${px(X.vpT.val)}` : `μέσα στην αξία ${px(X.vpT.val)}–${px(X.vpT.vah)}`);
+    else vote("Volume Profile", null, "μη διαθέσιμο");
+    vote(`Market Pressure (${tfLab(WP)})`, nl || sc ? 1 : ns || lu ? -1 : fin(oiW) ? 0 : null, nl ? "πιθανά νέα longs" : sc ? "πιθανό κλείσιμο shorts" : ns ? "πιθανά νέα shorts" : lu ? "πιθανό κλείσιμο longs" : fin(oiW) ? "χωρίς ιδιαίτερη πίεση" : "μη διαθέσιμο");
+    const bv = !w ? null : NEU ? 0 : ctrl[1] === "up" ? 1 : ctrl[1] === "dn" ? -1 : 0;
+    vote(`Market Battle (${tfLab(WB)})`, bv, w ? ctrl[0].toLowerCase() : "μη διαθέσιμο");
+    const av = F.filter(f => f.v !== null), nL = av.filter(f => f.v > 0).length, nS = av.filter(f => f.v < 0).length;
+    const verdict = av.length < 3 ? ["NEUTRAL", "mut", `ανεπαρκή δεδομένα (${av.length}/${F.length} παράγοντες διαθέσιμοι)`] : nL - nS >= 2 ? ["LONG προβάδισμα", "up", `${nL} από ${av.length} παράγοντες υπέρ LONG, ${nS} υπέρ SHORT`] : nS - nL >= 2 ? ["SHORT προβάδισμα", "dn", `${nS} από ${av.length} παράγοντες υπέρ SHORT, ${nL} υπέρ LONG`] : ["NEUTRAL — κανένα σαφές προβάδισμα", "bl", `${nL} υπέρ LONG, ${nS} υπέρ SHORT, ${av.length - nL - nS} ουδέτεροι — διαφορά < 2`];
+    const sd = d => SIDES.find(r => r.dir === d), rL = sd(1), rS = sd(-1), A = X.A1;
+    // περιθώριο κίνησης: απόσταση της ζώνης από το TP1 και από το πρώτο σημαντικό επίπεδο της Liquidity Map στην κατεύθυνση του trade
+    const room = r => { if (!r) return null; const arr = (r.dir > 0 ? LV.up : LV.dn).filter(z => z.w >= 2 && (z.p - r.z.p) * r.dir > 0.3 * A); const ob = arr[0];
+      return { tp: r.t1 ? Math.abs(r.t1.p - r.z.p) / A : NaN, ob: ob ? Math.abs(ob.p - r.z.p) / A : NaN, obL: ob ? shortLab(ob) + " " + px(ob.p) : "", far: r.farTP } };
+    const mL = room(rL), mS = room(rS), roomV = r => r ? Math.min(fin(r.tp) ? r.tp : Infinity, fin(r.ob) ? r.ob : Infinity) : NaN;
+    const vL = roomV(mL), vS = roomV(mS);
+    const roomAns = !rL && !rS ? "—" : !rL || !rS ? `μόνο ${rL ? "LONG" : "SHORT"} σενάριο (${nn(rL ? vL : vS, 1)} ATR)` : Math.abs(vL - vS) < 0.3 ? `παρόμοιο (LONG ${nn(vL, 1)} · SHORT ${nn(vS, 1)} ATR)` : `${vL > vS ? "LONG" : "SHORT"} (LONG ${nn(vL, 1)} · SHORT ${nn(vS, 1)} ATR ως το πρώτο εμπόδιο)`;
+    const rrTxt = r => r ? `${nn(r.rrPlan, 2)}${r.farTP ? " (φουσκωμένο: TP1 >2 ATR)" : r.rrPlan < 1.5 ? " (<1,5: κάτω από το φίλτρο)" : ""}` : "—";
+    const rrOk = r => r && fin(r.rrPlan) && !r.farTP, rrAns = !rL && !rS ? "—" : rrOk(rL) && rrOk(rS) ? (Math.abs(rL.rrPlan - rS.rrPlan) < 0.2 ? "παρόμοιο" : rL.rrPlan > rS.rrPlan ? "LONG" : "SHORT") : rrOk(rL) ? "LONG (το SHORT δεν συγκρίνεται αξιόπιστα)" : rrOk(rS) ? "SHORT (το LONG δεν συγκρίνεται αξιόπιστα)" : "χωρίς αξιόπιστη σύγκριση";
+    const inZ = SIDES.find(r => r.st === "ARMED" || r.st === "ΣΤΗ ΖΩΝΗ"), appr = SIDES.find(r => r.st === "APPROACHING");
+    const lead = verdict[1] === "up" ? 1 : verdict[1] === "dn" ? -1 : 0;
+    const entry = SMa.length ? ["Υπάρχει ήδη ενεργό trade SM-1 — όχι νέα είσοδος", "wa"] : inZ ? [`Η τιμή είναι στη ζώνη ${inZ.dir > 0 ? "LONG" : "SHORT"} (${inZ.st}) — είσοδος ΜΟΝΟ με trigger SM-1 (sweep + reclaim + delta)${lead && inZ.dir !== lead ? ", κόντρα στο προβάδισμα" : ""}`, "wa"] : appr ? [`Αναμονή — η τιμή πλησιάζει τη ζώνη ${appr.dir > 0 ? "LONG" : "SHORT"}`, "mut"] : ["Αναμονή — καμία ζώνη σε απόσταση εισόδου", "mut"];
+    cmp = `<div class="inBox"><div class="inT"><span>B · Radar · σύγκριση σεναρίων</span><span>πειραματικό</span></div>
+      <div class="row" style="margin-top:8px"><div class="inBig ${verdict[1]}">${verdict[0]}</div></div><div class="inTx">${verdict[2]}.</div>
+      <div class="kv"><div><span>Υποστήριξη από δεδομένα</span><b class="${verdict[1]}">${verdict[0].split(" —")[0]}</b><span>${nL} LONG · ${nS} SHORT · ${av.length - nL - nS} ουδέτ.${F.length - av.length ? ` · ${F.length - av.length} μη διαθ.` : ""}</span></div>
+        <div><span>Περιθώριο κίνησης</span><b>${roomAns}</b><span>${[mL && mL.obL ? "LONG εμπόδιο: " + mL.obL : "", mS && mS.obL ? "SHORT εμπόδιο: " + mS.obL : ""].filter(Boolean).join(" · ")}</span></div>
+        <div><span>Risk/Reward (TP1)</span><b>${rrAns}</b><span>LONG ${rrTxt(rL)} · SHORT ${rrTxt(rS)}</span></div>
+        <div><span>Είσοδος τώρα;</span><b class="${entry[1]}">${entry[0].split(" — ")[0]}</b><span>${entry[0].split(" — ")[1] || ""}</span></div></div>
+      <details class="sub"><summary>Παράγοντες σύγκρισης</summary><div class="inSm">${F.map(f => `<div class="row" style="margin-top:4px"><span>${f.name}</span><b class="${f.v === null ? "mut" : f.v > 0 ? "up" : f.v < 0 ? "dn" : "mut"}">${f.v === null ? "μη διαθέσιμο" : f.v > 0 ? "LONG" : f.v < 0 ? "SHORT" : "ουδέτερο"} · <span class="inSm">${f.why}</span></b></div>`).join("")}</div></details>
+      <div class="exp">Προβάδισμα = διαφορά ≥2 ανάμεσα σε ανεξάρτητους παράγοντες (Market Structure 4ω/1ω+15′ ως ένας, Volume Profile, Pressure, Battle) — χωρίς ποσοστά πιθανότητας. Το καλύτερο R/R δείχνει μόνο πόσο κερδίζεις αν πετύχει, ΟΧΙ πόσο πιθανό είναι. Το περιθώριο μετριέται ως το πρώτο εμπόδιο (TP1 ή σημαντικό επίπεδο της Liquidity Map). Pressure/Battle με τα παράθυρα που έχεις επιλέξει. Δεν αλλάζει σενάρια, επίπεδα ή triggers.</div></div>` } catch (e) { cmp = "" }
+    h = h.replace("<!--CMP-->", cmp) }
   patch(el, h);
 }
 
