@@ -226,7 +226,7 @@ function transition(X) {
   if (code === "conf") {
     aPhase = phase.replace("Επιβεβαιωμένη αλλαγή δομής 1ω", "Αλλαγή δομής 1ω");
     const h4 = ms && ms.h4, same = h4 && h4.ok && h4.d === (col === "up" ? 1 : -1);
-    aText = `Η δομή 1 ώρας άλλαξε (κλείσιμο 1ω πέρα από το τελευταίο swing). ${h4 && h4.ok ? (h4.st === "conf" && same ? "Το 4ω έχει επίσης επιβεβαιωμένη αλλαγή δομής προς την ίδια κατεύθυνση." : h4.st === "choch" && same ? "Στο 4ω υπάρχει αλλαγή χαρακτήρα προς την ίδια κατεύθυνση, χωρίς ακόμα επιβεβαίωση." : `Το 4ω δεν έχει επιβεβαιώσει (δομή 4ω: ${h4.w}) — μια αλλαγή 1ω μέσα σε αμετάβλητο 4ω είναι συχνά βαθύτερη διόρθωση.`) : "Η δομή 4ω δεν είναι διαθέσιμη."}` }
+    aText = `Η δομή 1 ώρας άλλαξε (κλείσιμο 1ω πέρα από το τελευταίο swing). ${h4 && h4.ok ? (h4.st === "conf" && same ? "Το 4ω έχει επίσης επιβεβαιωμένη αλλαγή δομής (2ο BOS) προς την ίδια κατεύθυνση." : h4.st === "mid" && same ? "Στο 4ω: πιθανή αλλαγή 4H — υποστήριξη από μικρότερα timeframes (CHoCH 4ω με συμφωνία 2ω και 1ω, χωρίς 2ο BOS)." : h4.st === "choch" && same ? "Στο 4ω υπάρχει αλλαγή χαρακτήρα προς την ίδια κατεύθυνση, χωρίς ακόμα επιβεβαίωση." : `Το 4ω δεν έχει επιβεβαιώσει (δομή 4ω: ${h4.w}) — μια αλλαγή 1ω μέσα σε αμετάβλητο 4ω είναι συχνά βαθύτερη διόρθωση.`) : "Η δομή 4ω δεν είναι διαθέσιμη."}` }
   return { phase, code, col, text, pro, con, d1, d2, dp1, dp2, effDrop, confT, aPhase, aCode, aCol, aText, notes, ms };
 }
 
@@ -239,7 +239,7 @@ function mtfStruct(MT) {
   const one = tf => { const m = T[tf]; if (!m || !m.ok) return { ok: false };
     const ch = m.choch && now - m.choch.t < win[tf] ? m.choch : null, nNew = ch ? m.ev.filter(e => e.t >= ch.t && e.d === ch.d).length : 0;
     const mid = tf === "4H" ? T["2H"] && T["2H"].ok && T["2H"].dir === (ch && ch.d) && T["1H"].dir === (ch && ch.d) : false;
-    const st = ch && (tf === "4H" ? nNew >= 2 || mid : true) ? (tf === "4H" ? "conf" : "chg") : ch ? "choch" : "hold";
+    const st = !ch ? "hold" : tf !== "4H" ? "chg" : nNew >= 2 ? "conf" : mid ? "mid" : "choch";   // ίδιοι όροι με το MTF· διαφέρει μόνο η διατύπωση (2ο BOS vs συμφωνία 2ω+1ω)
     return { ok: true, d: m.dir, w: w(m.dir), st, ch, nNew, mid, bos: m.bos } };
   return { h1: one("1H"), h4: one("4H") } }
 
@@ -249,16 +249,18 @@ function structBox(ms) {
   const ev = e => e ? `${e.d > 0 ? "↑" : "↓"} ${px(e.lvl)} · ${tm(e.t)}` : "—";
   const row = (lab, m, tf) => { if (!m.ok) return `<div><span>Δομή ${lab}</span><b class="mut">—</b><span>χωρίς αρκετά κεριά</span></div>`;
     const dirW = m.ch ? (m.ch.d > 0 ? "ανοδική" : "καθοδική") : "";
-    const head = m.st === "conf" ? `<b class="${c(m.ch.d)}">${ar(m.ch.d)} Επιβεβαιωμένη αλλαγή δομής 4ω → ${dirW}</b>`
+    const head = m.st === "conf" ? `<b class="${c(m.ch.d)}">${ar(m.ch.d)} Επιβεβαιωμένη αλλαγή δομής 4H → ${dirW}</b>`
+      : m.st === "mid" ? `<b class="wa">${ar(m.ch.d)} Πιθανή αλλαγή 4H — υποστήριξη από μικρότερα timeframes (→ ${dirW})</b>`
       : m.st === "chg" ? `<b class="${c(m.ch.d)}">${ar(m.ch.d)} Αλλαγή δομής 1ω → ${dirW}</b>`
       : m.st === "choch" ? `<b class="wa">${ar(m.ch.d)} Αλλαγή χαρακτήρα 4ω → ${dirW} · ανεπιβεβαίωτη</b>`
       : `<b class="${c(m.d)}">${ar(m.d)} ${m.w[0].toUpperCase() + m.w.slice(1)} · χωρίς πρόσφατη αλλαγή</b>`;
-    const sub = m.st === "conf" ? `CHoCH ${ev(m.ch)} · ${m.nNew >= 2 ? "2ο BOS στη νέα κατεύθυνση" : "συμφωνούν 2ω και 1ω"}`
+    const sub = m.st === "conf" ? `CHoCH ${ev(m.ch)} · 2ο BOS 4ω στη νέα κατεύθυνση`
+      : m.st === "mid" ? `CHoCH ${ev(m.ch)} · συμφωνούν 2ω και 1ω · χωρίς 2ο BOS 4ω`
       : m.st === "chg" ? `CHoCH ${ev(m.ch)} · μόνο 1ω — δεν είναι αλλαγή τάσης 4ω`
       : m.st === "choch" ? `CHoCH ${ev(m.ch)} · χρειάζεται 2ο BOS ή συμφωνία 2ω+1ω`
       : `τελευταίο BOS ${ev(m.bos)}`;
     return `<div><span>Δομή ${lab}</span>${head}<span>${sub}</span></div>` };
-  const a = ms.h1, b = ms.h4, rel = a.ok && b.ok && a.d && b.d ? (a.d === b.d ? (b.st === "choch" ? `1ω και 4ω δείχνουν ${b.w} τελευταίο BOS, αλλά η αλλαγή 4ω δεν έχει επιβεβαιωθεί.` : `1ω και 4ω συμφωνούν (${b.w}).`) : `Το 1ω (${a.w}) κινείται κόντρα στο 4ω (${b.w}) — αλλαγή 1ω μέσα σε 4ω που δεν έχει αλλάξει${b.st === "conf" ? "" : " (συχνά διόρθωση)"}.`) : "";
+  const a = ms.h1, b = ms.h4, rel = a.ok && b.ok && a.d && b.d ? (a.d === b.d ? (b.st === "choch" ? `1ω και 4ω δείχνουν ${b.w} τελευταίο BOS, αλλά η αλλαγή 4ω δεν έχει επιβεβαιωθεί.` : `1ω και 4ω συμφωνούν (${b.w}).`) : b.st === "hold" ? `Το 1ω (${a.w}) κινείται κόντρα στο 4ω (${b.w}) — αλλαγή 1ω μέσα σε 4ω που δεν έχει αλλάξει (συχνά διόρθωση).` : `Το 4ω άλλαξε (${b.w}), το 1ω (${a.w}) δεν έχει ακολουθήσει ακόμα.`) : "";
   return `<div class="inSm" style="margin-top:10px"><b>Δομή 1ω / 4ω</b> <span class="mut">(από το Multi-Timeframe, μέθοδος BOS)</span></div><div class="kv">${row("1ω", a, "1H")}${row("4ω", b, "4H")}</div>${rel ? `<div class="inSm" style="margin-top:4px">${rel}</div>` : ""}` }
 
 // ---------------- επίπεδα (Liquidity Map) ----------------
@@ -502,7 +504,7 @@ function render() {
   // A. Market Transition
   h += `<div class="inBox b${TR.aCol || TR.col}"><div class="inT"><span>A · Τι αλλάζει στην αγορά</span><span>πειραματικό</span></div><div class="inBig ${TR.aCol || TR.col}">${TR.aPhase || TR.phase}</div><div class="inTx">${TR.aText || TR.text}</div>${svgTransition(X)}
     <div class="row" style="align-items:flex-start;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:220px"><div class="inSm" style="margin-top:6px">Υπέρ της υπόθεσης</div><ul class="inEv p">${TR.pro.map(x => `<li>${x}</li>`).join("") || "<li>—</li>"}</ul></div><div style="flex:1;min-width:220px"><div class="inSm" style="margin-top:6px">Κατά της υπόθεσης</div><ul class="inEv c">${TR.con.map(x => `<li>${x}</li>`).join("") || '<li class="mut">Δεν εντοπίστηκε κάτι από τους ελέγχους της κάρτας — αυτό δεν αποδεικνύει ότι δεν υπάρχει εξάντληση</li>'}</ul></div></div>${(TR.notes || []).length ? `<div class="inSm" style="margin-top:8px">${TR.notes.map(x => `<div class="wa">⚠ ${x}</div>`).join("")}</div>` : ""}${structBox(TR.ms)}
-    <div class="exp">Όρια διόρθωσης 0,5 / 1 ATR σε 2ω: πειραματικά. Διόρθωση = πίεση ΚΟΝΤΡΑ στην τάση με αποτέλεσμα · Εξάντληση = η πλευρά της τάσης πιέζει ΧΩΡΙΣ αποτέλεσμα · Αλλαγή δομής 1ω = κλείσιμο 1ω πέρα από το τελευταίο swing (δεν είναι αλλαγή τάσης 4ω) · Επιβεβαιωμένη αλλαγή 4ω = CHoCH 4ω (<24ω) + 2ο BOS στη νέα κατεύθυνση ή συμφωνία 2ω και 1ω, ίδιος κανόνας με το Multi-Timeframe · Δεν απαιτείται retest.<br>Φάσεις σήμερα: ${MEM.filter(m => m.t > Date.now() - 864e5).slice(-5).map(m => `<span class="${m.col}">${m.confT ? `${hA(m.confT)} ${esc(m.phase.split(" —")[0])} <span class="mut">(η συσκευή το είδε ${hA(m.t)})</span>` : `${hA(m.t)} ${esc(m.phase.split(" —")[0])}`}</span>`).join(" → ") || "—"}${TR.confT ? ` · <b>Επιβεβαίωση δομής 1ω: κλείσιμο κεριού ${hA(TR.confT)}</b> (από τα δεδομένα)` : ""} · Δεν είναι πρόβλεψη αντιστροφής· περιγράφει τη συμπεριφορά.</div></div>`;
+    <div class="exp">Όρια διόρθωσης 0,5 / 1 ATR σε 2ω: πειραματικά. Διόρθωση = πίεση ΚΟΝΤΡΑ στην τάση με αποτέλεσμα · Εξάντληση = η πλευρά της τάσης πιέζει ΧΩΡΙΣ αποτέλεσμα · Αλλαγή δομής 1ω = κλείσιμο 1ω πέρα από το τελευταίο swing (δεν είναι αλλαγή τάσης 4ω) · Επιβεβαιωμένη αλλαγή 4H = CHoCH 4ω (<24ω) + 2ο BOS 4ω στη νέα κατεύθυνση · Πιθανή αλλαγή 4H = CHoCH 4ω + συμφωνία 2ω και 1ω (ίδιοι υπολογισμοί με το Multi-Timeframe, άλλη διατύπωση) · Δεν απαιτείται retest.<br>Φάσεις σήμερα: ${MEM.filter(m => m.t > Date.now() - 864e5).slice(-5).map(m => `<span class="${m.col}">${m.confT ? `${hA(m.confT)} ${esc(m.phase.split(" —")[0])} <span class="mut">(η συσκευή το είδε ${hA(m.t)})</span>` : `${hA(m.t)} ${esc(m.phase.split(" —")[0])}`}</span>`).join(" → ") || "—"}${TR.confT ? ` · <b>Επιβεβαίωση δομής 1ω: κλείσιμο κεριού ${hA(TR.confT)}</b> (από τα δεδομένα)` : ""} · Δεν είναι πρόβλεψη αντιστροφής· περιγράφει τη συμπεριφορά.</div></div>`;
   // B. Intraday Radar
   const SMa = ((window.TGRT && window.TGRT.SM && window.TGRT.SM.list) || []).filter(x => x.sym === s && (x.ver || "SM-1") === "SM-1" && x.rad !== "V1" && (x.st === "ACTIVE" || x.st === "TRIGGERED") && x.entry);   // η V1 είναι αθόρυβη σύγκριση: δεν εμφανίζεται ως δεύτερη κάρτα του ίδιου trade
   for (const a of SMa) { const e = a.entry, Rn = (X.last - e.px) * a.dir / e.risk;
