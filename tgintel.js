@@ -148,7 +148,7 @@ function effTxt(what, verb, X) {
   return `Κάθε μονάδα ${what} (${usd(u).replace("+", "")}) μετακινεί την τιμή ${per(b)} έναντι ${per(a)} πριν — ${Math.round((1 - b / a) * 100)}% λιγότερο.`;
 }
 function transition(X) {
-  const pro = [], con = []; const T = X.st4.dir || 0, T1 = X.st1.dir || 0, trend = T !== 0 ? T : T1;
+  const pro = [], con = [], sup = []; const T = X.st4.dir || 0, T1 = X.st1.dir || 0, trend = T !== 0 ? T : T1;
   const m5 = X.m5, lb = m5.slice(-24), prior = m5.slice(-96, -24);
   const lowNew = prior.length ? Math.min(...prior.map(b => b.l)) - Math.min(...lb.map(b => b.l)) : NaN; // >0: νέο χαμηλό
   const highNew = prior.length ? Math.max(...lb.map(b => b.h)) - Math.max(...prior.map(b => b.h)) : NaN;
@@ -166,7 +166,7 @@ function transition(X) {
   const absorbSell = d1 < 0 && big >= 1.3 && dp1 > -0.15, absorbBuy = d1 > 0 && big >= 1.3 && dp1 < 0.15;
   if (trend < 0) {
     pro.push(`Η δομή είναι καθοδική (4ω: ${X.st4.s} · 1ω: ${X.st1.s}).`);
-    if (fin(lowNew) && lowNew > 0.2 * X.A1 && dp2 < -0.3) { phase = "Η πτώση συνεχίζεται"; code = "cont"; col = "dn"; con.push(`Νέο χαμηλό τις τελευταίες 2 ώρες (κάτω από το προηγούμενο κατά ${nn(lowNew / X.A1, 2)} ATR).`) }
+    if (fin(lowNew) && lowNew > 0.2 * X.A1 && dp2 < -0.3) { phase = "Η πτώση συνεχίζεται"; code = "cont"; col = "dn"; sup.push(`Νέο χαμηλό τις τελευταίες 2 ώρες (κάτω από το προηγούμενο κατά ${nn(lowNew / X.A1, 2)} ATR).`) }
     else { phase = "Η πτωτική τάση παραμένει"; code = "trend"; col = "dn" }
     if (d2 < 0 && dp2 > -0.3) { pro.push(`Οι πωλητές ήταν επιθετικοί τις 2 τελευταίες ώρες (delta ${usd(d2)}), αλλά η τιμή κινήθηκε μόλις ${nn(dp2, 2)} ATR.`); phase = "Οι πωλητές χάνουν αποτελεσματικότητα"; code = "exh"; col = "wa" }
     if (fin(effDrop) && effDrop > 0.5 && d1 < 0) { pro.push(effTxt("πωλήσεων", "έριχνε", X)); if (code !== "cont") { phase = "Οι πωλητές χάνουν αποτελεσματικότητα"; code = "exh"; col = "wa" } }
@@ -175,11 +175,11 @@ function transition(X) {
     if ((code === "exh" || code === "abs") && d1 > 0) { pro.push(`Το delta της τελευταίας ώρας γύρισε θετικό (${usd(d1)}).`); phase = "Πιθανή μετάβαση — όχι επιβεβαιωμένη"; code = "trans"; col = "wa" }
     if (brokeUp && lastH && lastH.c > lastLH) { phase = "Επιβεβαιωμένη αλλαγή δομής 1ω (κλείσιμο πάνω από το τελευταίο LH)"; code = "conf"; col = "up"; pro.push(`Κλείσιμο 1ω πάνω από ${px(lastLH)}${confUpT ? ` — επιβεβαίωση στο κλείσιμο του κεριού ${hA(confUpT)}` : ""}.`) }
     else if (brokeUp && lastH && lastH.c < lastLH) { phase = "Αποτυχημένη αντιστροφή — η πτώση ξαναπαίρνει τον έλεγχο"; code = "fail"; col = "dn"; con.push(`Η τιμή είχε κλείσει πάνω από ${px(lastLH)} αλλά γύρισε από κάτω.`) }
-    if (code !== "cont" && fin(lowNew) && lowNew > 0.2 * X.A1) con.push("Έγινε νέο χαμηλό πρόσφατα — η πτώση δεν έχει σταματήσει.");
-    if (X.OI.c60 > 0.5 && X.p60 < 0) con.push(`Πιθανά νέα shorts (OI ${pc(X.OI.c60)} με τιμή ${pc(X.p60)}) — συμβατό, όχι βέβαιο.`);
+    if (code !== "cont" && fin(lowNew) && lowNew > 0.2 * X.A1) sup.push("Έγινε νέο χαμηλό πρόσφατα — η πτώση δεν έχει σταματήσει.");
+    if (X.OI.c60 > 0.5 && X.p60 < 0) sup.push(`Πιθανά νέα shorts (OI ${pc(X.OI.c60)} με τιμή ${pc(X.p60)}) — συμβατό, όχι βέβαιο.`);
   } else if (trend > 0) {
     pro.push(`Η δομή είναι ανοδική (4ω: ${X.st4.s} · 1ω: ${X.st1.s}).`);
-    if (fin(highNew) && highNew > 0.2 * X.A1 && dp2 > 0.3) { phase = "Η άνοδος συνεχίζεται"; code = "cont"; col = "up"; con.push(`Νέο υψηλό τις τελευταίες 2 ώρες.`) }
+    if (fin(highNew) && highNew > 0.2 * X.A1 && dp2 > 0.3) { phase = "Η άνοδος συνεχίζεται"; code = "cont"; col = "up"; sup.push(`Νέο υψηλό τις τελευταίες 2 ώρες.`) }
     else { phase = "Η ανοδική τάση παραμένει"; code = "trend"; col = "up" }
     if (d2 > 0 && dp2 < 0.3) { pro.push(`Οι αγοραστές ήταν επιθετικοί (delta ${usd(d2)}), αλλά η τιμή κινήθηκε μόλις ${nn(dp2, 2)} ATR.`); phase = "Οι αγοραστές χάνουν αποτελεσματικότητα"; code = "exh"; col = "wa" }
     if (fin(effDrop) && effDrop > 0.5 && d1 > 0) { pro.push(effTxt("αγορών", "ανέβαζε", X)); if (code !== "cont") { phase = "Οι αγοραστές χάνουν αποτελεσματικότητα"; code = "exh"; col = "wa" } }
@@ -187,17 +187,40 @@ function transition(X) {
     if ((code === "exh" || code === "abs") && d1 < 0) { pro.push(`Το delta της τελευταίας ώρας γύρισε αρνητικό (${usd(d1)}).`); phase = "Πιθανή μετάβαση — όχι επιβεβαιωμένη"; code = "trans"; col = "wa" }
     if (brokeDn && lastH && lastH.c < lastHL) { phase = "Επιβεβαιωμένη αλλαγή δομής 1ω (κλείσιμο κάτω από το τελευταίο HL)"; code = "conf"; col = "dn"; pro.push(`Κλείσιμο 1ω κάτω από ${px(lastHL)}${confDnT ? ` — επιβεβαίωση στο κλείσιμο του κεριού ${hA(confDnT)}` : ""}.`) }
     else if (brokeDn && lastH && lastH.c > lastHL) { phase = "Αποτυχημένη αντιστροφή — η άνοδος ξαναπαίρνει τον έλεγχο"; code = "fail"; col = "up"; con.push(`Η τιμή είχε κλείσει κάτω από ${px(lastHL)} αλλά γύρισε από πάνω.`) }
-    if (code !== "cont" && fin(highNew) && highNew > 0.2 * X.A1) con.push("Έγινε νέο υψηλό πρόσφατα — η άνοδος δεν έχει σταματήσει.");
-    if (X.OI.c60 > 0.5 && X.p60 > 0) con.push(`Πιθανά νέα longs (OI ${pc(X.OI.c60)} με τιμή ${pc(X.p60)}) — συμβατό, όχι βέβαιο.`);
+    if (code !== "cont" && fin(highNew) && highNew > 0.2 * X.A1) sup.push("Έγινε νέο υψηλό πρόσφατα — η άνοδος δεν έχει σταματήσει.");
+    if (X.OI.c60 > 0.5 && X.p60 > 0) sup.push(`Πιθανά νέα longs (OI ${pc(X.OI.c60)} με τιμή ${pc(X.p60)}) — συμβατό, όχι βέβαιο.`);
   } else {
     pro.push(`Η δομή είναι μικτή (4ω: ${X.st4.s} · 1ω: ${X.st1.s}).`);
     if (absorbSell) { phase = "Ισορροπία με απορρόφηση πωλήσεων"; code = "abs"; col = "wa"; pro.push("Επιθετικές πωλήσεις χωρίς πτώση τιμής.") }
     if (absorbBuy) { phase = "Ισορροπία με απορρόφηση αγορών"; code = "abs"; col = "wa"; pro.push("Επιθετικές αγορές χωρίς άνοδο τιμής.") }
   }
-  const T_ = { cont: "Η κίνηση συνεχίζεται κανονικά. Δεν υπάρχει ένδειξη αλλαγής.", trend: "Η τάση παραμένει, χωρίς ακόμα ενδείξεις εξάντλησης.", exh: "Η τάση παραμένει, αλλά η πλευρά που την οδηγεί χάνει αποτελεσματικότητα. Παρακολουθούμε πιθανή αλλαγή συμπεριφοράς — όχι αντιστροφή ακόμα.", abs: "Η επιθετική πλευρά συναντά παθητικές εντολές που απορροφούν. Αν συνεχιστεί και ακολουθήσει reclaim, μπορεί να ξεκινήσει μετάβαση.", trans: "Συγκεντρώνονται ενδείξεις μετάβασης, αλλά η δομή δεν έχει αλλάξει. Μην το θεωρείς αντιστροφή μέχρι να επιβεβαιωθεί.", conf: "Η δομή 1 ώρας άλλαξε. Η μετάβαση επιβεβαιώθηκε στο 1ω — το 4ω δεν έχει ακόμα.", fail: "Η προσπάθεια αντιστροφής απέτυχε και η αρχική τάση συνεχίζει.", range: "Η αγορά κινείται σε ισορροπία. Οι ευκαιρίες είναι στα άκρα του εύρους." };
+  const T_ = { cont: "Η κίνηση συνεχίζεται. Οι έλεγχοι της κάρτας δεν εντόπισαν ένδειξη αλλαγής — αυτό δεν την αποκλείει.", trend: "Η τάση παραμένει. Οι έλεγχοι της κάρτας δεν εντόπισαν εξάντληση — αυτό δεν αποδεικνύει ότι δεν υπάρχει.", exh: "Η τάση παραμένει, αλλά η πλευρά που την οδηγεί χάνει αποτελεσματικότητα. Παρακολουθούμε πιθανή αλλαγή συμπεριφοράς — όχι αντιστροφή ακόμα.", abs: "Η επιθετική πλευρά συναντά παθητικές εντολές που απορροφούν. Αν συνεχιστεί και ακολουθήσει reclaim, μπορεί να ξεκινήσει μετάβαση.", trans: "Συγκεντρώνονται ενδείξεις μετάβασης, αλλά η δομή δεν έχει αλλάξει. Μην το θεωρείς αντιστροφή μέχρι να επιβεβαιωθεί.", conf: "Η δομή 1 ώρας άλλαξε. Η μετάβαση επιβεβαιώθηκε στο 1ω — το 4ω δεν έχει ακόμα.", fail: "Η προσπάθεια αντιστροφής απέτυχε και η αρχική τάση συνεχίζει.", range: "Η αγορά κινείται σε ισορροπία. Οι ευκαιρίες είναι στα άκρα του εύρους." };
   text = T_[code] || "";
   const confT = code === "conf" ? (col === "up" ? confUpT : confDnT) : null;
-  return { phase, code, col, text, pro, con, d1, d2, dp1, dp2, effDrop, confT };
+  // ---- ΜΟΝΟ για την κάρτα A (12/12): διόρθωση μέσα στην τάση, σωστή στήλη, ασυμφωνία μεθόδων δομής ----
+  // Τα πεδία phase/code/col/text μένουν ΙΔΙΑ για Radar, Daily Plan, Trade Guardian· η κάρτα A διαβάζει τα aPhase/aCode/aCol/aText.
+  const PB = { con: 0.5, phase: 1.0 };   // ATR σε 2ω — ΠΕΙΡΑΜΑΤΙΚΑ όρια, αξιολογούνται
+  let aPhase = phase, aCode = code, aCol = col, aText = text; const notes = [];
+  // κάθε στοιχείο μπαίνει στη στήλη ανάλογα με την ΥΠΟΘΕΣΗ της φάσης: τάση/συνέχεια/αποτυχημένη αντιστροφή = η τάση συνεχίζει·
+  // εξάντληση/απορρόφηση/μετάβαση/αντιστροφή = η τάση αδυνατίζει ή αλλάζει
+  const trendHyp = code === "cont" || code === "trend" || code === "fail";
+  (trendHyp ? pro : con).push(...sup);   // «νέο υψηλό/χαμηλό», «νέα longs/shorts» στηρίζουν τη συνέχεια της τάσης
+  if (trend !== 0) {
+    const against = trend > 0 ? d2 < 0 && dp2 <= -PB.con : d2 > 0 && dp2 >= PB.con;   // η αντίθετη πλευρά πιέζει ΜΕ αποτέλεσμα (όχι εξάντληση)
+    const isPull = against && Math.abs(dp2) >= PB.phase && (code === "trend" || code === "cont");
+    const col2 = trendHyp && !isPull ? con : pro;   // πίεση κόντρα στην τάση: «κατά» της συνέχειας, «υπέρ» διόρθωσης/μετάβασης/αντιστροφής
+    if (against) col2.push(`Οι ${trend > 0 ? "πωλητές" : "αγοραστές"} πιέζουν με αποτέλεσμα τις 2 τελευταίες ώρες (delta ${usd(d2)}, τιμή ${dp2 > 0 ? "+" : ""}${nn(dp2, 2)} ATR).`);
+    const oiAgainst = trend > 0 ? X.OI.c60 < -0.3 && X.p60 < -0.2 : X.OI.c60 < -0.3 && X.p60 > 0.2;
+    if (oiAgainst) col2.push(`${trend > 0 ? "Πιθανό κλείσιμο longs" : "Πιθανό κλείσιμο shorts"} (OI ${pc(X.OI.c60)} με τιμή ${pc(X.p60)}) — συμβατό, όχι βέβαιο.`);
+    if (isPull) {
+      aPhase = trend > 0 ? "Διόρθωση μέσα σε ανοδική τάση" : "Ανοδική αντίδραση μέσα σε καθοδική τάση"; aCode = "pull"; aCol = "wa";
+      aText = `Αντίδραση κόντρα στην τάση με πραγματική πίεση (${nn(Math.abs(dp2), 2)} ATR σε 2ω). Δεν είναι εξάντληση (εκεί η πλευρά της τάσης πιέζει χωρίς αποτέλεσμα) ούτε αντιστροφή (εκεί σπάει η δομή 1ω) — η δομή 1ω δεν έχει σπάσει.` }
+    else if (code === "trend" && con.length) aText = "Η τάση παραμένει, αλλά υπάρχουν στοιχεία κατά — δες παρακάτω.";
+  }
+  // ασυμφωνία μεθόδων δομής (swing HH/HL εδώ, BOS στο Multi-Timeframe) — αναφέρεται, οι υπολογισμοί δεν αλλάζουν
+  try { const MT = window.TGMTF && window.TGMTF.analyze(X.s); if (MT && MT.ok) { const w = d => d > 0 ? "ανοδική" : d < 0 ? "καθοδική" : "μικτή";
+    for (const [lab, sw, m] of [["1ω", X.st1.dir || 0, MT.T["1H"]], ["4ω", X.st4.dir || 0, MT.T["4H"]]]) if (m && m.ok && sw !== m.dir) notes.push(`Ασυμφωνία μεθόδων δομής ${lab}: σειρά swing = ${w(sw)}, τελευταίο BOS = ${w(m.dir)}${m.bos ? ` (${m.bos.d > 0 ? "↑" : "↓"} ${px(m.bos.lvl)}, ${hA(m.bos.t).slice(0, 5)})` : ""}.`) } } catch (e) { }
+  return { phase, code, col, text, pro, con, d1, d2, dp1, dp2, effDrop, confT, aPhase, aCode, aCol, aText, notes };
 }
 
 // ---------------- επίπεδα (Liquidity Map) ----------------
@@ -318,7 +341,7 @@ function radar2(X, LV, TR) {
 // ---------------- Market Memory ----------------
 function memoryPush(s, TR, X) {
   const key = "tg.in.mem." + s, M = ls.get(key, []), now = Date.now(), last = M[M.length - 1];
-  if (!last || last.code !== TR.code) { M.push({ t: now, code: TR.code, phase: TR.phase, col: TR.col, px: X.last, confT: TR.confT || null }); ls.set(key, M.filter(x => now - x.t < 3 * 864e5).slice(-60)) }
+  if (!last || last.code !== (TR.aCode || TR.code)) { M.push({ t: now, code: TR.aCode || TR.code, phase: TR.aPhase || TR.phase, col: TR.aCol || TR.col, px: X.last, confT: TR.confT || null }); ls.set(key, M.filter(x => now - x.t < 3 * 864e5).slice(-60)) }
   return ls.get(key, []);
 }
 function reconstruct(X) { // ανακατασκευή σημερινής ιστορίας από ΠΡΑΓΜΑΤΙΚΑ δεδομένα (5′ κεριά + OI 5′) σε 2ωρα μπλοκ
@@ -439,9 +462,9 @@ function render() {
   const TR = transition(X), LV = levels(X), RD = radar(X, LV, TR), RD2 = radar2(X, LV, TR), MEM = memoryPush(s, TR, X), gold = s === "XAUUSDT";
   let h = "";
   // A. Market Transition
-  h += `<div class="inBox b${TR.col}"><div class="inT"><span>A · Τι αλλάζει στην αγορά</span><span>πειραματικό</span></div><div class="inBig ${TR.col}">${TR.phase}</div><div class="inTx">${TR.text}</div>${svgTransition(X)}
-    <div class="row" style="align-items:flex-start;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:220px"><div class="inSm" style="margin-top:6px">Υπέρ της υπόθεσης</div><ul class="inEv p">${TR.pro.map(x => `<li>${x}</li>`).join("") || "<li>—</li>"}</ul></div><div style="flex:1;min-width:220px"><div class="inSm" style="margin-top:6px">Κατά της υπόθεσης</div><ul class="inEv c">${TR.con.map(x => `<li>${x}</li>`).join("") || '<li class="mut">Τίποτα σημαντικό αυτή τη στιγμή</li>'}</ul></div></div>
-    <div class="exp">Φάσεις σήμερα: ${MEM.filter(m => m.t > Date.now() - 864e5).slice(-5).map(m => `<span class="${m.col}">${m.confT ? `${hA(m.confT)} ${esc(m.phase.split(" —")[0])} <span class="mut">(η συσκευή το είδε ${hA(m.t)})</span>` : `${hA(m.t)} ${esc(m.phase.split(" —")[0])}`}</span>`).join(" → ") || "—"}${TR.confT ? ` · <b>Επιβεβαίωση δομής 1ω: κλείσιμο κεριού ${hA(TR.confT)}</b> (από τα δεδομένα)` : ""} · Δεν είναι πρόβλεψη αντιστροφής· περιγράφει τη συμπεριφορά.</div></div>`;
+  h += `<div class="inBox b${TR.aCol || TR.col}"><div class="inT"><span>A · Τι αλλάζει στην αγορά</span><span>πειραματικό</span></div><div class="inBig ${TR.aCol || TR.col}">${TR.aPhase || TR.phase}</div><div class="inTx">${TR.aText || TR.text}</div>${svgTransition(X)}
+    <div class="row" style="align-items:flex-start;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:220px"><div class="inSm" style="margin-top:6px">Υπέρ της υπόθεσης</div><ul class="inEv p">${TR.pro.map(x => `<li>${x}</li>`).join("") || "<li>—</li>"}</ul></div><div style="flex:1;min-width:220px"><div class="inSm" style="margin-top:6px">Κατά της υπόθεσης</div><ul class="inEv c">${TR.con.map(x => `<li>${x}</li>`).join("") || '<li class="mut">Δεν εντοπίστηκε κάτι από τους ελέγχους της κάρτας — αυτό δεν αποδεικνύει ότι δεν υπάρχει εξάντληση</li>'}</ul></div></div>${(TR.notes || []).length ? `<div class="inSm" style="margin-top:8px">${TR.notes.map(x => `<div class="wa">⚠ ${x}</div>`).join("")}</div>` : ""}
+    <div class="exp">Όρια διόρθωσης 0,5 / 1 ATR σε 2ω: πειραματικά. Διόρθωση = πίεση ΚΟΝΤΡΑ στην τάση με αποτέλεσμα · Εξάντληση = η πλευρά της τάσης πιέζει ΧΩΡΙΣ αποτέλεσμα · Αντιστροφή = κλείσιμο 1ω πέρα από το τελευταίο swing.<br>Φάσεις σήμερα: ${MEM.filter(m => m.t > Date.now() - 864e5).slice(-5).map(m => `<span class="${m.col}">${m.confT ? `${hA(m.confT)} ${esc(m.phase.split(" —")[0])} <span class="mut">(η συσκευή το είδε ${hA(m.t)})</span>` : `${hA(m.t)} ${esc(m.phase.split(" —")[0])}`}</span>`).join(" → ") || "—"}${TR.confT ? ` · <b>Επιβεβαίωση δομής 1ω: κλείσιμο κεριού ${hA(TR.confT)}</b> (από τα δεδομένα)` : ""} · Δεν είναι πρόβλεψη αντιστροφής· περιγράφει τη συμπεριφορά.</div></div>`;
   // B. Intraday Radar
   const SMa = ((window.TGRT && window.TGRT.SM && window.TGRT.SM.list) || []).filter(x => x.sym === s && (x.ver || "SM-1") === "SM-1" && x.rad !== "V1" && (x.st === "ACTIVE" || x.st === "TRIGGERED") && x.entry);   // η V1 είναι αθόρυβη σύγκριση: δεν εμφανίζεται ως δεύτερη κάρτα του ίδιου trade
   for (const a of SMa) { const e = a.entry, Rn = (X.last - e.px) * a.dir / e.risk;
