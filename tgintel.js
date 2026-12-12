@@ -218,10 +218,48 @@ function transition(X) {
     else if (code === "trend" && con.length) aText = "Η τάση παραμένει, αλλά υπάρχουν στοιχεία κατά — δες παρακάτω.";
   }
   // ασυμφωνία μεθόδων δομής (swing HH/HL εδώ, BOS στο Multi-Timeframe) — αναφέρεται, οι υπολογισμοί δεν αλλάζουν
+  let ms = null;   // κατάσταση δομής 1ω / 4ω από τους ΥΠΑΡΧΟΝΤΕΣ υπολογισμούς του Multi-Timeframe (μόνο ανάγνωση)
   try { const MT = window.TGMTF && window.TGMTF.analyze(X.s); if (MT && MT.ok) { const w = d => d > 0 ? "ανοδική" : d < 0 ? "καθοδική" : "μικτή";
-    for (const [lab, sw, m] of [["1ω", X.st1.dir || 0, MT.T["1H"]], ["4ω", X.st4.dir || 0, MT.T["4H"]]]) if (m && m.ok && sw !== m.dir) notes.push(`Ασυμφωνία μεθόδων δομής ${lab}: σειρά swing = ${w(sw)}, τελευταίο BOS = ${w(m.dir)}${m.bos ? ` (${m.bos.d > 0 ? "↑" : "↓"} ${px(m.bos.lvl)}, ${hA(m.bos.t).slice(0, 5)})` : ""}.`) } } catch (e) { }
-  return { phase, code, col, text, pro, con, d1, d2, dp1, dp2, effDrop, confT, aPhase, aCode, aCol, aText, notes };
+    for (const [lab, sw, m] of [["1ω", X.st1.dir || 0, MT.T["1H"]], ["4ω", X.st4.dir || 0, MT.T["4H"]]]) if (m && m.ok && sw !== m.dir) notes.push(`Ασυμφωνία μεθόδων δομής ${lab}: σειρά swing = ${w(sw)}, τελευταίο BOS = ${w(m.dir)}${m.bos ? ` (${m.bos.d > 0 ? "↑" : "↓"} ${px(m.bos.lvl)}, ${hA(m.bos.t).slice(0, 5)})` : ""}.`);
+    ms = mtfStruct(MT) } } catch (e) { }
+  // επιβεβαιωμένη αλλαγή 1ω της κάρτας ≠ επιβεβαιωμένη αλλαγή 4ω — μόνο διατύπωση της κάρτας A (code/phase για Radar ίδια)
+  if (code === "conf") {
+    aPhase = phase.replace("Επιβεβαιωμένη αλλαγή δομής 1ω", "Αλλαγή δομής 1ω");
+    const h4 = ms && ms.h4, same = h4 && h4.ok && h4.d === (col === "up" ? 1 : -1);
+    aText = `Η δομή 1 ώρας άλλαξε (κλείσιμο 1ω πέρα από το τελευταίο swing). ${h4 && h4.ok ? (h4.st === "conf" && same ? "Το 4ω έχει επίσης επιβεβαιωμένη αλλαγή δομής προς την ίδια κατεύθυνση." : h4.st === "choch" && same ? "Στο 4ω υπάρχει αλλαγή χαρακτήρα προς την ίδια κατεύθυνση, χωρίς ακόμα επιβεβαίωση." : `Το 4ω δεν έχει επιβεβαιώσει (δομή 4ω: ${h4.w}) — μια αλλαγή 1ω μέσα σε αμετάβλητο 4ω είναι συχνά βαθύτερη διόρθωση.`) : "Η δομή 4ω δεν είναι διαθέσιμη."}` }
+  return { phase, code, col, text, pro, con, d1, d2, dp1, dp2, effDrop, confT, aPhase, aCode, aCol, aText, notes, ms };
 }
+
+// Κατάσταση δομής 1ω / 4ω για την κάρτα A — διαβάζει ΜΟΝΟ τα αποτελέσματα του TGMTF.analyze (BOS / CHoCH), δεν υπολογίζει δομή.
+// Ίδιοι κανόνες με το MTF: CHoCH = πρώτο BOS αντίθετης κατεύθυνσης· φρέσκο αν < 8ω (1ω) / 24ω (4ω)·
+// επιβεβαίωση 4ω = 2ο BOS στη νέα κατεύθυνση Ή συμφωνία δομής 2ω και 1ω. Χωρίς retest.
+function mtfStruct(MT) {
+  const RU = (window.TGMTF && window.TGMTF.RULES) || {}, win = { "1H": RU.choch1h || 8 * 36e5, "4H": RU.choch4h || 24 * 36e5 }, now = MT.now || Date.now();
+  const w = d => d > 0 ? "ανοδική" : d < 0 ? "καθοδική" : "μικτή", T = MT.T;
+  const one = tf => { const m = T[tf]; if (!m || !m.ok) return { ok: false };
+    const ch = m.choch && now - m.choch.t < win[tf] ? m.choch : null, nNew = ch ? m.ev.filter(e => e.t >= ch.t && e.d === ch.d).length : 0;
+    const mid = tf === "4H" ? T["2H"] && T["2H"].ok && T["2H"].dir === (ch && ch.d) && T["1H"].dir === (ch && ch.d) : false;
+    const st = ch && (tf === "4H" ? nNew >= 2 || mid : true) ? (tf === "4H" ? "conf" : "chg") : ch ? "choch" : "hold";
+    return { ok: true, d: m.dir, w: w(m.dir), st, ch, nNew, mid, bos: m.bos } };
+  return { h1: one("1H"), h4: one("4H") } }
+
+function structBox(ms) {
+  if (!ms) return `<div class="inSm mut" style="margin-top:8px">Δομή 1ω / 4ω: τα δεδομένα του Multi-Timeframe δεν είναι ακόμα διαθέσιμα.</div>`;
+  const c = d => d > 0 ? "up" : d < 0 ? "dn" : "mut", ar = d => d > 0 ? "▲" : d < 0 ? "▼" : "•", tm = t => hA(t).slice(0, 5);
+  const ev = e => e ? `${e.d > 0 ? "↑" : "↓"} ${px(e.lvl)} · ${tm(e.t)}` : "—";
+  const row = (lab, m, tf) => { if (!m.ok) return `<div><span>Δομή ${lab}</span><b class="mut">—</b><span>χωρίς αρκετά κεριά</span></div>`;
+    const dirW = m.ch ? (m.ch.d > 0 ? "ανοδική" : "καθοδική") : "";
+    const head = m.st === "conf" ? `<b class="${c(m.ch.d)}">${ar(m.ch.d)} Επιβεβαιωμένη αλλαγή δομής 4ω → ${dirW}</b>`
+      : m.st === "chg" ? `<b class="${c(m.ch.d)}">${ar(m.ch.d)} Αλλαγή δομής 1ω → ${dirW}</b>`
+      : m.st === "choch" ? `<b class="wa">${ar(m.ch.d)} Αλλαγή χαρακτήρα 4ω → ${dirW} · ανεπιβεβαίωτη</b>`
+      : `<b class="${c(m.d)}">${ar(m.d)} ${m.w[0].toUpperCase() + m.w.slice(1)} · χωρίς πρόσφατη αλλαγή</b>`;
+    const sub = m.st === "conf" ? `CHoCH ${ev(m.ch)} · ${m.nNew >= 2 ? "2ο BOS στη νέα κατεύθυνση" : "συμφωνούν 2ω και 1ω"}`
+      : m.st === "chg" ? `CHoCH ${ev(m.ch)} · μόνο 1ω — δεν είναι αλλαγή τάσης 4ω`
+      : m.st === "choch" ? `CHoCH ${ev(m.ch)} · χρειάζεται 2ο BOS ή συμφωνία 2ω+1ω`
+      : `τελευταίο BOS ${ev(m.bos)}`;
+    return `<div><span>Δομή ${lab}</span>${head}<span>${sub}</span></div>` };
+  const a = ms.h1, b = ms.h4, rel = a.ok && b.ok && a.d && b.d ? (a.d === b.d ? (b.st === "choch" ? `1ω και 4ω δείχνουν ${b.w} τελευταίο BOS, αλλά η αλλαγή 4ω δεν έχει επιβεβαιωθεί.` : `1ω και 4ω συμφωνούν (${b.w}).`) : `Το 1ω (${a.w}) κινείται κόντρα στο 4ω (${b.w}) — αλλαγή 1ω μέσα σε 4ω που δεν έχει αλλάξει${b.st === "conf" ? "" : " (συχνά διόρθωση)"}.`) : "";
+  return `<div class="inSm" style="margin-top:10px"><b>Δομή 1ω / 4ω</b> <span class="mut">(από το Multi-Timeframe, μέθοδος BOS)</span></div><div class="kv">${row("1ω", a, "1H")}${row("4ω", b, "4H")}</div>${rel ? `<div class="inSm" style="margin-top:4px">${rel}</div>` : ""}` }
 
 // ---------------- επίπεδα (Liquidity Map) ----------------
 function levels(X) {
@@ -463,8 +501,8 @@ function render() {
   let h = "";
   // A. Market Transition
   h += `<div class="inBox b${TR.aCol || TR.col}"><div class="inT"><span>A · Τι αλλάζει στην αγορά</span><span>πειραματικό</span></div><div class="inBig ${TR.aCol || TR.col}">${TR.aPhase || TR.phase}</div><div class="inTx">${TR.aText || TR.text}</div>${svgTransition(X)}
-    <div class="row" style="align-items:flex-start;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:220px"><div class="inSm" style="margin-top:6px">Υπέρ της υπόθεσης</div><ul class="inEv p">${TR.pro.map(x => `<li>${x}</li>`).join("") || "<li>—</li>"}</ul></div><div style="flex:1;min-width:220px"><div class="inSm" style="margin-top:6px">Κατά της υπόθεσης</div><ul class="inEv c">${TR.con.map(x => `<li>${x}</li>`).join("") || '<li class="mut">Δεν εντοπίστηκε κάτι από τους ελέγχους της κάρτας — αυτό δεν αποδεικνύει ότι δεν υπάρχει εξάντληση</li>'}</ul></div></div>${(TR.notes || []).length ? `<div class="inSm" style="margin-top:8px">${TR.notes.map(x => `<div class="wa">⚠ ${x}</div>`).join("")}</div>` : ""}
-    <div class="exp">Όρια διόρθωσης 0,5 / 1 ATR σε 2ω: πειραματικά. Διόρθωση = πίεση ΚΟΝΤΡΑ στην τάση με αποτέλεσμα · Εξάντληση = η πλευρά της τάσης πιέζει ΧΩΡΙΣ αποτέλεσμα · Αντιστροφή = κλείσιμο 1ω πέρα από το τελευταίο swing.<br>Φάσεις σήμερα: ${MEM.filter(m => m.t > Date.now() - 864e5).slice(-5).map(m => `<span class="${m.col}">${m.confT ? `${hA(m.confT)} ${esc(m.phase.split(" —")[0])} <span class="mut">(η συσκευή το είδε ${hA(m.t)})</span>` : `${hA(m.t)} ${esc(m.phase.split(" —")[0])}`}</span>`).join(" → ") || "—"}${TR.confT ? ` · <b>Επιβεβαίωση δομής 1ω: κλείσιμο κεριού ${hA(TR.confT)}</b> (από τα δεδομένα)` : ""} · Δεν είναι πρόβλεψη αντιστροφής· περιγράφει τη συμπεριφορά.</div></div>`;
+    <div class="row" style="align-items:flex-start;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:220px"><div class="inSm" style="margin-top:6px">Υπέρ της υπόθεσης</div><ul class="inEv p">${TR.pro.map(x => `<li>${x}</li>`).join("") || "<li>—</li>"}</ul></div><div style="flex:1;min-width:220px"><div class="inSm" style="margin-top:6px">Κατά της υπόθεσης</div><ul class="inEv c">${TR.con.map(x => `<li>${x}</li>`).join("") || '<li class="mut">Δεν εντοπίστηκε κάτι από τους ελέγχους της κάρτας — αυτό δεν αποδεικνύει ότι δεν υπάρχει εξάντληση</li>'}</ul></div></div>${(TR.notes || []).length ? `<div class="inSm" style="margin-top:8px">${TR.notes.map(x => `<div class="wa">⚠ ${x}</div>`).join("")}</div>` : ""}${structBox(TR.ms)}
+    <div class="exp">Όρια διόρθωσης 0,5 / 1 ATR σε 2ω: πειραματικά. Διόρθωση = πίεση ΚΟΝΤΡΑ στην τάση με αποτέλεσμα · Εξάντληση = η πλευρά της τάσης πιέζει ΧΩΡΙΣ αποτέλεσμα · Αλλαγή δομής 1ω = κλείσιμο 1ω πέρα από το τελευταίο swing (δεν είναι αλλαγή τάσης 4ω) · Επιβεβαιωμένη αλλαγή 4ω = CHoCH 4ω (<24ω) + 2ο BOS στη νέα κατεύθυνση ή συμφωνία 2ω και 1ω, ίδιος κανόνας με το Multi-Timeframe · Δεν απαιτείται retest.<br>Φάσεις σήμερα: ${MEM.filter(m => m.t > Date.now() - 864e5).slice(-5).map(m => `<span class="${m.col}">${m.confT ? `${hA(m.confT)} ${esc(m.phase.split(" —")[0])} <span class="mut">(η συσκευή το είδε ${hA(m.t)})</span>` : `${hA(m.t)} ${esc(m.phase.split(" —")[0])}`}</span>`).join(" → ") || "—"}${TR.confT ? ` · <b>Επιβεβαίωση δομής 1ω: κλείσιμο κεριού ${hA(TR.confT)}</b> (από τα δεδομένα)` : ""} · Δεν είναι πρόβλεψη αντιστροφής· περιγράφει τη συμπεριφορά.</div></div>`;
   // B. Intraday Radar
   const SMa = ((window.TGRT && window.TGRT.SM && window.TGRT.SM.list) || []).filter(x => x.sym === s && (x.ver || "SM-1") === "SM-1" && x.rad !== "V1" && (x.st === "ACTIVE" || x.st === "TRIGGERED") && x.entry);   // η V1 είναι αθόρυβη σύγκριση: δεν εμφανίζεται ως δεύτερη κάρτα του ίδιου trade
   for (const a of SMa) { const e = a.entry, Rn = (X.last - e.px) * a.dir / e.risk;
