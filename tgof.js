@@ -68,7 +68,7 @@ function render() {
   const isLv = r => inR(r, Y.vah - 1e-9) || inR(r, Y.pocPx) || inR(r, Y.val) || inR(r, last), RW = [];
   for (let k = 0; k < rows.length;) { if (rows[k].v || isLv(rows[k])) { RW.push(rows[k]); k++; continue } let e = k; while (e < rows.length && !rows[e].v && !isLv(rows[e])) e++;
     if (e - k > 2) RW.push({ gap: true, a: rows[e - 1].a, b: rows[k].b }); else for (let j = k; j < e; j++) RW.push(rows[j]); k = e }
-  const body = RW.map(r => { if (r.gap) return `<div class="ofR ofGap"><span class="ofP">⋮</span><span class="ofM" style="grid-column:2/6">καμία συναλλαγή σήμερα ${px(r.a)}–${px(r.b)}</span></div>`;
+  const body = RW.map(r => { if (r.gap) return `<div class="ofR ofGap"><span class="ofP">⋮</span><span class="ofM" style="grid-column:2/6">κενό ${px(r.a)}–${px(r.b)}</span></div>`;
     const tags = []; if (inR(r, Y.vah - 1e-9)) tags.push(`<i class="ofL vah">χθ. VAH</i>`); if (inR(r, Y.pocPx)) tags.push(`<i class="ofL poc">χθ. POC</i>`); if (inR(r, Y.val)) tags.push(`<i class="ofL val">χθ. VAL</i>`);
     const bb = bigs.filter(x => inR(r, x[1])), bv = bb.reduce((s, x) => s + (x[3] ? x[2] : -x[2]), 0), cur = inR(r, last), isPoc = r.i <= P.poc && P.poc < r.i + g, isT = r.i <= P.tpoc && P.tpoc < r.i + g;
     const dw = Math.abs(r.d) / md * 50;
@@ -104,7 +104,7 @@ const CSS = `#inOF{margin-top:10px}#inOF .ofCard{border:1px solid #1d2a42;border
 #inOF .ofK span,#inOF .ofK3 span{font-size:10.5px;color:#7f8fa8;text-transform:uppercase;letter-spacing:.3px}#inOF .ofK b{font-size:13.5px;font-variant-numeric:tabular-nums}#inOF .ofK em{font-style:normal;font-size:11px;color:#9fb0c8}
 #inOF .ofK3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#inOF .ofK3 b{font-size:11.5px;font-weight:700}
 #inOF .ofH,#inOF .ofR{display:grid;grid-template-columns:62px 1fr 1fr 1fr 74px;gap:4px;align-items:center}#inOF .ofH{margin:10px 0 3px;font-size:10px;color:#7f8fa8;font-weight:800;letter-spacing:.4px}
-#inOF .ofGrid{border-top:1px solid #131d30}#inOF .ofR{height:11px;font-size:9.5px;font-variant-numeric:tabular-nums}#inOF .ofR.lv{background:rgba(96,165,250,.06)}#inOF .ofGap{height:16px}#inOF .ofR.cur{background:rgba(245,179,1,.14)}
+#inOF .ofGrid{border-top:1px solid #131d30}#inOF .ofR{height:11px;font-size:9.5px;font-variant-numeric:tabular-nums}#inOF .ofR.lv{background:rgba(96,165,250,.06)}#inOF .ofGap{height:14px;white-space:nowrap}#inOF .ofR.cur{background:rgba(245,179,1,.14)}
 #inOF .ofP{color:#7f8fa8;text-align:right;padding-right:3px}#inOF .ofC{position:relative;height:8px}#inOF .ofV{position:absolute;left:0;top:0;bottom:0;border-radius:2px}
 #inOF .ofDc::before{content:"";position:absolute;left:50%;top:-1px;bottom:-1px;border-left:1px solid #2a3a55}#inOF .ofDc>span{position:absolute;top:0;bottom:0;border-radius:2px}
 #inOF .ofX{display:flex;gap:3px;white-space:nowrap;overflow:hidden}#inOF .ofL{font-style:normal;font-weight:800;font-size:9px;padding:0 3px;border-radius:3px}
