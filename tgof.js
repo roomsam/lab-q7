@@ -12,13 +12,16 @@ const usd = v => { if (!fin(v)) return "—"; const a = Math.abs(v), s = v < 0 ?
 const sus = v => !fin(v) ? "—" : (v > 0 ? "+" : "") + usd(v);
 const hA = t => new Date(t).toLocaleTimeString("el-GR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Athens" });
 const DAY = 864e5, BIG = { BTCUSDT: 5e5, ETHUSDT: 3e5, XAUUSDT: 2e5, SOLUSDT: 2e5 }, big = s => BIG[s] || 1e5;
-const OF = { sym: null, k: [], ky: [], at: 0, err: null, busy: false, ws: null, wsSym: null, bigs: [], open: ls.get("tg.of.open", true) };
+const OF = { pause: 0, sym: null, k: [], ky: [], at: 0, err: null, busy: false, ws: null, wsSym: null, bigs: [], open: ls.get("tg.of.open", true) };
 
-async function J(u) { const r = await fetch(u); if (!r.ok) throw new Error("HTTP " + r.status); return r.json() }
-async function k1(sym, from, to) { // κεριά 1′ [from,to)
+async function J(u) { // σέβεται τα όρια της Binance: σε 418/429 σταματά τελείως για όσο ζητά (το λιγότερο 10′)
+  if (Date.now() < OF.pause) throw new Error("παύση ορίου Binance");
+  const r = await fetch(u); if (r.status === 418 || r.status === 429) { const ra = +r.headers.get("Retry-After"); OF.pause = Date.now() + Math.max(6e5, fin(ra) ? ra * 1e3 : 0); throw new Error("όριο Binance · παύση ως " + hA(OF.pause)) }
+  if (!r.ok) throw new Error("HTTP " + r.status); return r.json() }
+async function k1(sym, from, to) { // κεριά 1′ [from,to) — σε κομμάτια των 1000 (βάρος 5 αντί 10)
   const out = []; let s = from;
-  while (s < to) { const a = await J(`${API}/fapi/v1/klines?symbol=${sym}&interval=1m&startTime=${s}&endTime=${to - 1}&limit=1500`); if (!a.length) break;
-    for (const x of a) out.push({ t: +x[0], h: +x[2], l: +x[3], c: +x[4], v: +x[5], b: +x[9] }); s = +a[a.length - 1][0] + 6e4; if (a.length < 1500) break }
+  while (s < to) { const a = await J(`${API}/fapi/v1/klines?symbol=${sym}&interval=1m&startTime=${s}&endTime=${to - 1}&limit=1000`); if (!a.length) break;
+    for (const x of a) out.push({ t: +x[0], h: +x[2], l: +x[3], c: +x[4], v: +x[5], b: +x[9] }); s = +a[a.length - 1][0] + 6e4; if (a.length < 1000) break }
   return out;
 }
 function stepOf(p, mt) { let s = p * 0.0005; const e = Math.pow(10, Math.floor(Math.log10(s))), m = s / e; s = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * e; return Math.max(s, mt || 0) }
@@ -36,8 +39,11 @@ function profile(K, step) { // όγκος και delta μοιρασμένα ομ
 async function pull(sym) {
   if (OF.busy) return; OF.busy = true;
   try { const now = Date.now(), d0 = Math.floor(now / DAY) * DAY;
-    if (OF.sym !== sym || !OF.ky.length || OF.kyDay !== d0) { OF.ky = await k1(sym, d0 - DAY, d0); OF.kyDay = d0 }
-    OF.k = await k1(sym, d0, now + 6e4); OF.sym = sym; OF.at = Date.now(); OF.err = null;
+    if (OF.sym !== sym || !OF.ky.length || OF.kyDay !== d0) { const ck = "tg.of.y." + sym; let c = ls.get(ck, null);
+      if (!c || c.d !== d0) { c = { d: d0, k: await k1(sym, d0 - DAY, d0) }; if (c.k.length > 1300) ls.set(ck, c) } OF.ky = c.k; OF.kyDay = d0; OF.k = [] }
+    if (OF.sym !== sym || !OF.k.length || OF.k[0].t < d0) OF.k = await k1(sym, d0, now + 6e4); // πλήρης φόρτωση μία φορά
+    else { const tail = await k1(sym, OF.k[OF.k.length - 1].t, now + 6e4); const t0 = tail.length ? tail[0].t : Infinity; OF.k = OF.k.filter(x => x.t < t0).concat(tail) } // μετά μόνο τα τελευταία λεπτά
+    OF.sym = sym; OF.at = Date.now(); OF.err = null;
   } catch (e) { OF.err = "Δεν φόρτωσαν κεριά Binance (" + e.message + ")" } finally { OF.busy = false }
 }
 const bk = (s, d0) => "tg.of.big." + s + "." + d0;
@@ -53,7 +59,7 @@ function stream(sym) {
 function render() {
   const host = $("inOF"); if (!host) return; const I = window.TGINTEL, sym = I.E.sym;
   const head = `<summary class="ofS"><span class="ofI">▤</span><span class="ofTt"><b>Order Flow Profile</b><span>Volume · Delta · TPO ανά τιμή · χθεσινή αξία · μεγάλες εκτελέσεις</span></span><span class="ofLive ${OF.ws ? "on" : ""}">${OF.ws ? "● ΖΩΝΤΑΝΟ" : "○"}</span></summary>`;
-  if (OF.err) { host.innerHTML = `<details class="ofCard" ${OF.open ? "open" : ""}>${head}<div class="ofB ofM">${OF.err}. Ξαναδοκιμάζει σε 30″.</div></details>`; return }
+  if (OF.err && !(OF.sym === sym && OF.k.length && OF.ky.length)) { host.innerHTML = `<details class="ofCard" ${OF.open ? "open" : ""}>${head}<div class="ofB ofM">${OF.err}. Ξαναδοκιμάζει αργότερα.</div></details>`; return }
   if (OF.sym !== sym || !OF.k.length || !OF.ky.length) { host.innerHTML = `<details class="ofCard" ${OF.open ? "open" : ""}>${head}<div class="ofB ofM">φορτώνει κεριά 1′ (σήμερα + χθες)…</div></details>`; return }
   const last = OF.k[OF.k.length - 1].c, step = stepOf(last), Y = profile(OF.ky, step), P = profile(OF.k, step); if (!Y || !P) return;
   // εύρος γραμμών: σημερινό εύρος + χθεσινά VAH/VAL αν είναι κοντά
@@ -92,7 +98,7 @@ function render() {
     <div class="ofSub">🐋 Μεγάλες εκτελέσεις σήμερα (≥ ${usd(big(sym))}) · σε σχέση με τη χθεσινή αξία</div>
     <div class="ofK3"><div><span>πάνω από VAH</span><b>${bs(cnt("πάνω"))}</b></div><div><span>μέσα</span><b>${bs(cnt("μέσα"))}</b></div><div><span>κάτω από VAL</span><b>${bs(cnt("κάτω"))}</b></div></div>
     <div class="ofTape">${list || `<div class="ofM">καμία ακόμα</div>`}</div>
-    <div class="ofM ofN">Γραμμή ${px(step * g)}. Ημέρα από 02:00 Ελλάδας (00:00 UTC). Volume/Delta: κεριά 1′ Binance futures, ο όγκος κάθε λεπτού μοιράζεται ομοιόμορφα στο εύρος του — κοντά στο πραγματικό, όχι footprint ανά tick. Οι μεγάλες εκτελέσεις καταγράφονται μόνο όσο είναι ανοιχτή η σελίδα, και είναι εκτελεσμένες συναλλαγές — όχι εντολές που περιμένουν στο βιβλίο. Εικόνα για ανάγνωση, όχι σήμα.</div>
+    ${OF.err ? `<div class="ofM wa">⚠ ${OF.err} — δείχνει τα τελευταία δεδομένα</div>` : ""}<div class="ofM ofN">Γραμμή ${px(step * g)}. Ημέρα από 02:00 Ελλάδας (00:00 UTC). Volume/Delta: κεριά 1′ Binance futures, ο όγκος κάθε λεπτού μοιράζεται ομοιόμορφα στο εύρος του — κοντά στο πραγματικό, όχι footprint ανά tick. Οι μεγάλες εκτελέσεις καταγράφονται μόνο όσο είναι ανοιχτή η σελίδα, και είναι εκτελεσμένες συναλλαγές — όχι εντολές που περιμένουν στο βιβλίο. Εικόνα για ανάγνωση, όχι σήμα.</div>
   </div></details>`;
 }
 const CSS = `#inOF{margin-top:10px}#inOF .ofCard{border:1px solid #1d2a42;border-radius:14px;background:linear-gradient(180deg,#0d1422,#0a0f1a)}
@@ -121,7 +127,7 @@ function boot() {
   let n = 0;
   const tick = async () => { if (!visible()) { if (OF.ws && document.hidden) { try { OF.ws.close() } catch (e) { } OF.ws = null } return }
     const sym = window.TGINTEL.E.sym; stream(sym);
-    if (OF.sym !== sym || Date.now() - OF.at > 30e3) { if (OF.sym !== sym) { OF.k = []; OF.ky = []; render() } await pull(sym) }
+    if ((OF.sym !== sym || Date.now() - OF.at > 30e3) && Date.now() >= OF.pause) { if (OF.sym !== sym) { OF.k = []; OF.ky = []; render() } await pull(sym); if (OF.err) OF.at = Date.now() }
     if (n++ % 3 === 0 || OF.sym !== sym) render() };
   tick(); setInterval(tick, 2000); return true;
 }
