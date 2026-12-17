@@ -1,0 +1,133 @@
+{
+ "time": "2026-12-17T18:34Z",
+ "key_present": true,
+ "results": {
+  "supported_coins": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  },
+  "oi_by_exchange": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  },
+  "oi_agg_1h": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  },
+  "oi_agg_5m": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  },
+  "funding_by_exchange": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  },
+  "liq_agg_1h": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  },
+  "liq_by_exchange": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  },
+  "liq_heatmap_model1": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  },
+  "liq_agg_heatmap": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  },
+  "ls_top_position": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  },
+  "taker_volume_agg": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  },
+  "cme_oi_via_exchange_list": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  },
+  "etf_btc_flows": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  },
+  "etf_eth_flows": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  },
+  "orderbook_large": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  },
+  "coinbase_premium": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  },
+  "fear_greed": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  },
+  "options_max_pain": {
+   "http": 200,
+   "code": "401",
+   "msg": "Upgrade plan",
+   "data_type": "NoneType",
+   "data_len": null
+  }
+ },
+ "rate_headers": {}
+}
