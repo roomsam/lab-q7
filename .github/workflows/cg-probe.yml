@@ -1,0 +1,72 @@
+name: cg-probe
+on:
+  push:
+    branches: [cg-probe]
+    paths: [".github/workflows/cg-probe.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe CoinGlass plan (no key or data is written, only status codes)
+        env:
+          CGK: ${{ secrets.COINGLASS_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import urllib.request, json, os, datetime, time
+          k=os.environ.get("CGK","")
+          B="https://open-api-v4.coinglass.com"
+          eps={
+           "supported_coins":"/api/futures/supported-coins",
+           "oi_by_exchange":"/api/futures/open-interest/exchange-list?symbol=BTC",
+           "oi_agg_1h":"/api/futures/open-interest/aggregated-history?symbol=BTC&interval=1h&limit=5",
+           "oi_agg_5m":"/api/futures/open-interest/aggregated-history?symbol=BTC&interval=5m&limit=5",
+           "funding_by_exchange":"/api/futures/funding-rate/exchange-list?symbol=BTC",
+           "liq_agg_1h":"/api/futures/liquidation/aggregated-history?exchange_list=Binance,OKX,Bybit&symbol=BTC&interval=1h&limit=5",
+           "liq_by_exchange":"/api/futures/liquidation/exchange-list?symbol=BTC&range=1h",
+           "liq_heatmap_model1":"/api/futures/liquidation/heatmap/model1?exchange=Binance&symbol=BTCUSDT&range=3d",
+           "liq_agg_heatmap":"/api/futures/liquidation/aggregated-heatmap/model1?symbol=BTC&range=3d",
+           "ls_top_position":"/api/futures/top-long-short-position-ratio/history?exchange=Binance&symbol=BTCUSDT&interval=1h&limit=5",
+           "taker_volume_agg":"/api/futures/aggregated-taker-buy-sell-volume/history?exchange_list=Binance,OKX,Bybit&symbol=BTC&interval=1h&limit=5",
+           "cme_oi_via_exchange_list":"/api/futures/open-interest/exchange-list?symbol=BTC",
+           "etf_btc_flows":"/api/etf/bitcoin/flow-history",
+           "etf_eth_flows":"/api/etf/ethereum/flow-history",
+           "orderbook_large":"/api/futures/orderbook/large-limit-order?exchange=Binance&symbol=BTCUSDT",
+           "coinbase_premium":"/api/coinbase-premium-index?interval=1h&limit=5",
+           "fear_greed":"/api/index/fear-greed-history",
+           "options_max_pain":"/api/option/max-pain?symbol=BTC&exchange=Deribit",
+          }
+          out={"time":datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%MZ"),"key_present":bool(k),"results":{},"rate_headers":{}}
+          for n,p in eps.items():
+              r={}
+              try:
+                  req=urllib.request.Request(B+p,headers={"CG-API-KEY":k,"accept":"application/json"})
+                  with urllib.request.urlopen(req,timeout=30) as resp:
+                      body=json.loads(resp.read().decode())
+                      r["http"]=resp.status
+                      for h in ("API-KEY-MAX-LIMIT","API-KEY-USE-LIMIT","x-ratelimit-limit","x-ratelimit-remaining"):
+                          if resp.headers.get(h): out["rate_headers"][h]=resp.headers.get(h)
+                  r["code"]=body.get("code"); r["msg"]=str(body.get("msg"))[:120]
+                  d=body.get("data")
+                  r["data_type"]=type(d).__name__
+                  r["data_len"]=len(d) if isinstance(d,(list,dict)) else None
+                  if n=="oi_by_exchange" and isinstance(d,list):
+                      r["exchanges"]=[x.get("exchange") for x in d][:40]
+              except urllib.error.HTTPError as e:
+                  r["http"]=e.code; r["msg"]=e.read().decode()[:160]
+              except Exception as e:
+                  r["err"]=str(e)[:160]
+              out["results"][n]=r
+              time.sleep(2.5)
+          json.dump(out,open("probe/cg.json","w"),indent=1,ensure_ascii=False)
+          print(json.dumps(out,indent=1))
+          PY
+      - name: Commit result
+        run: |
+          git config user.name "cg-probe"
+          git config user.email "cg-probe@users.noreply.github.com"
+          git add probe/cg.json
+          git diff --cached --quiet || (git commit -m "cg probe result" && git push)
