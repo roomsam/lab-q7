@@ -403,7 +403,7 @@ body.noanim #wave{display:none}
 <div class="sheet" id="dsheet"><div class="grab"></div><h3>Διαγνωστικό snapshot</h3><div class="cap">Χωρίς κωδικούς, keys ή προσωπικά στοιχεία. Αντέγραψέ το και στείλ' το μου.</div><textarea id="diagTxt" readonly></textarea><button class="cbtn" id="diagCopy">Αντιγραφή</button></div>
 
 <script src="tg2calc.js?v=4"></script>
-<script src="tg2core.js?v=10"></script>
+<script src="tg2core.js?v=11"></script>
 <script src="tgintel.js?v=14"></script>
 <script src="tgmtf.js?v=2"></script>
 <script src="tgrt.js?v=9"></script>
@@ -437,7 +437,9 @@ let TWID = 0;
 function tween(el, from, to, ms = 500) { const id = ++TWID, t0 = performance.now(); const f = t => { if (id !== TWID) return; const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = "$" + P(from + (to - from) * e); if (k < 1) requestAnimationFrame(f) }; requestAnimationFrame(f) }
 function header() {
   if (!CORE.C.ready || CORE.C.asset !== A) return;   // όσο φορτώνει το asset η κεφαλίδα μένει «—»
-  const cn = CORE.conn(), el = $("px"), r = CORE.raw(), m1 = r.m1 || [], px = m1.length ? +m1[m1.length - 1][4] : NaN;
+  const cn = CORE.conn(), el = $("px"), r = CORE.raw(), m1 = r.m1 || [];
+  // ΜΙΑ τιμή στην οθόνη: όταν υπάρχει ζωγραφισμένη εικόνα του asset, η κεφαλίδα γράφει την ίδια τιμή με το γράφημα και το «Τώρα» (X.last)· έτσι μια κλήση εκτός ρυθμού (ανά 5″, αλλαγή σύνδεσης) δεν προηγείται του γραφήματος
+  const px = X && X.asset === A && fin(X.last) ? X.last : m1.length ? +m1[m1.length - 1][4] : NaN;
   // Η τιμή γράφεται ΑΜΕΣΩΣ (χωρίς ενδιάμεσες τιμές μετάβασης) ώστε κεφαλίδα, γράφημα και γραμμή «Τώρα» να δείχνουν πάντα τον ίδιο αριθμό
   if (fin(px)) { if (LASTPX && LASTPX.a === A && LASTPX.p !== px) { el.textContent = "$" + P(px); if (!document.body.classList.contains("noanim")) { el.classList.remove("tick-up", "tick-dn"); void el.offsetWidth; el.classList.add(px > LASTPX.p ? "tick-up" : "tick-dn"); setTimeout(() => el.classList.remove("tick-up", "tick-dn"), 600) } } else el.textContent = "$" + P(px); LASTPX = { a: A, p: px }; el.style.setProperty("--pxn", String(("$" + P(px)).length)) }
   const t24 = r.t24 ? +r.t24.priceChangePercent : NaN;
