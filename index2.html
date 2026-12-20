@@ -276,7 +276,7 @@ body.noanim #wave{display:none}
 .skel{height:14px;border-radius:7px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.09),rgba(255,255,255,.04));background-size:200% 100%;animation:sk 1.4s infinite}
 @keyframes sk{to{background-position:-200% 0}}
 </style>
-<link rel="stylesheet" href="tg2t.css?v=1">
+<link rel="stylesheet" href="tg2t.css?v=3">
 </head>
 <body>
 <div class="app">
@@ -386,9 +386,12 @@ body.noanim #wave{display:none}
     <div id="rdZones"></div>
     <div class="sec"><div class="h"><h2 style="font-size:19px">Setups</h2><small id="rdRR"></small></div><div id="rdSetups"><div class="load">Φόρτωση μηχανής…</div></div></div>
     <div class="sec"><div class="h"><h2 style="font-size:19px">Πρόσφατες ειδοποιήσεις</h2><small>αυτό το asset</small></div><ul class="chg-list" id="rdAlerts"></ul></div>
-    <div class="sec"><div class="dev"><span class="tag2">ΥΠΟ ΑΝΑΠΤΥΞΗ</span><h3>Φόρτωμα</h3><p>Η παρακολούθηση συσσώρευσης μεταφέρεται εδώ σε επόμενο βήμα. Οι ειδοποιήσεις φόρτωσης στο Discord συνεχίζουν κανονικά (τρέχουν στο GitHub).</p></div></div>
+    <div class="sec"><div class="h"><h2 style="font-size:19px">Ρυθμίσεις Radar</h2><small>κοινές με την Classic</small></div>
+      <div class="frame pframe"><div class="rset"><div><b>Προσωπικό φίλτρο R/R</b><div class="cap">αλλάζει μόνο τι βλέπεις· το baseline 1,5 της στρατηγικής μένει σταθερό</div></div><div class="seg" id="rrSeg"></div></div>
+      <div class="rset" style="margin-top:12px"><div><b>Ειδοποιήσεις συσκευής</b><div class="cap">ήχος/ειδοποίηση browser, μόνο με ανοιχτή και ορατή εφαρμογή· το Discord δεν αλλάζει</div></div><button class="tgl" id="ntfBtn"></button></div></div></div>
+    <div class="sec"><div class="h"><h2 style="font-size:19px">Φόρτωμα αγοράς</h2><small>συσσώρευση πριν την κίνηση · όλη η αγορά</small></div><div id="ldBody"><div class="load">Φόρτωση…</div></div></div>
   </div></section>
-  <section class="page" id="p-an"><div class="sec"><div class="dev"><span class="tag2">ΥΠΟ ΑΝΑΠΤΥΞΗ</span><h3>Analytics</h3><p>Μοντέλα, ιστορικό, R, ανά asset/session. Έρχεται στο PHASE 3E. Μέχρι τότε: Classic → «Μοντέλο».</p></div></div></section>
+  <section class="page" id="p-an"><div class="sec"><div class="h"><h2>Analytics</h2><small>μόνο πραγματικές καταγραφές</small></div><div id="anBody"></div></div></section>
 
   <div class="tools"><button id="toClassic2">↩ Classic</button><button id="diagBtn">⚑ Αναφορά προβλήματος</button><button id="animBtn">Κίνηση: ναι</button></div>
   <div class="legacy">TradingGym V2 Beta · <span id="verTxt"></span><br><span class="mu">Το Radar SM-1/SM-2 τρέχει όσο είναι ανοιχτή και ορατή η εφαρμογή (Classic ή V2) — μία σελίδα τη φορά.</span><br>Πηγή: Binance futures · VA = προσέγγιση από κεριά 1′ (ημέρα UTC, από 02:00 ώρα Ελλάδας)</div>
@@ -400,11 +403,14 @@ body.noanim #wave{display:none}
 <div class="sheet" id="dsheet"><div class="grab"></div><h3>Διαγνωστικό snapshot</h3><div class="cap">Χωρίς κωδικούς, keys ή προσωπικά στοιχεία. Αντέγραψέ το και στείλ' το μου.</div><textarea id="diagTxt" readonly></textarea><button class="cbtn" id="diagCopy">Αντιγραφή</button></div>
 
 <script src="tg2calc.js?v=4"></script>
-<script src="tg2core.js?v=8"></script>
+<script src="tg2core.js?v=9"></script>
 <script src="tgintel.js?v=14"></script>
 <script src="tgmtf.js?v=2"></script>
-<script src="tgrt.js?v=8"></script>
+<script src="tgrt.js?v=9"></script>
 <script src="tg2radar.js?v=3"></script>
+<script src="tgload.js?v=28"></script>
+<script src="tg2load.js?v=1"></script>
+<script src="tg2an.js?v=1"></script>
 <script>
 "use strict";
 window.__tg2boot = 1;
@@ -649,8 +655,8 @@ function radarUI(force) {
   if (!ok) { if (pg.dataset.sym || force) { pg.dataset.sym = ""; $("rdZones").innerHTML = ""; $("rdAlerts").innerHTML = ""; $("rdSetups").innerHTML = `<div class="load">Φόρτωση ${A}…</div>` }
     $("rdStatus").innerHTML = `<b class="wa">${R.why && R.why !== "φόρτωση" ? R.why : "φόρτωση " + A + "…"}</b> · μηχανή, δεδομένα και κάρτες εμφανίζονται μόλις συμφωνήσουν με το ${A}`; return }
   if (!pg.classList.contains("on") && pg.dataset.sym === sym) return;
-  pg.dataset.sym = sym; const ls2 = lead ? null : G.leaderSym(), other = ls2 && ls2 !== sym ? Object.keys(CORE.ASSETS).find(k => CORE.ASSETS[k].s === ls2) || ls2 : null;
-  $("rdStatus").innerHTML = `Ίδια μηχανή με την Classic (SM-1/SM-2, καμία αλλαγή κανόνων) · ${lead ? '<b class="up">τρέχει εδώ</b>' : `<b class="wa">η μηχανή τρέχει σε άλλη ανοιχτή σελίδα (Classic/V2)</b> — εδώ μόνο εμφάνιση · ${other ? `<b class="dn">η άλλη σελίδα παρακολουθεί ${other}: τα setups του ${A} ΔΕΝ παρακολουθούνται τώρα</b>` : `τα setups του ${A} προχωρούν μόνο αν και η άλλη σελίδα είναι στο ${A}`}`} · ${sym} · τελευταίο βήμα πριν ${agoTxt(Date.now() - R.t)} · ειδοποιήσεις browser: ${G.notifyOn() ? "ενεργές" : "ανενεργές"} (ρύθμιση στην Classic)${window.__tg2prod ? "" : ' · <span class="wa">δοκιμαστικό περιβάλλον: οι καταγραφές σημειώνονται εκτός στατιστικών</span>'}`;
+  if (pg.dataset.sym !== sym) setTimeout(() => freeH(HOLDR), 0); pg.dataset.sym = sym; const ls2 = lead ? null : G.leaderSym(), other = ls2 && ls2 !== sym ? Object.keys(CORE.ASSETS).find(k => CORE.ASSETS[k].s === ls2) || ls2 : null;
+  $("rdStatus").innerHTML = `Ίδια μηχανή με την Classic (SM-1/SM-2, καμία αλλαγή κανόνων) · ${lead ? '<b class="up">τρέχει εδώ</b>' : `<b class="wa">η μηχανή τρέχει σε άλλη ανοιχτή σελίδα (Classic/V2)</b> — εδώ μόνο εμφάνιση · ${other ? `<b class="dn">η άλλη σελίδα παρακολουθεί ${other}: τα setups του ${A} ΔΕΝ παρακολουθούνται τώρα</b>` : `τα setups του ${A} προχωρούν μόνο αν και η άλλη σελίδα είναι στο ${A}`}`} · ${sym} · τελευταίο βήμα πριν ${agoTxt(Date.now() - R.t)} · ειδοποιήσεις συσκευής: ${G.notifyOn() ? "ενεργές" : "ανενεργές"}${window.__tg2prod ? "" : ' · <span class="wa">δοκιμαστικό περιβάλλον: οι καταγραφές σημειώνονται εκτός στατιστικών</span>'}`;
   $("rdRR").textContent = `SM-1 / SM-2 · φίλτρο σου ≥ ${String(rr).replace(".", ",")} · baseline 1,5`;
   const zones = (R.RD2 || []).filter(z => z.st !== "INVALIDATED");
   $("rdZones").innerHTML = zones.length ? zones.map(z => { const L = z.dir > 0, ok = z.rrPlan >= 1.5, mine = z.rrPlan >= rr;
@@ -679,17 +685,24 @@ function rebuild(force) {
   try { const Y = C2.assemble({ ...r, price: r.m1.length ? +r.m1[r.m1.length - 1][4] : NaN }, now); if (gen !== CORE.C.gen || CORE.C.asset !== A) return; X = Y; X.asset = A; X.sym = CORE.ASSETS[A].s }
   catch (e) { CORE.C.err.push({ t: now, m: "assemble: " + e.message }); return }
   const sy = scrollY; struct(); chips(); chart(); flow(); fdetail(); oi(); ladder(); changes(); watch(); sessUI(); eventBar(); header();
-  document.body.dataset.ready = "1"; $("p-intel").dataset.sym = X.sym; $("p-sess").dataset.sym = X.sym;
+  document.body.dataset.ready = "1"; $("p-intel").dataset.sym = X.sym; $("p-sess").dataset.sym = X.sym; freeH(HOLD); for (const id of HOLDT) $(id).parentNode.style.minHeight = "";
   if (Math.abs(scrollY - sy) > 2) scrollTo(0, sy);   // καμία αναπήδηση
 }
 // Κάθε νέα τιμή: ΜΙΑ πηγή (το τελευταίο κλείσιμο 1′ του πυρήνα) → στην ίδια ενημέρωση κεφαλίδα, τελευταίο κερί/ετικέτα γραφήματος και γραμμή «Τώρα».
 function livePaint() { if (!X || !CORE.C.ready || CORE.C.asset !== A || X.asset !== A) return; const m1 = CORE.raw().m1 || [], k = m1[m1.length - 1]; if (!k) return; const px = +k[4]; if (!fin(px) || px === X.last) return;
   X.last = px; for (const key of ["b1", "b5", "b15", "b1h", "b4", "bd"]) { const a = X[key], c = a && a[a.length - 1]; if (c && c.ct >= Date.now()) { c.c = px; if (px > c.h) c.h = px; if (px < c.l) c.l = px } }
   chart(); ladder() }
-CORE.on(t => { if (t === "tick") { livePaint(); header(); if (X) rebuild(false) } else if (t === "conn") { if (CORE.C.ready) header() } else if (t === "data") rebuild(true); else if (t === "loading") { $("upd").textContent = "φόρτωση " + A + "…" } });
+// οι ενημερώσεις τιμής ομαδοποιούνται (το πολύ μία ανά 250ms): κεφαλίδα, γράφημα και «Τώρα» αλλάζουν πάντα μαζί
+let tickAt = 0, tickT = 0; function onTick() { const n = Date.now(); if (n - tickAt < 250) { if (!tickT) tickT = setTimeout(() => { tickT = 0; onTick() }, 250 - (n - tickAt)); return } tickAt = n; livePaint(); header(); if (X) rebuild(false) }
+CORE.on(t => { if (t === "tick") { onTick() } else if (t === "conn") { if (CORE.C.ready) header() } else if (t === "data") rebuild(true); else if (t === "loading") { $("upd").textContent = "φόρτωση " + A + "…" } });
 
 /* ---------------- αλλαγή asset: ΑΜΕΣΗ εκκαθάριση κάθε στοιχείου που δείχνει δεδομένα, «φόρτωση» μέχρι να συμφωνούν όλα ---------------- */
+// Κατά τη φόρτωση τα πλαίσια κρατούν το ύψος που είχαν, ώστε η σελίδα να μη «πηδά» όταν αδειάζουν και ξαναγεμίζουν
+const HOLD = ["struct", "state", "cbox", "oiviz", "ladder", "changes", "watch", "sbody", "macro"], HOLDR = ["rdZones", "rdSetups", "rdAlerts"], HOLDT = ["flow", "oit"];
+function holdH(ids) { for (const id of ids) { const e = $(id); if (e && e.offsetHeight > 0) e.style.minHeight = e.offsetHeight + "px" } }
+function freeH(ids) { for (const id of ids) { const e = $(id); if (e) e.style.minHeight = "" } }
 function clearData() {
+  holdH(HOLD); holdH(HOLDR); for (const id of HOLDT) { const e = $(id).parentNode; if (e.offsetHeight > 0) e.style.minHeight = e.offsetHeight + "px" }
   selTF = null; FLOWSEL = null; SES = null; X = null; LASTPX = null; TWID++; C2.setFmt(v => P(v));
   const L = `<div class="load" style="grid-column:1/-1">Φόρτωση ${A}…</div>`, row = `<tr><td colspan="4" class="mu">Φόρτωση ${A}…</td></tr>`;
   $("px").textContent = "—"; $("chg").innerHTML = ""; $("src").textContent = SRC[A]; $("upd").textContent = "φόρτωση " + A + "…";
@@ -698,7 +711,7 @@ function clearData() {
   ["ccap", "oisub", "sessSub"].forEach(id => $(id).textContent = "");
   $("flow").tBodies[0].innerHTML = row; $("oit").tBodies[0].innerHTML = row;
   ["sdet", "fdet"].forEach(id => $(id).classList.remove("open")); if (typeof OPEN !== "undefined" && OPEN && OPEN !== "diag") openS(false);
-  const ev = $("event"); ev.style.display = "none"; ev.innerHTML = "";
+  try { eventBar() } catch (e) { }   // το ημερολόγιο δεν εξαρτάται από τα δεδομένα του asset: μένει στη θέση του (χωρίς αναπήδηση)
   $("oiviz").innerHTML = `<div class="load">Φόρτωση ${A}…</div>`; $("rsub").textContent = ""; setIdent();
   $("rdSetups").innerHTML = `<div class="load">Φόρτωση ${A}…</div>`; $("rdStatus").innerHTML = `<b class="wa">φόρτωση ${A}…</b>`;
   document.body.dataset.asset = A; document.body.dataset.ready = "0"; ["p-intel", "p-sess", "p-radar"].forEach(id => { $(id).dataset.sym = "" });
@@ -745,7 +758,18 @@ $("oiN").onclick = e => { const b = e.target.closest("button"); if (!b) return; 
 $("tl").onclick = e => { const b = e.target.closest("button"); if (!b || !X) return; SES = +b.dataset.i; sessUI() };
 $("ladder").onclick = e => { const r = e.target.closest(".lrow:not(.now)"); if (r) r.classList.toggle("open") };
 $("nav").insertAdjacentHTML("beforeend", PAGES.map(([k, t], i) => `<button data-k="${k}" class="${i ? "" : "on"}">${ICON[k]}${t}</button>`).join(""));
-$("nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; const bs = [...$("nav").querySelectorAll("button")]; bs.forEach(x => x.classList.toggle("on", x === b)); $("nglow").style.transform = `translateX(${bs.indexOf(b) * 100}%)`; PAGES.forEach(([k, , id]) => $(id).classList.toggle("on", k === b.dataset.k)); scrollTo({ top: 0, behavior: "smooth" }); try { radarUI() } catch (e) { } };
+$("nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; const bs = [...$("nav").querySelectorAll("button")]; bs.forEach(x => x.classList.toggle("on", x === b)); $("nglow").style.transform = `translateX(${bs.indexOf(b) * 100}%)`; PAGES.forEach(([k, , id]) => $(id).classList.toggle("on", k === b.dataset.k)); scrollTo({ top: 0, behavior: "smooth" }); try { radarUI(); if (b.dataset.k === "radar") { radarSet(); loadUI() } if (b.dataset.k === "an") anUI() } catch (e) { } };
+/* ---------------- Ρυθμίσεις Radar (κοινές με Classic) · Φόρτωμα · Analytics ---------------- */
+function radarSet() { const T = window.TGRT; if (!T) return; const rr = T.userRR(), on = T.notifyOn(), perm = "Notification" in window ? Notification.permission : "unsupported";
+  $("rrSeg").innerHTML = (T.RR_OPTS || [1.5, 2, 3, 4, 5]).map(v => `<button data-v="${v}" class="${rr === v ? "on" : ""}">≥${String(v).replace(".", ",")}</button>`).join("");
+  const b = $("ntfBtn"); b.className = "tgl" + (on ? " on" : ""); b.textContent = on ? (perm === "denied" ? "Ενεργές · ο browser τις μπλοκάρει" : perm === "unsupported" ? "Ενεργές · μόνο ήχος" : "Ενεργές") : "Ανενεργές" }
+$("rrSeg").onclick = e => { const b = e.target.closest("button"); if (!b || !window.TGRT) return; window.TGRT.setRR(+b.dataset.v); radarSet(); radarUI(true) };
+$("ntfBtn").onclick = () => { if (!window.TGRT) return; window.TGRT.setNotify(!window.TGRT.notifyOn()); radarSet(); setTimeout(radarSet, 1500); radarUI(true) };
+addEventListener("storage", e => { if (e.key === "tg.rt.minrr" || e.key === "tg.rt.notify") radarSet() });
+function loadUI() { if (!window.TG2L) return; const el = $("ldBody"), open = [...el.querySelectorAll("details")].map(d => d.open), sy = scrollY; el.innerHTML = window.TG2L.html(); [...el.querySelectorAll("details")].forEach((d, i) => { if (open[i]) d.open = true }); if (Math.abs(scrollY - sy) > 2) scrollTo(0, sy) }
+function anUI() { if (!window.TG2A) return; const el = $("anBody"), open = [...el.querySelectorAll("details")].map(d => d.open); el.innerHTML = window.TG2A.html(); [...el.querySelectorAll("details")].forEach((d, i) => { if (open[i]) d.open = true }) }
+if (window.TG2L) { window.TG2L.on(() => { loadUI(); if ($("p-an").classList.contains("on")) anUI() }); window.TG2L.start() }
+$("anBody").onclick = e => window.TG2A && window.TG2A.click(e, anUI, () => { if (!window.__tg2prod) { location.href = PROD_URL + "?classic"; return } try { localStorage.setItem("tg.ver", "classic") } catch (x) { } location.href = "index.html" });
 let OPEN = null; const openS = (v, id) => { if (OPEN) $(OPEN).classList.remove("on"); OPEN = v ? id : null; if (v) $(id).classList.add("on"); $("scrim").classList.toggle("on", !!v) };
 $("scrim").onclick = () => openS(false); document.querySelectorAll(".sheet .grab").forEach(g => g.onclick = () => openS(false));
 $("readMore").onclick = () => { if (X) openS(true, "rsheet") };
@@ -782,7 +806,7 @@ $("diagBtn").onclick = () => { $("diagTxt").value = JSON.stringify(diag(), null,
 $("livePill").onclick = $("diagBtn").onclick;
 $("diagCopy").onclick = async () => { try { await navigator.clipboard.writeText($("diagTxt").value) } catch (e) { $("diagTxt").select(); document.execCommand("copy") } $("diagCopy").textContent = "Αντιγράφηκε ✓"; setTimeout(() => $("diagCopy").textContent = "Αντιγραφή", 1800) };
 $("verTxt").textContent = CORE.version + (window.__tg2prod ? "" : " · ΔΟΚΙΜΑΣΤΙΚΟ περιβάλλον (χωρίς κωδικό)");
-movePill(); setAnim(); $("src").textContent = SRC[A]; setIdent(); placeStruct();
+movePill(); setAnim(); radarSet(); $("src").textContent = SRC[A]; setIdent(); placeStruct();
 try { WIDE.addEventListener("change", placeStruct) } catch (e) { }
 let rsz = 0; addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (X) chart() }, 180) });
 setInterval(() => { header(); eventBar(); macroUI(); miniUI() }, 5000); setInterval(miniLoad, 20e3);
