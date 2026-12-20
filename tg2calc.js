@@ -100,7 +100,7 @@ function profile(b, step) {
   // HVN/LVN μέσα στο value area (τοπικά μέγιστα/ελάχιστα)
   const keys = [...V.keys()].sort((x, y) => x - y), hvn = [], lvn = [];
   for (let q = 2; q < keys.length - 2; q++) { const i = keys[q], v = V.get(i), nb = [-2, -1, 1, 2].map(o => V.get(i + o) || 0); if (i < lo || i > hi) continue; if (v > Math.max(...nb) && i !== poc) hvn.push([i, v]); if (v < Math.min(...nb)) lvn.push([i, v]) }
-  return { poc: (poc + 0.5) * step, vah: (hi + 1) * step, val: lo * step, hvn: hvn.sort((x, y) => y[1] - x[1]).slice(0, 2).map(x => (x[0] + 0.5) * step), lvn: lvn.sort((x, y) => x[1] - y[1]).slice(0, 2).map(x => (x[0] + 0.5) * step), step, tot, n: b.length };
+  return { poc: (poc + 0.5) * step, vah: (hi + 1) * step, val: lo * step, hvn: hvn.sort((x, y) => y[1] - x[1]).slice(0, 2).map(x => (x[0] + 0.5) * step), lvn: lvn.sort((x, y) => x[1] - y[1]).slice(0, 2).map(x => (x[0] + 0.5) * step), step, tot, n: b.length, bins: keys.map(i => [(i + 0.5) * step, V.get(i)]) };   // bins: μόνο για σχεδίαση του ιστογράμματος (δεν αλλάζει κανέναν υπολογισμό)
 }
 const vpStep = p => { const raw = p * 0.0004, e = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / e; return (m < 2 ? 1 : m < 5 ? 2 : 5) * e };
 
