@@ -8,11 +8,16 @@
 <meta name="robots" content="noindex,nofollow">
 <title>TG Πρόβλεψη · V2 Beta</title>
 <script>
-/* Ασφαλής εκκίνηση V2: (1) ίδια πρόσβαση με την Classic — μόνο σε συσκευή όπου η Classic έχει ξεκλειδωθεί (ελέγχεται ΜΟΝΟ ότι υπάρχει, ποτέ η τιμή)
-   (2) αν η V2 δεν φορτώσει σε 8″ ή σκάσει σφάλμα πριν είναι έτοιμη → επιστροφή στην Classic (μία φορά ανά συνεδρία, χωρίς βρόχο) */
+/* Ασφαλής εκκίνηση V2.
+   PROD = η κανονική διεύθυνση (*.github.io). Εκεί: (1) ίδια πρόσβαση με την Classic — μόνο σε συσκευή όπου η Classic έχει ξεκλειδωθεί
+   (ελέγχεται ΜΟΝΟ ότι υπάρχει το κλειδί, ποτέ η τιμή του) (2) αν η V2 δεν φορτώσει σε 8″ ή σκάσει πριν είναι έτοιμη → Classic, χωρίς βρόχο.
+   Εκτός PROD (δοκιμαστικό domain): η V2 ΔΕΝ ζητά και ΔΕΝ διαβάζει κανένα κλειδί — δείχνει μόνο δημόσια δεδομένα Binance — και ΔΕΝ στέλνει ποτέ στην οθόνη κωδικού. */
 (function(){try{
-  if(localStorage.getItem("tg.k")===null){location.replace("index.html");return}
-  window.__tg2fail=function(r){if(window.__tg2ready)return;try{sessionStorage.setItem("tg2.fail",String(r).slice(0,120))}catch(e){}location.replace("index.html?from=v2fail")};
+  var PROD=/(^|\.)github\.io$/.test(location.hostname);window.__tg2prod=PROD;
+  if(PROD&&localStorage.getItem("tg.k")===null){location.replace("index.html");return}
+  window.__tg2fail=function(r){if(window.__tg2ready)return;
+    if(!PROD){document.addEventListener("DOMContentLoaded",function(){var d=document.createElement("div");d.style.cssText="position:fixed;left:12px;right:12px;top:12px;z-index:99;padding:12px 14px;border-radius:12px;background:#2a1215;border:1px solid #ff6b6b;color:#ffb3b3;font:14px system-ui";d.textContent="Η V2 δεν φόρτωσε σωστά ("+r+"). Δοκιμαστικό περιβάλλον — καμία ανακατεύθυνση.";document.body.appendChild(d)});return}
+    try{sessionStorage.setItem("tg2.fail",String(r).slice(0,120))}catch(e){}location.replace("index.html?from=v2fail")};
   setTimeout(function(){if(!window.__tg2ready)window.__tg2fail("timeout 8s")},8000);
   window.addEventListener("error",function(e){if(!window.__tg2ready)window.__tg2fail("error: "+(e.message||(e.target&&e.target.src)||"script"))},true);
 }catch(e){}})();
@@ -573,7 +578,9 @@ $("scrim").onclick = () => openS(false); document.querySelectorAll(".sheet .grab
 $("readMore").onclick = () => { if (X) openS(true, "rsheet") };
 $("fsBtn").onclick = () => { $("cbox").classList.add("fs"); document.body.style.overflow = "hidden" };
 $("fsClose").onclick = () => { $("cbox").classList.remove("fs"); document.body.style.overflow = "" };
-$("toClassic").onclick = () => { try { localStorage.setItem("tg.ver", "classic") } catch (e) { } location.href = "index.html" };
+const PROD_URL = "https://roomsam.github.io/lab-q7/";
+// Εκτός κανονικής διεύθυνσης το «Classic» ανοίγει την ΚΑΝΟΝΙΚΗ Classic (εκεί είναι ήδη ξεκλείδωτη) — ποτέ την οθόνη κωδικού του δοκιμαστικού domain
+$("toClassic").onclick = () => { if (!window.__tg2prod) { location.href = PROD_URL + "?classic"; return } try { localStorage.setItem("tg.ver", "classic") } catch (e) { } location.href = "index.html" };
 let ANIM = ls.get("tg2.anim", true);
 function setAnim() { document.body.classList.toggle("noanim", !ANIM); $("animBtn").textContent = "Κίνηση: " + (ANIM ? "ναι" : "όχι"); ls.set("tg2.anim", ANIM) }
 $("animBtn").onclick = () => { ANIM = !ANIM; setAnim() };
@@ -602,7 +609,7 @@ $("diagCopy").onclick = async () => { try { await navigator.clipboard.writeText(
   const f = ts => { requestAnimationFrame(f); if (document.hidden || !ANIM || ts - last < 40) return; last = ts; t += .012; x.clearRect(0, 0, w, h);
     for (let L = 0; L < 12; L++) for (let i = 0; i < 40; i++) { const u = i / 39, px = u * w, amp = h * (.12 + .18 * u), ph = t * 1.4 + L * .22, yy = h * .62 - u * h * .28 + Math.sin(u * 5.2 + ph) * amp * .55 + Math.sin(u * 2.1 - ph * .6 + L * .4) * amp * .35 + (L - 6) * 2.4 * u;
       const a = (.15 + .55 * u) * (1 - Math.abs(L - 6) / 8), r = .6 + u * 1.3; x.fillStyle = L % 3 === 0 ? `rgba(96,165,250,${a})` : `rgba(${170 - L * 4},${110 + L * 3},255,${a})`; x.beginPath(); x.arc(px, yy, r, 0, 6.283); x.fill() } }; requestAnimationFrame(f) })();
-$("verTxt").textContent = CORE.version;
+$("verTxt").textContent = CORE.version + (window.__tg2prod ? "" : " · ΔΟΚΙΜΑΣΤΙΚΟ περιβάλλον (χωρίς κωδικό)");
 movePill(); setAnim(); $("src").textContent = SRC[A];
 setInterval(() => { header(); eventBar() }, 5000);
 CORE.start(A);

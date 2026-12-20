@@ -513,6 +513,9 @@ boot();
 <script src="tgmtf.js?v=2"></script>
 <script src="tgrt.js?v=6"></script>
 <script src="tgof.js?v=1"></script><script>/* Classic | V2 Beta επιλογέας — δεν αγγίζει τίποτα άλλο της Classic */
+(function(){/* Προστασία κωδικού: σε δοκιμαστικό/κοινόχρηστο domain (όχι *.github.io, όχι localhost) το πεδίο κωδικού κλειδώνει — ο κωδικός δεν γράφεται ποτέ εκεί */
+var h=location.hostname;if(/(^|\.)github\.io$/.test(h)||h==="localhost"||h==="127.0.0.1")return;var pw=document.getElementById("pw"),u=document.getElementById("unlock"),m=document.getElementById("gmsg");
+if(pw){pw.disabled=true;pw.value="";pw.placeholder="Κλειδωμένο σε δοκιμαστικό domain"}if(u)u.disabled=true;if(m)m.innerHTML='⚠ Δοκιμαστική διεύθυνση: <b>μην γράφεις τον κωδικό εδώ</b>. Για τη V2 Beta άνοιξε <a href="index2.html" style="color:#c4b0ff">index2.html</a> (δεν θέλει κωδικό).'})();
 (function(){var a=document.getElementById("toV2");if(!a)return;var f=null;try{f=sessionStorage.getItem("tg2.fail")}catch(e){}if(f&&/from=v2fail/.test(location.search)){a.title="Η V2 δεν φόρτωσε ("+f+") — επιστροφή στην Classic";a.style.borderColor="#f5b301";a.style.color="#f5b301";a.textContent="V2 Beta ⚠"}
 a.onclick=function(e){e.preventDefault();try{localStorage.setItem("tg.ver","v2");sessionStorage.removeItem("tg2.fail")}catch(x){}location.href="index2.html"}})();</script>
 </body></html>
