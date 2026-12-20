@@ -403,14 +403,14 @@ body.noanim #wave{display:none}
 <div class="sheet" id="dsheet"><div class="grab"></div><h3>Διαγνωστικό snapshot</h3><div class="cap">Χωρίς κωδικούς, keys ή προσωπικά στοιχεία. Αντέγραψέ το και στείλ' το μου.</div><textarea id="diagTxt" readonly></textarea><button class="cbtn" id="diagCopy">Αντιγραφή</button></div>
 
 <script src="tg2calc.js?v=4"></script>
-<script src="tg2core.js?v=9"></script>
+<script src="tg2core.js?v=10"></script>
 <script src="tgintel.js?v=14"></script>
 <script src="tgmtf.js?v=2"></script>
 <script src="tgrt.js?v=9"></script>
 <script src="tg2radar.js?v=3"></script>
 <script src="tgload.js?v=28"></script>
-<script src="tg2load.js?v=1"></script>
-<script src="tg2an.js?v=1"></script>
+<script src="tg2load.js?v=2"></script>
+<script src="tg2an.js?v=2"></script>
 <script>
 "use strict";
 window.__tg2boot = 1;
@@ -666,7 +666,7 @@ function radarUI(force) {
     : `<div class="gcard" style="padding:14px"><b class="mu">NO TRADE</b><div class="cap">Δεν υπάρχει σημαντικό επίπεδο σε λογική απόσταση — περιμένουμε.</div></div>`;
   const all = G.setups(), FIN = G.FINAL(), act = all.filter(x => !FIN.includes(x.st)), done = all.filter(x => FIN.includes(x.st)).slice(-5).reverse();
   const card = x => { const L = x.dir > 0, bad = RBAD.includes(x.st), idx = RST.indexOf(x.st), e = x.entry, h = (x.hist || []).slice(-4);
-    return `<div class="card setup ${L ? "L" : "S"}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px" class="${L ? "up" : "dn"}"><span class="chip" style="margin-right:6px">${x.ver || "SM-1"}${(x.ver || "SM-1") === "SM-2" ? " σκιώδες" : ""}</span>${L ? "LONG" : "SHORT"} · ${P(x.zoneA)}–${P(x.zoneB)}</b><span class="st-pill" style="color:${stCol(x.st)};border-color:currentColor">${x.st}</span></div>
+    return `<div class="card setup ${L ? "L" : "S"}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px" class="${L ? "up" : "dn"}"><span class="chip" style="margin-right:6px">${x.ver || "SM-1"}${(x.ver || "SM-1") === "SM-2" ? " σκιώδες" : ""}</span>${x.env === "check" ? '<span class="chip w" style="margin-right:6px" title="' + (x.chk || "καταγραφή ελέγχου") + '">έλεγχος · εκτός στατιστικών</span>' : ""}${L ? "LONG" : "SHORT"} · ${P(x.zoneA)}–${P(x.zoneB)}</b><span class="st-pill" style="color:${stCol(x.st)};border-color:currentColor">${x.st}</span></div>
      <div class="prog ${bad ? "bad" : ""}">${RST.map((q, i) => `<span class="${bad || i <= idx ? "on" : ""}"></span>`).join("")}</div><div class="plab"><span>WATCH</span><span>ARMED</span><span>ACTIVE</span><span>DONE</span></div>
      <div class="kv n" style="margin-top:8px"><div><span>Επίπεδα</span><b style="font-size:13.5px">${(x.labs || []).slice(0, 2).map(l => String(l).replace(/\s*\(.*\)/, "")).join(" + ") || "—"}</b></div><div><span>Ακύρωση / Στόχος</span><b><span class="dn">${P(x.inv)}</span> / <span class="up">${P(x.t1)}</span></b></div>
      ${e ? `<div><span>Είσοδος (${hm(e.t)})</span><b>${P(e.px)}</b></div><div><span>Stop · TP1 / TP2</span><b><span class="dn">${P(e.stop)}</span> · <span class="up">${P(e.tp)}${fin(e.tp2) ? " / " + P(e.tp2) : ""}</span></b></div><div><span>R/R στο trigger</span><b>${fin(e.rr) ? e.rr.toFixed(2).replace(".", ",") : "—"} ${e.rr >= rr ? '<span class="up">✔ φίλτρο σου</span>' : '<span class="wa">✖ κάτω από το φίλτρο σου</span>'}</b></div><div><span>Αποτέλεσμα</span><b class="${cls(x.R)}">${fin(x.R) ? (x.R > 0 ? "+" : "") + x.R.toFixed(2).replace(".", ",") + "R" : "σε εξέλιξη"}</b></div>` : ""}</div>

@@ -2,7 +2,9 @@
    ΙΔΙΑ λογική: η μηχανή είναι το κοινό αρχείο tgload.js (TGLOAD.run) και η προετοιμασία δεδομένων (fetchAll) είναι ίδια γραμμή-γραμμή με της Classic
    (ίδια σύμβολα, ίδια endpoints, 100 κεριά 5′, ATR 4ω, ποσοστημόρια μεγάλων/λιανικής, επανάληψη κάθε 5′ στα +25″).
    Ίδιο ημερολόγιο (tg.load.log2, ίδιο κλειδί ανά γεγονός) → καμία διπλή καταγραφή όποια εφαρμογή κι αν είναι ανοιχτή.
-   Όπως στην Classic, οι ρευστοποιήσεις δεν τροφοδοτούν τη μηχανή (εκεί η πηγή window.LIQ δεν είναι διαθέσιμη στη μηχανή). */
+   Ρευστοποιήσεις (21/12): ίδια ροή με την Classic (Binance !forceOrder@arr, μόνο τα 23 σύμβολα, 24 ώρες, έως 6000). Η V2 διαβάζει και ό,τι έχει
+   αποθηκεύσει η Classic (tg.liq, μόνο ανάγνωση) και κρατά τα δικά της στο tg2.liq. Τα δεδομένα είναι ΜΕΡΙΚΑ: δείγμα της Binance και μόνο όσο ήταν
+   ανοιχτή η εφαρμογή. Επηρεάζουν μόνο τις ετικέτες «απορρόφηση ρευστοποιήσεων», όχι τα γεγονότα/σήματα της μηχανής. */
 (function () {
 "use strict";
 const API = "https://fapi.binance.com", NB = 100, SPARK = 36, KEY = "tg.load.log2", fin = Number.isFinite;
@@ -12,6 +14,17 @@ const HIST = { long: { 0: [47, 38], 1: [44, 35], 2: [42, 37], 3: [44, 39], 4: [4
 const SESS = [[22, 24, "2 ώρες πριν την Ασία"], [0, 2, "άνοιγμα Ασίας"], [2, 7, "Ασία"], [7, 12, "Λονδίνο"], [12, 16, "Αμερική"], [16, 22, "βράδυ ΗΠΑ"]];
 const sessIdx = t => { const h = new Date(t).getUTCHours(); return SESS.findIndex(([a, b]) => h >= a && h < b) };
 const L = window.TG2L = { out: null, D: null, at: 0, err: null, busy: false, runs: 0, listeners: [], LSYMS, SYMS, on: f => L.listeners.push(f), run, log: readLog, fetchAll, PCT: { at: 0, v: {} } };
+// ---- ροή ρευστοποιήσεων (ίδια μορφή εγγραφής με την Classic: {t,s,side:"L"|"S",v,p}) ----
+const LQ = { a: [], ws: null, state: "—", n0: 0 };
+function lqLoad() { const rd = k => { try { const v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : [] } catch (e) { return [] } }, now = Date.now(), seen = new Set(), out = [];
+  for (const x of rd("tg.liq").concat(rd("tg2.liq"))) { if (!x || !fin(x.t) || now - x.t >= 864e5 || !SYMS.includes(x.s)) continue; const k = x.t + x.s + x.side + x.v; if (seen.has(k)) continue; seen.add(k); out.push(x) }
+  out.sort((a, b) => a.t - b.t); LQ.a = out.slice(-6000); LQ.n0 = LQ.a.length }
+function lqSave() { const now = Date.now(); LQ.a = LQ.a.filter(x => now - x.t < 864e5); if (LQ.a.length > 6000) LQ.a = LQ.a.slice(-6000); try { localStorage.setItem("tg2.liq", JSON.stringify(LQ.a)) } catch (e) { } }
+function lqConnect() { if (LQ.ws || document.hidden) return; let ws; try { ws = new WebSocket("wss://fstream.binance.com/market/ws/!forceOrder@arr") } catch (e) { LQ.state = "σφάλμα"; return } LQ.ws = ws;
+  ws.onopen = () => { LQ.state = "συνδεδεμένο" };
+  ws.onmessage = ev => { try { const m = JSON.parse(ev.data), o = m.o; if (!o || !SYMS.includes(o.s)) return; const v = (+o.ap || +o.p) * (+o.z || +o.q); LQ.a.push({ t: +o.T || m.E, s: o.s, side: o.S === "SELL" ? "L" : "S", v, p: +o.ap || +o.p }) } catch (e) { } };
+  ws.onclose = () => { if (LQ.ws === ws) { LQ.ws = null; LQ.state = "αποσυνδέθηκε"; if (!document.hidden) setTimeout(lqConnect, 5000) } }; ws.onerror = () => { try { ws.close() } catch (e) { } } }
+L.LQ = LQ;
 async function j(url) { for (let a = 0; a < 2; a++) { try { const r = await fetch(url); if (r.ok) return await r.json() } catch (e) { } await new Promise(r => setTimeout(r, 600)) } throw new Error(url) }
 async function pool(items, n, fn) { const out = new Array(items.length); let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; try { out[k] = await fn(items[k]) } catch (e) { out[k] = null } } })); return out }
 function nextOpen(now) { const d = new Date(now), c = [];
@@ -32,8 +45,11 @@ async function fetchAll() {
     const c4 = k4.filter(x => +x[6] < now); let tr = []; for (let i = 1; i < c4.length; i++) { const h = +c4[i][2], l = +c4[i][3], p = +c4[i - 1][4]; tr.push(Math.max(h - l, Math.abs(h - p), Math.abs(l - p))) }
     D[s] = { k: new Map(k5.filter(x => +x[6] < now).map(x => [+x[0], x])), oi: new Map(oi.map(x => [+x.timestamp, +x.sumOpenInterestValue])), tp: new Map(tp.map(x => [+x.timestamp, +x.longAccount])), gl: new Map(gl.map(x => [+x.timestamp, +x.longAccount])), atr4: tr.slice(-14).reduce((a, b) => a + b, 0) / Math.max(1, Math.min(14, tr.length)) } });
   const T = [...D.BTCUSDT.k.keys()].sort((a, b) => a - b), g = (m, t) => { const v = m.get(t + 3e5) ?? m.get(t); return v === undefined ? NaN : v };
+  // ρευστοποιήσεις ($) ανά 5′ — ίδιος υπολογισμός με την Classic
+  const t0 = T[0], nT = T.length, lqIdx = {}; for (const x of LQ.a) { const k = Math.floor((x.t - t0) / 3e5); if (k < 0 || k >= nT || !D[x.s]) continue; const a = lqIdx[x.s] || (lqIdx[x.s] = { L: new Float64Array(nT), S: new Float64Array(nT) }); a[x.side === "L" ? "L" : "S"][k] += x.v }
+  L.lqHas = LQ.a.length > 0;
   const out = {}; for (const s of LSYMS) { const d = D[s]; if (!d) continue; const K = t => d.k.get(t);
-    out[s] = { t: T, o: T.map(t => K(t) ? +K(t)[1] : NaN), h: T.map(t => K(t) ? +K(t)[2] : NaN), l: T.map(t => K(t) ? +K(t)[3] : NaN), c: T.map(t => K(t) ? +K(t)[4] : NaN), qv: T.map(t => K(t) ? +K(t)[7] : NaN), tbq: T.map(t => K(t) ? +K(t)[10] : NaN), oi: T.map(t => g(d.oi, t)), top: T.map(t => g(d.tp, t)), ret: T.map(t => g(d.gl, t)), atr4: d.atr4, liqL: undefined, liqS: undefined } }
+    out[s] = { t: T, o: T.map(t => K(t) ? +K(t)[1] : NaN), h: T.map(t => K(t) ? +K(t)[2] : NaN), l: T.map(t => K(t) ? +K(t)[3] : NaN), c: T.map(t => K(t) ? +K(t)[4] : NaN), qv: T.map(t => K(t) ? +K(t)[7] : NaN), tbq: T.map(t => K(t) ? +K(t)[10] : NaN), oi: T.map(t => g(d.oi, t)), top: T.map(t => g(d.tp, t)), ret: T.map(t => g(d.gl, t)), atr4: d.atr4, liqL: lqIdx[s] ? Array.from(lqIdx[s].L) : undefined, liqS: lqIdx[s] ? Array.from(lqIdx[s].S) : undefined } }
   await pctRefresh(); return out }
 function readLog() { try { const v = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(v) ? v : [] } catch (e) { return [] } }
 // ημερολόγιο: ίδιος κανόνας με την Classic. Πριν από κάθε εγγραφή ξαναδιαβάζεται η αποθήκη, ώστε ό,τι έγραψε η άλλη εφαρμογή να μη χαθεί.
@@ -47,7 +63,7 @@ async function run() { if (L.busy) return; if (document.hidden || !window.TGLOAD
   try { const D = await fetchAll(), out = window.TGLOAD.run(D, LSYMS); L.D = D; L.out = out; L.at = Date.now(); L.LOG = logUpdate(D, out, L.at); L.err = null; L.runs++ } catch (e) { L.err = "Πρόβλημα φόρτωσης (Binance). Ξαναπροσπαθώ στο επόμενο 5λεπτο." } finally { L.busy = false }
   for (const f of L.listeners) try { f() } catch (e) { } sched() }
 function sched() { const now = Date.now(), next = Math.ceil(now / 3e5) * 3e5 + 25e3; clearTimeout(TIMER); TIMER = setTimeout(run, next - now) }
-document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - L.at > 5.5 * 6e4) run() });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { lqSave(); if (LQ.ws) { const w = LQ.ws; LQ.ws = null; try { w.close() } catch (e) { } } return } lqConnect(); if (Date.now() - L.at > 5.5 * 6e4) run() });
 /* ---------- εμφάνιση (ίδιες πληροφορίες με την κάρτα της Classic, σε μορφή V2) ---------- */
 const tA = t => new Date(t).toLocaleTimeString("el-GR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Athens" });
 const pc = (x, d) => !fin(x) ? "—" : (x > 0 ? "+" : "") + (x * 100).toFixed(d === undefined ? 2 : d) + "%";
@@ -55,6 +71,7 @@ const px = v => !fin(v) ? "—" : v >= 1000 ? v.toLocaleString("en-US", { maximu
 function spark(a, w, h, col) { const v = a.filter(fin); if (v.length < 2) return ""; let mn = Math.min(...v), mx = Math.max(...v); if (mx === mn) mx = mn + 1e-9; const n = a.length;
   const pts = a.map((y, i) => fin(y) ? `${(i / (n - 1) * w).toFixed(1)},${(h - (y - mn) / (mx - mn) * (h - 2) - 1).toFixed(1)}` : null).filter(Boolean).join(" ");
   return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.4"/></svg>` }
+const usd = v => !fin(v) || v <= 0 ? "—" : v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "k" : Math.round(v) + "";
 const DOT = { load: "🟢", absorbliq: "🟡", absorbliqS: "🟡", transfer: "🟡", absorb: "🟡", liq: "🔴", shorts: "⚡", cover: "⚪", none: "⚪" };
 const STW = { load: ["↑ φορτώνει", "up"], absorbliq: ["⏸ απορρόφηση ρευστοποιήσεων longs", "wa"], absorbliqS: ["⏸ καίγονται shorts, δεν ανεβαίνει", "wa"], transfer: ["⏸ απορρόφηση · μεγάλοι από λιανική", "wa"], absorb: ["⏸ απορρόφηση · πωλητές χωρίς πτώση", "wa"], liq: ["↓ ρευστοποίηση", "dn"], shorts: ["⚡ shorts ανοίγουν", "wa"], cover: ["↑ κάλυψη", "mu"], none: ["·", "mu"] };
 const ORD = { load: 0, absorbliq: 1, transfer: 2, absorb: 3, absorbliqS: 4, shorts: 5, none: 6, cover: 7, liq: 8 };
@@ -88,16 +105,16 @@ L.html = function () {
   const mv = open.find(o => o.ep.phase === "move"), ent = mv ? ev.filter(e => e.type === "entry" && e.dir === mv.ep.dir).pop() : null;
   const entry = ent ? `<div class="lbl" style="margin-top:14px">🎯 Σήματα εισόδου ${tA(ent.t + 3e5)} · ${ent.list.length} σύμβολα · όλα, με σειρά φορτώματος</div><div class="xs"><table class="ldtb"><thead><tr><th>#</th><th>Σύμβολο</th><th>Αναφορά</th><th>Άκρη (fake)</th><th>OI 30′ τότε</th><th>Τώρα</th></tr></thead><tbody>${ent.list.map((z, i) => { const d = D[z.s], now = d ? d.c[jx] : NaN, g = ent.dir * (now / z.ref - 1); return `<tr class="n"><td>${i + 1}</td><td><b>${z.s.replace("USDT", "")}</b></td><td>${px(z.ref)}</td><td>${px(z.edge)}</td><td class="up">${pc(z.dO)}</td><td class="${g > 0 ? "up" : "dn"}">${pc(g)}</td></tr>` }).join("")}</tbody></table></div>` : "";
   const arrow = (v, inv) => !fin(v) ? '<span class="mu">—</span>' : `<span class="${(inv ? -v : v) > 0.1 ? "up" : (inv ? -v : v) < -0.1 ? "dn" : "mu"}">${v > 0 ? "+" : ""}${v.toFixed(1)}</span>`, pctTxt = (s, k, x) => { const p = pctOf(L.PCT.v[s] && L.PCT.v[s][k], x); return fin(p) ? ` <span class="mu" style="font-size:11px">${p}ο</span>` : "" };
-  let sep = false; const tbl = `<div class="xs"><table class="ldtb"><thead><tr><th>Σύμβολο</th><th>Τιμή 3ω</th><th>OI 3ω</th><th>Τιμή 30′</th><th>OI 30′</th><th>Αγ./πωλ.</th><th>Μεγάλοι 4ω</th><th>Λιανική 4ω</th><th>Κατάσταση</th></tr></thead><tbody>` + rows.map(([s, x]) => { const d = D[s], cs = d.c.slice(-SPARK), os = d.oi.slice(-SPARK), [w0, cl] = STW[x.st], j_ = d.c.length - 1; let pre = ""; if (x.ex && !sep) { sep = true; pre = '<tr><td colspan="9" class="mu" style="text-align:left;font-size:12px">Εκτός συνόλων crypto · χρυσός & δείκτες ΗΠΑ</td></tr>' }
-    return pre + `<tr class="n"><td>${DOT[x.st]} <b>${LNAME[s] || s.replace("USDT", "")}</b></td><td>${spark(cs, 72, 20, x.r30 > 0 ? "var(--mint)" : "var(--coral)")}</td><td>${spark(os, 72, 20, fin(x.dO) && x.dO > 0 ? "var(--in)" : "var(--mut)")}</td><td class="${x.r30 > 0 ? "up" : x.r30 < 0 ? "dn" : ""}"><b>${pc(x.r30)}</b></td><td class="${x.dO > 0 ? "up" : x.dO < 0 ? "dn" : ""}"><b>${pc(x.dO)}</b></td><td class="${x.tk > 1.1 ? "up" : x.tk < 0.9 ? "dn" : ""}">${fin(x.tk) ? x.tk.toFixed(2) : "—"}</td><td>${arrow(x.top4)}${pctTxt(s, "top", d.top[j_])}</td><td>${arrow(x.ret4, true)}${pctTxt(s, "ret", d.ret[j_])}</td><td style="text-align:left">${x.st === "none" ? '<span class="mu">·</span>' : `<span class="${cl}">${w0}</span>`}</td></tr>` }).join("") + "</tbody></table></div>";
+  let sep = false; const tbl = `<div class="xs"><table class="ldtb"><thead><tr><th>Σύμβολο</th><th>Τιμή 3ω</th><th>OI 3ω</th><th>Τιμή 30′</th><th>OI 30′</th><th>Αγ./πωλ.</th><th>Μεγάλοι 4ω</th><th>Λιανική 4ω</th><th>Ρευστ. 15′ L/S</th><th>Κατάσταση</th></tr></thead><tbody>` + rows.map(([s, x]) => { const d = D[s], cs = d.c.slice(-SPARK), os = d.oi.slice(-SPARK), [w0, cl] = STW[x.st], j_ = d.c.length - 1; let pre = ""; if (x.ex && !sep) { sep = true; pre = '<tr><td colspan="10" class="mu" style="text-align:left;font-size:12px">Εκτός συνόλων crypto · χρυσός & δείκτες ΗΠΑ</td></tr>' }
+    return pre + `<tr class="n"><td>${DOT[x.st]} <b>${LNAME[s] || s.replace("USDT", "")}</b></td><td>${spark(cs, 72, 20, x.r30 > 0 ? "var(--mint)" : "var(--coral)")}</td><td>${spark(os, 72, 20, fin(x.dO) && x.dO > 0 ? "var(--in)" : "var(--mut)")}</td><td class="${x.r30 > 0 ? "up" : x.r30 < 0 ? "dn" : ""}"><b>${pc(x.r30)}</b></td><td class="${x.dO > 0 ? "up" : x.dO < 0 ? "dn" : ""}"><b>${pc(x.dO)}</b></td><td class="${x.tk > 1.1 ? "up" : x.tk < 0.9 ? "dn" : ""}">${fin(x.tk) ? x.tk.toFixed(2) : "—"}</td><td>${arrow(x.top4)}${pctTxt(s, "top", d.top[j_])}</td><td>${arrow(x.ret4, true)}${pctTxt(s, "ret", d.ret[j_])}</td><td>${L.lqHas ? `<span class="dn">${usd(x.lqL)}</span>/<span class="up">${usd(x.lqS)}</span>` : '<span class="mu">—</span>'}</td><td style="text-align:left">${x.st === "none" ? '<span class="mu">·</span>' : `<span class="${cl}">${w0}</span>`}</td></tr>` }).join("") + "</tbody></table></div>";
   const LOG = L.LOG || readLog(), f = (e, v) => v == null ? "<span class='mu'>…</span>" : `<span class="${e.dir * v > 0 ? "up" : "dn"}">${pc(v)}</span>`;
   const logT = LOG.length ? `<div class="xs"><table class="ldtb"><thead><tr><th>Πότε</th><th>Τι είπε</th><th>BTC</th><th>+1ω</th><th>+4ω</th></tr></thead><tbody>` + LOG.slice(0, 20).map(e => `<tr class="n"><td>${new Date(e.ts).toLocaleString("el-GR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Athens" })}</td><td style="text-align:left;white-space:normal">${e.t}</td><td>${px(e.px)}</td><td>${f(e, e.p1)}</td><td>${f(e, e.p4)}</td></tr>`).join("") + "</tbody></table></div>" : '<div class="cap">Καμία καταγραφή ακόμα.</div>';
   return `<div class="gcard ldhero ${cls}" style="padding:15px">${hero}</div>
-   <div class="kv n" style="margin-top:10px">${kpi}</div><div class="cap" style="margin-top:6px">ρευστοποιήσεις: δεν τροφοδοτούν τη μηχανή (όπως στην Classic)</div>
+   <div class="kv n" style="margin-top:10px">${kpi}</div><div class="cap" style="margin-top:6px">${L.lqHas ? `ρευστοποιήσεις: <b>μερικά δεδομένα</b> — δείγμα της Binance και μόνο για όσο ήταν ανοιχτή η εφαρμογή (${LQ.a.length} στις τελευταίες 24ω). Αλλάζουν μόνο τις ετικέτες «απορρόφηση», όχι τα σήματα.` : "ρευστοποιήσεις: χωρίς δεδομένα ακόμα (γεμίζουν όσο η εφαρμογή είναι ανοιχτή)"}</div>
    <div class="gcard" style="padding:14px;margin-top:12px">${sess}</div>
    <div class="lbl" style="margin-top:16px">Ακολουθία · 12 ώρες</div><ul class="chg-list">${seq}</ul>${entry}
    <details class="lddet"><summary>Ανά σύμβολο (${rows.length})</summary>${tbl}</details>
    <details class="lddet"><summary>Ημερολόγιο (${LOG.length}) · αποτέλεσμα BTC +1ω / +4ω</summary>${logT}<div class="cap">Το +1ω/+4ω συμπληρώνεται μόνο αν η εφαρμογή είναι ανοιχτή εκείνη τη στιγμή (ίδιος κανόνας με την Classic).</div></details>
    <div class="cap" style="margin-top:8px">Ζωντανό ανά 5′ · έως ${tA(T[jx] + 3e5)} · μηχανή tgload.js (ίδια με Classic και ειδοποιήσεις Discord)${L.err ? ` · <span class="wa">${L.err}</span>` : ""}</div>` };
-L.start = function () { if (L.started) return; L.started = true; setTimeout(run, 2500) };
+L.start = function () { if (L.started) return; L.started = true; lqLoad(); lqConnect(); setInterval(lqSave, 10000); setTimeout(run, 2500) };
 })();

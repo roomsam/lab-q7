@@ -19,6 +19,9 @@ function curve(tr) { const v = tr.filter(r => fin(r.R)).sort((a, b) => a.created
 function smHTML() {
   const st = T() && T().stat; if (!st) return `<div class="empty">Η μηχανή Radar δεν φόρτωσε.</div>`;
   const RA = recs(), R = RA.filter(r => r.rad !== "V1"); let h = "";
+  // τι ΔΕΝ μετρά: κάθε καταγραφή που δεν είναι env=prod (δοκιμαστικές «test», καταγραφές ελέγχου «check») — μένουν στο ιστορικό, εκτός στατιστικών
+  { const all = ((T().SM && T().SM.arch) || []).concat((T().SM && T().SM.list) || []), seen = new Set(), ex = {}; for (const x of all) { const k = x.id + x.created; if (seen.has(k)) continue; seen.add(k); const e = x.env || "test"; if (e !== "prod") ex[e] = (ex[e] || 0) + 1 }
+    if (ex.check || ex.test) h += `<div class="cap" style="margin-bottom:8px">Εκτός στατιστικών (μένουν στο ιστορικό): ${ex.check ? `<b>${ex.check}</b> καταγραφές ελέγχου` : ""}${ex.check && ex.test ? " · " : ""}${ex.test ? `<b>${ex.test}</b> δοκιμαστικές` : ""}.</div>` }
   if (!window.__tg2prod) h += `<div class="note">Δοκιμαστικό περιβάλλον: εδώ δεν υπάρχουν καταγραφές που μετρούν στα στατιστικά (μετρά μόνο η κανονική διεύθυνση).</div>`;
   if (!R.length) return h + `<div class="empty">Ανεπαρκή δεδομένα — δεν έχει ολοκληρωθεί κανένα setup${S.asset !== "all" || S.days ? " με αυτά τα φίλτρα" : " ακόμα σε αυτή τη συσκευή"}.</div><div class="cap" style="margin-top:8px">Μόνο πραγματικό forward test αυτής της συσκευής. Ιστορική δοκιμή (replay): δεν έχει γίνει.</div>`;
   for (const v of ["SM-1", "SM-2"]) { const rs = R.filter(r => r.ver === v), tr = rs.filter(r => r.trig), late = rs.filter(r => r.st === "TOO LATE"), s1 = st(tr, "R"), s2 = st(tr, "R2"), small = !s1 || s1.n < MINN;
