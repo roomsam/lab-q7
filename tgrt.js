@@ -15,6 +15,12 @@ const chip = st => { const c = ST_COL[st] || "#60a5fa"; return `<span class="st"
 
 // ---------------- 1. ροή συναλλαγών σε πραγματικό χρόνο + μέτρηση καθυστέρησης ----------------
 const CACHE = { X: null, RD: null, RD2: null, step: 0 };
+// Αλλαγή asset (20/12): κανένα βήμα μηχανής με κεριά που είχαν μείνει στη μνήμη από παλιότερη επίσκεψη στο ίδιο asset.
+// Μετά από κάθε αλλαγή, η μηχανή περιμένει μέχρι τα δεδομένα του asset να είναι μέσα στα κανονικά όρια ανανέωσής τους (1′: 30″ · 5′/1ω: 5,5′).
+// Δεν αλλάζει κανένας κανόνας/threshold: αλλάζει μόνο ΠΟΤΕ επιτρέπεται να τρέξει το βήμα μετά από αλλαγή asset.
+const FRESH = { sym: null, ok: false, waits: 0 };
+function freshOK(s) { const I = window.TGINTEL; if (FRESH.sym !== s) { FRESH.sym = s; FRESH.ok = false; CACHE.X = null; CACHE.RD = null; CACHE.RD2 = null } if (FRESH.ok) return true;
+  const at = (I && I.E.at[s]) || {}, now = Date.now(); FRESH.ok = now - (at.m1 || 0) <= 30e3 && now - (at.m5 || 0) <= 330e3 && now - (at.h1 || 0) <= 330e3; if (!FRESH.ok) FRESH.waits++; return FRESH.ok }
 const RT = { sym: null, ws: null, tr: [], lat: [], off: 0, offAt: 0, open: false, retries: 0, lastMsg: 0, det: [] };
 async function clock() { // διαφορά ρολογιού συσκευής ↔ Binance (για σωστή μέτρηση καθυστέρησης)
   try { const t0 = Date.now(), r = await (await fetch("https://fapi.binance.com/fapi/v1/time")).json(), t1 = Date.now(); RT.off = r.serverTime - (t0 + t1) / 2; RT.rtt = t1 - t0; RT.offAt = t1 } catch (e) { }
@@ -28,7 +34,7 @@ function stream(sym) {
   ws.onmessage = ev => { const now = Date.now(); let m; try { m = JSON.parse(ev.data) } catch (e) { return } if (!m || m.e !== "aggTrade") return;
     const t = { T: m.T, E: m.E, p: +m.p, q: +m.q, v: +m.p * +m.q, s: m.m ? -1 : 1, rx: now };
     RT.tr.push(t); RT.lastMsg = now; RT.lat.push(now + RT.off - m.E); if (RT.lat.length > 600) RT.lat.splice(0, 200);
-    if (CACHE.X && now - CACHE.step > 250) { CACHE.step = now; try { step(CACHE.X, CACHE.RD, CACHE.RD2) } catch (e) { } }
+    if (CACHE.X && CACHE.X.s === sym && window.TGINTEL.E.sym === sym && now - CACHE.step > 250) { CACHE.step = now; try { step(CACHE.X, CACHE.RD, CACHE.RD2) } catch (e) { } }
     const cut = now - 15 * 6e4; if (RT.tr.length > 6000 || (RT.tr[0] && RT.tr[0].T < cut - 6e4)) RT.tr = RT.tr.filter(x => x.T >= cut) };
   ws.onclose = () => { RT.open = false; if (RT.ws !== ws) return; const d = Math.min(30e3, 1000 * 2 ** RT.retries++); setTimeout(() => { if (RT.ws === ws && visible()) { RT.ws = null; stream(sym) } }, d) };
   ws.onerror = () => { try { ws.close() } catch (e) { } };
@@ -239,7 +245,7 @@ const CSS = `#inP2 .inBox{margin-top:12px}#inP2 .gform{display:grid;grid-templat
 #inP2 .spd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}#inP2 .spd div{border:1px solid var(--line);border-radius:10px;padding:7px;text-align:center;background:#0a101b}#inP2 .spd b{display:block;font-size:14px;margin-top:2px}`;
 function card(title, tag, body, col) { return `<div class="inBox ${col ? "b" + col : ""}"><div class="inT"><span>${title}</span><span>${tag}</span></div>${body}</div>` }
 function render() {
-  const host = $("inP2"), I = window.TGINTEL; if (!host || !I) return; const s = I.E.sym, X = I.compute(s); if (!X) { host.innerHTML = ""; return }
+  const host = $("inP2"), I = window.TGINTEL; if (!host || !I) return; const s = I.E.sym; if (!freshOK(s)) { host.innerHTML = ""; return } const X = I.compute(s); if (!X) { host.innerHTML = ""; return }
   const LV = I.levels(X), TR = I.transition(X), RD = I.radar(X, LV, TR), RD2 = I.radar2 ? I.radar2(X, LV, TR) : []; CACHE.X = X; CACHE.RD = RD; CACHE.RD2 = RD2; step(X, RD, RD2);
   if (I.busy && I.busy()) return;   // ο χρήστης κυλά: η μηχανή (step) τρέχει κανονικά, μόνο η εμφάνιση περιμένει
   const v1n = SM.list.filter(x => x.sym === s && x.rad === "V1" && !FINAL.includes(x.st)).length, mine = SM.list.filter(x => x.sym === s && x.rad !== "V1"), act = mine.filter(x => !FINAL.includes(x.st)), done = mine.filter(x => FINAL.includes(x.st)).slice(-6).reverse();
@@ -325,5 +331,5 @@ function boot() {
   return true;
 }
 const iv = setInterval(() => { if (boot()) clearInterval(iv) }, 700);
-window.TGRT = { LEAD, lead, userRR: () => USER_RR, notifyOn: () => AL.enabled, FINAL, RT, SM, TG, step, flow, stream, clock, records, feed: (X, RD, RD2) => { CACHE.X = X; CACHE.RD = RD; CACHE.RD2 = RD2 || []; step(X, RD, RD2) }, NTF, _alert: alert };
+window.TGRT = { FRESH, LEAD, lead, userRR: () => USER_RR, notifyOn: () => AL.enabled, FINAL, RT, SM, TG, step, flow, stream, clock, records, feed: (X, RD, RD2) => { CACHE.X = X; CACHE.RD = RD; CACHE.RD2 = RD2 || []; step(X, RD, RD2) }, NTF, _alert: alert };
 })();

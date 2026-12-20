@@ -191,12 +191,16 @@ function buildLevels(X) {
   for (const z of X.sd || []) if (!z.tested) add((z.lo + z.hi) / 2, z.dir > 0 ? "Demand (μη δοκιμ.)" : "Supply (μη δοκιμ.)", "tech", 1.5, { zone: [z.lo, z.hi] });
   for (const w of X.walls || []) add(w.p, w.s === "b" ? "Τοίχος αγορών" : "Τοίχος πωλήσεων", "book", 1, { q: w.q, x: w.x });
   // συγχώνευση κοντινών (≤0,12 ATR) — μόνο πραγματική σύγκλιση· οι τοίχοι μένουν χωριστά (δυναμικοί)
-  const S = L.filter(x => x.kind !== "book").sort((a, b) => a.p - b.p), M = [];
-  for (const x of S) { const y = M.find(z => Math.abs(z.p - x.p) <= 0.12 * A); if (y) { if (!y.labs.includes(x.lab)) y.labs.push(x.lab); y.w += x.w; y.kinds.add(x.kind); y.ps.push(x.p); y.p = y.ps.reduce((u, v) => u + v, 0) / y.ps.length } else M.push({ p: x.p, ps: [x.p], labs: [x.lab], w: x.w, kinds: new Set([x.kind]), zone: x.zone, n: x.n }) }
-  for (const w of L.filter(x => x.kind === "book")) M.push({ p: w.p, labs: [w.lab], w: w.w, kinds: new Set(["book"]), q: w.q, x: w.x });
+  // ΚΑΝΟΝΑΣ: κάθε επίπεδο κρατά τη ΔΙΚΗ του τιμή αναφοράς (π.χ. POC χθες = η τιμή του προφίλ, ποτέ μέσος όρος). Όταν συγκλίνουν πολλά,
+  // η ομάδα παίρνει την τιμή του σημαντικότερου επιπέδου της (m.p = τιμή του labs[0]) και η σύγκλιση ονομάζεται χωριστά (m.conv = {lo,hi}).
   const PRI = l => /PDH|PDL|PWH|PWL/.test(l) ? 0 : /POC|VAH|VAL/.test(l) ? 1 : /Equal/.test(l) ? 2 : /Asia|London|New York/.test(l) ? 3 : /Demand|Supply/.test(l) ? 4 : 5;
+  const S = L.filter(x => x.kind !== "book").sort((a, b) => a.p - b.p), M = [];
+  for (const x of S) { const y = M.find(z => Math.abs(z.c - x.p) <= 0.12 * A); if (y) { y.src.push({ lab: x.lab, p: x.p, w: x.w }); y.w += x.w; y.kinds.add(x.kind); y.c = y.src.reduce((u, v) => u + v.p, 0) / y.src.length; if (x.zone && !y.zone) y.zone = x.zone; if (x.n && !y.n) y.n = x.n } else M.push({ c: x.p, src: [{ lab: x.lab, p: x.p, w: x.w }], w: x.w, kinds: new Set([x.kind]), zone: x.zone, n: x.n }) }
+  for (const m of M) { m.src.sort((a, b) => PRI(a.lab) - PRI(b.lab) || b.w - a.w || Math.abs(a.p - m.c) - Math.abs(b.p - m.c)); m.p = m.src[0].p; m.labs = [...new Set(m.src.map(q => q.lab))];
+    const lo = Math.min(...m.src.map(q => q.p)), hi = Math.max(...m.src.map(q => q.p)); m.conv = m.src.length > 1 && hi > lo ? { lo, hi, n: m.src.length } : null }
+  for (const w of L.filter(x => x.kind === "book")) M.push({ p: w.p, c: w.p, src: [{ lab: w.lab, p: w.p, w: w.w }], labs: [w.lab], w: w.w, kinds: new Set(["book"]), q: w.q, x: w.x, conv: null });
   const since = now - 3 * D1, since24 = now - D1;
-  for (const m of M) { m.labs.sort((a, b) => PRI(a) - PRI(b)); const side = m.p > last ? 1 : -1; m.side = side; m.dist = (m.p - last) / A; m.pct = (m.p / last - 1) * 100;
+  for (const m of M) { const side = m.p > last ? 1 : -1; m.side = side; m.dist = (m.p - last) / A; m.pct = (m.p / last - 1) * 100;
     m.kind = m.kinds.has("liq") ? "liq" : m.kinds.has("vp") ? "vp" : m.kinds.has("book") ? "book" : "tech";
     if (m.kind !== "book") { const h = levelHistory(m.p, side, X.b5, X.b15, A, since), h24 = levelHistory(m.p, side, X.b5, X.b15, A, since24); m.react = h.react; m.sweep = h24.sweep; m.acc = h24.acc } else { m.react = 0 }
     m.score = m.w + Math.min(3, m.react || 0) * 0.75 + (m.kinds.size > 1 ? 0.5 : 0) }
@@ -259,8 +263,12 @@ function reading(X) {
   out.e.unshift(`Γενική τάση: ${htf}. Ενδοημερήσια: ${st["1H"] ? st["1H"].lab : "—"} 1H, ${st["15m"] ? st["15m"].lab : "—"} 15m. Επιθετικότητα: ${aggSide}. Αποτέλεσμα: ${resSide}.`);
   const up = lv && lv.up.length ? lv.up[lv.up.length - 1] : null, dn = lv && lv.dn.length ? lv.dn[0] : null;
   if (up || dn) out.e.push(`Επόμενα επίπεδα: ${up ? `πάνω ${up.labs[0]} ${fmt(up.p)}` : ""}${up && dn ? " · " : ""}${dn ? `κάτω ${dn.labs[0]} ${fmt(dn.p)}` : ""}.`);
-  if (up) out.conf = `κλείσιμο 15m πάνω από ${up.labs[0]} ${fmt(up.p)} με ΔOI > 0 και θετικό delta`;
-  if (dn) out.inv = `κλείσιμο 15m κάτω από ${dn.labs[0]} ${fmt(dn.p)} με αρνητικό delta`;
+  // Επιβεβαίωση/ακύρωση αφορούν ΡΗΤΑ μια υπόθεση: ανοδική (lead>0), καθοδική (lead<0) ή καμία (ουδέτερη εικόνα → δύο χωριστές προϋποθέσεις).
+  const cUp = up ? `κλείσιμο 15m πάνω από ${up.labs[0]} ${fmt(up.p)} με ΔOI > 0 και θετικό delta` : "", cDn = dn ? `κλείσιμο 15m κάτω από ${dn.labs[0]} ${fmt(dn.p)} με ΔOI > 0 και αρνητικό delta` : "";
+  const xUp = up ? `κλείσιμο 15m πάνω από ${up.labs[0]} ${fmt(up.p)} με θετικό delta` : "", xDn = dn ? `κλείσιμο 15m κάτω από ${dn.labs[0]} ${fmt(dn.p)} με αρνητικό delta` : "";
+  if (out.lead > 0) { out.hyp = "ανοδική"; out.conf = cUp; out.inv = xDn }
+  else if (out.lead < 0) { out.hyp = "καθοδική"; out.conf = cDn; out.inv = xUp }
+  else { out.hyp = "καμία"; out.conf = ""; out.inv = ""; out.neutral = { bull: cUp, bear: cDn } }
   return out;
 }
 let FMT = v => String(v); const fmt = v => FMT(v);
@@ -312,9 +320,12 @@ function assemble(R, now) {
   const l3 = X.b5c.slice(-3), Am = X.A15 || X.A;
   if (l3.length === 3 && fin(Am)) { const mv = l3[2].c - l3[0].o, d = sum(l3.map(b => b.d)), flat = Math.abs(mv) < 0.25 * Am;
     X.mom = { mv, d, lab: flat ? "Ουδέτερο" : mv > 0 ? (d > 0 ? "Ανοδικό" : "Ανοδικό, delta αρνητικό") : (d < 0 ? "Καθοδικό" : "Καθοδικό, delta θετικό"), c: flat ? "mu" : mv > 0 ? "up" : "dn" } }
-  const step = fin(X.last) ? vpStep(X.last) : NaN, y1 = (R.m1y || []).map(kl).filter(b => b.t >= day - D1 && b.t < day), t1 = b1.filter(b => b.t >= day);
-  X.vpY = y1.length >= 1300 ? profile(y1, step) : null; X.vpYn = y1.length;
-  X.vpT = t1.length ? profile(t1, step) : null;
+  // Το βήμα του προφίλ ορίζεται από τα δεδομένα της ΙΔΙΑΣ ημέρας (κλείσιμο χθες / άνοιγμα σήμερα), όχι από την τρέχουσα τιμή:
+  // η ολοκληρωμένη χθεσινή ημέρα δίνει πάντα το ίδιο POC/VAH/VAL, όσο κι αν κινηθεί η αγορά σήμερα.
+  const y1 = (R.m1y || []).map(kl).filter(b => b.t >= day - D1 && b.t < day).sort((a, b) => a.t - b.t), t1 = b1.filter(b => b.t >= day);
+  const stepY = y1.length ? vpStep(y1[y1.length - 1].c) : NaN, stepT = t1.length ? vpStep(t1[0].o) : NaN;
+  X.vpY = y1.length >= 1300 ? profile(y1, stepY) : null; X.vpYn = y1.length; if (X.vpY) X.vpY.day = day - D1;
+  X.vpT = t1.length ? profile(t1, stepT) : null;
   X.ses = sessions(b5, now);
   const oim = oiMap(R.oih || []); X.oim = oim;
   // προσωρινά σημεία OI (στιγμιότυπα της εφαρμογής στο όριο 5′) ΜΟΝΟ όπου η πηγή δεν έχει δημοσιεύσει ακόμα

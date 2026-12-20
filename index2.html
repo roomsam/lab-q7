@@ -399,11 +399,11 @@ body.noanim #wave{display:none}
 <div class="sheet" id="rsheet"><div class="grab"></div><div class="evr" id="evr"></div><div id="rfull" style="padding:6px 2px 4px;font-size:14.5px;color:#d6d8ef"></div></div>
 <div class="sheet" id="dsheet"><div class="grab"></div><h3>Διαγνωστικό snapshot</h3><div class="cap">Χωρίς κωδικούς, keys ή προσωπικά στοιχεία. Αντέγραψέ το και στείλ' το μου.</div><textarea id="diagTxt" readonly></textarea><button class="cbtn" id="diagCopy">Αντιγραφή</button></div>
 
-<script src="tg2calc.js?v=3"></script>
-<script src="tg2core.js?v=6"></script>
+<script src="tg2calc.js?v=4"></script>
+<script src="tg2core.js?v=7"></script>
 <script src="tgintel.js?v=14"></script>
 <script src="tgmtf.js?v=2"></script>
-<script src="tgrt.js?v=7"></script>
+<script src="tgrt.js?v=8"></script>
 <script src="tg2radar.js?v=3"></script>
 <script>
 "use strict";
@@ -432,7 +432,8 @@ function tween(el, from, to, ms = 500) { const id = ++TWID, t0 = performance.now
 function header() {
   if (!CORE.C.ready || CORE.C.asset !== A) return;   // όσο φορτώνει το asset η κεφαλίδα μένει «—»
   const cn = CORE.conn(), el = $("px"), r = CORE.raw(), m1 = r.m1 || [], px = m1.length ? +m1[m1.length - 1][4] : NaN;
-  if (fin(px)) { if (LASTPX && LASTPX.a === A && LASTPX.p !== px && !document.body.classList.contains("noanim")) { tween(el, LASTPX.p, px); el.classList.remove("tick-up", "tick-dn"); void el.offsetWidth; el.classList.add(px > LASTPX.p ? "tick-up" : "tick-dn"); setTimeout(() => el.classList.remove("tick-up", "tick-dn"), 600) } else { TWID++; el.textContent = "$" + P(px) } LASTPX = { a: A, p: px } } el.style.setProperty("--pxn", String(("$" + P(px)).length));
+  // Η τιμή γράφεται ΑΜΕΣΩΣ (χωρίς ενδιάμεσες τιμές μετάβασης) ώστε κεφαλίδα, γράφημα και γραμμή «Τώρα» να δείχνουν πάντα τον ίδιο αριθμό
+  if (fin(px)) { if (LASTPX && LASTPX.a === A && LASTPX.p !== px) { el.textContent = "$" + P(px); if (!document.body.classList.contains("noanim")) { el.classList.remove("tick-up", "tick-dn"); void el.offsetWidth; el.classList.add(px > LASTPX.p ? "tick-up" : "tick-dn"); setTimeout(() => el.classList.remove("tick-up", "tick-dn"), 600) } } else el.textContent = "$" + P(px); LASTPX = { a: A, p: px }; el.style.setProperty("--pxn", String(("$" + P(px)).length)) }
   const t24 = r.t24 ? +r.t24.priceChangePercent : NaN;
   $("chg").innerHTML = fin(t24) ? `<span class="${cls(t24)}">${pct(t24)}</span> <span class="mu" style="font-size:15px">24ω</span>` : "";
   const lp = $("livePill"); lp.className = "livePill " + (cn.k === "live" ? "" : cn.k === "stale" ? "st" : "off"); $("liveTxt").textContent = cn.k === "live" ? "LIVE" : cn.k === "stale" ? "ΚΑΘΥΣΤ." : "OFF";
@@ -516,12 +517,12 @@ function chart() {
   const vmx = Math.max(...C.map(c => c.v)), vb = H - bot;
   C.forEach((c, i) => { const hh = c.v / vmx * vh; s += `<rect x="${X0(i) - cw * .34}" y="${vb - hh}" width="${cw * .68}" height="${hh}" fill="${th.vol || (c.c >= c.o ? th.up : th.dn)}" opacity="${th.vol ? (c.c >= c.o ? .55 : .3) : .45}"/>` });
   C.forEach((c, i) => { const col = c.c >= c.o ? th.up : th.dn, live = c.ct >= Date.now(); s += `<g${live ? ' opacity=".85"' : ""}><line x1="${X0(i)}" x2="${X0(i)}" y1="${y(c.h)}" y2="${y(c.l)}" stroke="${col}" stroke-width="1.1"/><rect x="${X0(i) - cw * .34}" width="${cw * .68}" y="${y(Math.max(c.o, c.c))}" height="${Math.max(1.4, Math.abs(y(c.o) - y(c.c)))}" fill="${col}" rx=".8"/></g>` });
-  const last = C[C.length - 1].c, yy = y(last), lx = X0(C.length - 1);
+  const last = fin(X.last) ? X.last : C[C.length - 1].c, yy = Math.max(top, Math.min(top + phh, y(last))), lx = X0(C.length - 1);   // ετικέτα τιμής = η ΙΔΙΑ τιμή με την κεφαλίδα (X.last)
   s += `<line x1="0" x2="${cs}" y1="${yy}" y2="${yy}" stroke="${th.nowSt}" stroke-width="1.1" stroke-dasharray="1.5 3" opacity=".9"/><circle class="pring"${ph(2.2)} cx="${lx}" cy="${yy}" r="7" fill="none" stroke="${th.nowSt}" stroke-width="1.2"/><circle cx="${lx}" cy="${yy}" r="2.8" fill="${th.nowSt}"/>`;
   pills.push({ y: yy, t: P(last), now: 1 }); pills.sort((a, b) => a.y - b.y); for (let i = 1; i < pills.length; i++) if (pills[i].y - pills[i - 1].y < 22) pills[i].y = pills[i - 1].y + 22;
   const hex = (x0, x1, yc, h) => `M${x0},${yc} L${x0 + 7},${yc - h} L${x1 - 4},${yc - h} L${x1},${yc - h + 4} L${x1},${yc + h - 4} L${x1 - 4},${yc + h} L${x0 + 7},${yc + h} Z`;
   for (const q of pills) { const w = q.now ? Math.max(68, q.t.length * 8 + 18) : Math.max(60, q.t.length * 6.2 + 18), x0 = W - w - 2, x1 = W - 2;
-    s += q.now ? `<path d="${hex(x0, x1, q.y, 12)}" fill="${th.nowSt}" filter="url(#gl)" opacity=".6"/><path d="${hex(x0, x1, q.y, 12)}" fill="${th.nowBg}" stroke="${th.nowSt}" stroke-width="1.2"/><text x="${x0 + w / 2 + 2}" y="${q.y + 4.5}" font-size="13" fill="${th.nowTx}" font-weight="800" text-anchor="middle">${q.t}</text>`
+    s += q.now ? `<path d="${hex(x0, x1, q.y, 12)}" fill="${th.nowSt}" filter="url(#gl)" opacity=".6"/><path d="${hex(x0, x1, q.y, 12)}" fill="${th.nowBg}" stroke="${th.nowSt}" stroke-width="1.2"/><text x="${x0 + w / 2 + 2}" y="${q.y + 4.5}" font-size="13" fill="${th.nowTx}" font-weight="800" text-anchor="middle" id="nowTag">${q.t}</text>`
       : `<path d="${hex(x0, x1, q.y, 10)}" fill="${th.tagBg}" stroke="${q.c}" stroke-opacity=".85"/><text x="${x0 + w / 2 + 2}" y="${q.y + 4}" font-size="10.5" fill="#eef2ff" font-weight="650" text-anchor="middle">${q.t}</text>` }
   s += `<g id="xh" style="display:none"><line id="xv" y1="${top}" y2="${H - bot}" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 3"/><line id="xhh" x1="0" x2="${cs}" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 3"/></g>`;
   $("chart").innerHTML = s; CH = { C, X0, y, cw, W };
@@ -552,7 +553,8 @@ function flow() {
    <div class="gauge"><span>Επιθετικότητα</span><div class="gtrack">${g(e.agg, "#34f5a4", "#ff6b6b")}</div><b class="${cls(e.agg)}" style="text-align:right">${Math.abs(e.agg) < .25 ? "—" : e.agg > 0 ? "αγορ." : "πωλ."}</b></div>
    <div class="gauge"><span>Αποτέλεσμα</span><div class="gtrack">${g(e.res, "#34f5a4", "#ff6b6b")}</div><b class="${cls(e.res)}" style="text-align:right">${Math.abs(e.res) < .15 ? "μηδέν" : e.res > 0 ? "άνοδος" : "πτώση"}</b></div>
    <div class="cap" style="margin-top:8px">1ω κλεισμένη · κλίμακα = 2× μέσου όρου 24ω (${e.nH} ωρών)</div>` : ""}`;
-  $("rfull").innerHTML = `<div class="lbl">Μέτρηση</div>${rd.m.join(" ") || "—"}<div class="lbl">Ερμηνεία</div>${rd.e.join(" ")}<div class="lbl">Επιβεβαίωση</div>${rd.conf || "—"}<div class="lbl">Ακύρωση</div>${rd.inv || "—"}`;
+  $("rfull").innerHTML = `<div class="lbl">Μέτρηση</div>${rd.m.join(" ") || "—"}<div class="lbl">Ερμηνεία</div>${rd.e.join(" ")}` + (rd.hyp === "καμία" ? `<div class="lbl">Υπόθεση</div>Καμία — η εικόνα είναι ουδέτερη. Οι προϋποθέσεις παρουσιάζονται χωριστά:<div class="lbl up">Για ανοδική εξέλιξη</div>${(rd.neutral && rd.neutral.bull) || "—"}<div class="lbl dn">Για καθοδική εξέλιξη</div>${(rd.neutral && rd.neutral.bear) || "—"}`
+    : `<div class="lbl">Υπόθεση</div><b class="${rd.hyp === "ανοδική" ? "up" : "dn"}">${rd.hyp === "ανοδική" ? "Ανοδική" : "Καθοδική"}</b> — από την ανάγνωση «${rd.title}»<div class="lbl">Επιβεβαίωση της ${rd.hyp === "ανοδική" ? "ανοδικής" : "καθοδικής"} υπόθεσης</div>${rd.conf || "—"}<div class="lbl">Ακύρωση της ${rd.hyp === "ανοδική" ? "ανοδικής" : "καθοδικής"} υπόθεσης</div>${rd.inv || "—"}`);
 }
 function flowDetail(i) {
   const det = $("fdet"); if (FLOWSEL === i) { FLOWSEL = null; det.classList.remove("open"); flow(); return }
@@ -602,9 +604,9 @@ function ladder() {
   if (!X.top) { $("ladder").innerHTML = `<div class="load">Αναμονή δεδομένων…</div>`; return }
   const col = { liq: "var(--coral)", vp: "var(--amb)", tech: "var(--in)", book: "var(--mint)" }, all = [...X.top.up, ...X.top.dn], mxs = Math.max(...all.map(m => m.score), 1);
   const st = m => m.acc && (!m.sweep || m.acc.t > m.sweep.t) ? `<span class="flag ${m.side > 0 ? "up" : "dn"}">acceptance ${hm(m.acc.t)}</span>` : m.sweep ? `<span class="flag vi">sweep ${hm(m.sweep.t)}</span>` : "";
-  const row = m => `<div class="lrow"><div class="p n">${P(m.p)}</div><div class="meter"><i style="width:${Math.max(8, m.score / mxs * 100)}%;background:${col[m.kind]}"></i></div><div class="why" style="color:${col[m.kind]}">${m.labs[0]}${st(m)}</div>
-    <div class="sm">${pct(m.pct)} · ${m.dist > 0 ? "+" : ""}${m.dist.toFixed(2)} ATR(1H) · ${m.labs.join(" + ")}${m.kind === "book" ? ` · ${usd(m.q * m.p).replace("+", "")} ορατά τώρα — δυναμικό, μπορεί να αποσυρθεί` : ` · αντιδράσεις 3 ημ.: ${m.react || 0} · ${m.sweep ? `sweep ${hm(m.sweep.t)} (φιτίλι ${P(m.sweep.x)})` : "χωρίς sweep 24ω"} · ${m.acc ? `acceptance ${hm(m.acc.t)}` : "χωρίς acceptance 24ω"}`}<br>Βαθμός ${m.score.toFixed(1)} · πηγές: ${[...m.kinds].join(", ")}</div></div>`;
-  $("ladder").innerHTML = X.top.up.map(row).join("") + `<div class="lrow now"><div class="p n">${P(X.last)}</div><div class="meter"><i style="width:44%;background:linear-gradient(90deg,var(--in),var(--vi2))"></i></div><div class="why vi">Τώρα</div></div>` + X.top.dn.map(row).join("");
+  const row = m => `<div class="lrow"><div class="p n">${P(m.p)}</div><div class="meter"><i style="width:${Math.max(8, m.score / mxs * 100)}%;background:${col[m.kind]}"></i></div><div class="why" style="color:${col[m.kind]}">${m.labs[0]}${m.conv ? `<span class="flag mu" title="σύγκλιση επιπέδων">+${m.conv.n - 1}</span>` : ""}${st(m)}</div>
+    <div class="sm">${pct(m.pct)} · ${m.dist > 0 ? "+" : ""}${m.dist.toFixed(2)} ATR(1H) · ${m.src && m.src.length > 1 ? m.src.map(q => `${q.lab} ${P(q.p)}`).join(" + ") : m.labs.join(" + ")}${m.conv ? ` · <b>Ζώνη σύγκλισης ${P(m.conv.lo)}–${P(m.conv.hi)}</b> (${m.conv.n} επίπεδα· η τιμή της γραμμής είναι του ${m.labs[0]})` : ""}${m.kind === "book" ? ` · ${usd(m.q * m.p).replace("+", "")} ορατά τώρα — δυναμικό, μπορεί να αποσυρθεί` : ` · αντιδράσεις 3 ημ.: ${m.react || 0} · ${m.sweep ? `sweep ${hm(m.sweep.t)} (φιτίλι ${P(m.sweep.x)})` : "χωρίς sweep 24ω"} · ${m.acc ? `acceptance ${hm(m.acc.t)}` : "χωρίς acceptance 24ω"}`}<br>Βαθμός ${m.score.toFixed(1)} · πηγές: ${[...m.kinds].join(", ")}</div></div>`;
+  $("ladder").innerHTML = X.top.up.map(row).join("") + `<div class="lrow now"><div class="p n" id="nowPx">${P(X.last)}</div><div class="meter"><i style="width:44%;background:linear-gradient(90deg,var(--in),var(--vi2))"></i></div><div class="why vi">Τώρα</div></div>` + X.top.dn.map(row).join("");
 }
 function changes() { const e = X.chg || []; $("changes").innerHTML = e.length ? e.map(x => `<li><time class="n">${hm(x.t)}</time><span class="${x.c}">${x.x}</span></li>`).join("") : `<li><time>—</time><span class="mu">Τίποτα ουσιαστικό τις τελευταίες 8 ώρες</span></li>` }
 function watch() {
@@ -680,7 +682,11 @@ function rebuild(force) {
   document.body.dataset.ready = "1"; $("p-intel").dataset.sym = X.sym; $("p-sess").dataset.sym = X.sym;
   if (Math.abs(scrollY - sy) > 2) scrollTo(0, sy);   // καμία αναπήδηση
 }
-CORE.on(t => { if (t === "tick") { header(); if (X) rebuild(false) } else if (t === "conn") { if (CORE.C.ready) header() } else if (t === "data") rebuild(true); else if (t === "loading") { $("upd").textContent = "φόρτωση " + A + "…" } });
+// Κάθε νέα τιμή: ΜΙΑ πηγή (το τελευταίο κλείσιμο 1′ του πυρήνα) → στην ίδια ενημέρωση κεφαλίδα, τελευταίο κερί/ετικέτα γραφήματος και γραμμή «Τώρα».
+function livePaint() { if (!X || !CORE.C.ready || CORE.C.asset !== A || X.asset !== A) return; const m1 = CORE.raw().m1 || [], k = m1[m1.length - 1]; if (!k) return; const px = +k[4]; if (!fin(px) || px === X.last) return;
+  X.last = px; for (const key of ["b1", "b5", "b15", "b1h", "b4", "bd"]) { const a = X[key], c = a && a[a.length - 1]; if (c && c.ct >= Date.now()) { c.c = px; if (px > c.h) c.h = px; if (px < c.l) c.l = px } }
+  chart(); ladder() }
+CORE.on(t => { if (t === "tick") { livePaint(); header(); if (X) rebuild(false) } else if (t === "conn") { if (CORE.C.ready) header() } else if (t === "data") rebuild(true); else if (t === "loading") { $("upd").textContent = "φόρτωση " + A + "…" } });
 
 /* ---------------- αλλαγή asset: ΑΜΕΣΗ εκκαθάριση κάθε στοιχείου που δείχνει δεδομένα, «φόρτωση» μέχρι να συμφωνούν όλα ---------------- */
 function clearData() {
@@ -768,7 +774,7 @@ function diag() {
     oiLast6: X.oiRows && X.oiRows.slice(-6).map(r => ({ t: hm(r.t), dOI: r.doi && +r.doi.toFixed(4), delta: Math.round(r.d), pr: r.pr && +r.pr.toFixed(3) })),
     vpYesterday: X.vpY && { val: X.vpY.val, poc: X.vpY.poc, vah: X.vpY.vah, bars: X.vpYn }, pdh: X.pd && X.pd.h, pdl: X.pd && X.pd.l,
     levelsUp: X.top && X.top.up.map(m => `${m.p.toFixed(dec())} ${m.labs.join("+")} s${m.score.toFixed(1)}`), levelsDown: X.top && X.top.dn.map(m => `${m.p.toFixed(dec())} ${m.labs.join("+")} s${m.score.toFixed(1)}`),
-    reading: X.read && X.read.title, effort: X.ev && { agg: +X.ev.agg.toFixed(2), res: +X.ev.res.toFixed(2), z: +X.ev.z.toFixed(2), rv: +X.ev.rv.toFixed(2) }, changes: (X.chg || []).map(e => hm(e.t) + " " + e.x) });
+    reading: X.read && { title: X.read.title, hypothesis: X.read.hyp, confirm: X.read.conf, invalidate: X.read.inv, neutral: X.read.neutral }, effort: X.ev && { agg: +X.ev.agg.toFixed(2), res: +X.ev.res.toFixed(2), z: +X.ev.z.toFixed(2), rv: +X.ev.rv.toFixed(2) }, changes: (X.chg || []).map(e => hm(e.t) + " " + e.x) });
   Object.assign(snap, { screen: innerWidth + "x" + innerHeight, standalone: !!(navigator.standalone || matchMedia("(display-mode: standalone)").matches), errors: CORE.C.err.slice(-12).map(e => hm(e.t) + " " + e.m) });
   return snap;
 }
