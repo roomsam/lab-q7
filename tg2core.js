@@ -8,7 +8,7 @@
 const FAPI = "https://fapi.binance.com", SAPI = "https://api.binance.com", WSB = "wss://fstream.binance.com/market/ws/";
 const ASSETS = { BTC: { s: "BTCUSDT", spot: "BTCUSDT", dec: 0 }, ETH: { s: "ETHUSDT", spot: "ETHUSDT", dec: 2 }, SOL: { s: "SOLUSDT", spot: "SOLUSDT", dec: 2 }, GOLD: { s: "XAUUSDT", spot: null, dec: 1 } };
 const D1 = 864e5, fin = Number.isFinite;
-const C = { asset: "BTC", raw: {}, at: {}, err: [], ws: null, wsState: "init", wsLast: 0, priceAt: 0, pauseUntil: 0, timers: [], hiddenAt: 0, listeners: [], reqs: 0, fails: 0, version: "v2-3d-dev-2026-12-20" };
+const C = { asset: "BTC", raw: {}, at: {}, err: [], ws: null, wsState: "init", wsLast: 0, priceAt: 0, pauseUntil: 0, timers: [], hiddenAt: 0, listeners: [], reqs: 0, fails: 0, version: "v2-3d-dev2-2026-12-20" };
 const log = (m) => { C.err.push({ t: Date.now(), m: String(m).slice(0, 160) }); if (C.err.length > 30) C.err.shift() };
 
 async function get(url) {
@@ -43,10 +43,10 @@ function armSnap() { clearTimeout(snapTimer); const now = Date.now(), nb = Math.
       setTimeout(async () => { if (document.hidden || C.asset !== a) return; try { mergeOI(await get(`${FAPI}/futures/data/openInterestHist?symbol=${ASSETS[a].s}&period=5m&limit=6&endTime=${Date.now()}`), a); mark("oih", a); emit("data") } catch (e) { log("oih+7: " + e.message) } }, 6000) }
     armSnap() }, nb - now + 900) }
 // ---- φόρτωση: full (αρχικά / μετά από background) και incremental ----
-async function job(k, fn, a) { a = a || C.asset; try { await fn(); mark(k, a) } catch (e) { C.fails++; log(k + ": " + e.message) } }
-async function full() {
-  const a = C.asset, J = (k, fn) => job(k, fn, a);
-  const A = ASSETS[C.asset], s = A.s, now = Date.now(), day = Math.floor(now / D1) * D1, kl = (i, l, x = "") => `${FAPI}/fapi/v1/klines?symbol=${s}&interval=${i}&limit=${l}${x}`;
+async function job(k, fn, a, ok) { a = a || C.asset; try { await fn(); mark(k, a); if (ok) ok[k] = 1 } catch (e) { C.fails++; log(k + ": " + e.message) } }
+async function full(asset) {
+  const a = asset || C.asset, ok = {}, J = (k, fn) => job(k, fn, a, ok);
+  const A = ASSETS[a], s = A.s, now = Date.now(), day = Math.floor(now / D1) * D1, kl = (i, l, x = "") => `${FAPI}/fapi/v1/klines?symbol=${s}&interval=${i}&limit=${l}${x}`;
   await Promise.all([
     J("m1", async () => mergeK("m1", await get(kl("1m", 1500)), a)),
     J("m5", async () => mergeK("m5", await get(kl("5m", 600)), a)),
@@ -62,14 +62,14 @@ async function full() {
     J("m1y", async () => { const r = R(a); if (!(r.m1y && r.m1yDay === day)) { r.m1y = await get(kl("1m", 1440, `&startTime=${day - D1}`)); r.m1yDay = day } }),
     A.spot ? J("s5", async () => mergeK("s5", await get(`${SAPI}/api/v3/klines?symbol=${A.spot}&interval=5m&limit=600`), a)) : Promise.resolve()
   ]);
-  R(a).loadedAt = Date.now(); R(a).day = day;
+  R(a).loadedAt = Date.now(); R(a).day = day; return ok;
 }
 let tick = 0;
 async function incr() {
   const a = C.asset, J = (k, fn) => job(k, fn, a);
-  if (document.hidden) return;
+  if (document.hidden || !C.ready) return;
   const A = ASSETS[C.asset], s = A.s, kl = (i, l) => `${FAPI}/fapi/v1/klines?symbol=${s}&interval=${i}&limit=${l}`, now = Date.now(), day = Math.floor(now / D1) * D1;
-  if (R(a).day !== day) return full();   // νέα ημέρα UTC: πλήρης επαναφόρτωση (VA χθες κ.λπ.)
+  if (R(a).day !== day) { await full(a); if (C.asset === a) emit("data"); return }   // νέα ημέρα UTC: πλήρης επαναφόρτωση (VA χθες κ.λπ.)
   tick++;
   const jobs = [J("m5", async () => mergeK("m5", await get(kl("5m", 30)), a)), J("oi", async () => { const o = await get(`${FAPI}/fapi/v1/openInterest?symbol=${s}`); R(a).oi = o; snapOI(a, o) })];
   if (C.wsState !== "live") jobs.push(J("m1", async () => mergeK("m1", await get(kl("1m", 30)), a)));   // χωρίς WS: τιμή από REST
@@ -82,7 +82,7 @@ async function incr() {
     A.spot ? J("s5", async () => mergeK("s5", await get(`${SAPI}/api/v3/klines?symbol=${A.spot}&interval=5m&limit=30`), a)) : Promise.resolve());
   if (tick % 2 === 0) jobs.push(J("depth", async () => { R(a).depth = await get(`${FAPI}/fapi/v1/depth?symbol=${s}&limit=500`) }));
   if (tick % 20 === 0) jobs.push(J("h4", async () => mergeK("h4", await get(kl("4h", 6)), a)), J("d1", async () => mergeK("d1", await get(kl("1d", 4)), a)));
-  await Promise.all(jobs); emit("data");
+  await Promise.all(jobs); if (C.asset === a) emit("data");
 }
 
 // ---- WebSocket (ένα, μόνο για το επιλεγμένο asset) ----
@@ -91,9 +91,9 @@ function wsOpen() {
   wsClose(); if (document.hidden) return;
   const s = ASSETS[C.asset].s.toLowerCase(), a = C.asset;
   let ws; try { ws = new WebSocket(WSB + s + "@kline_1m") } catch (e) { log("ws: " + e.message); C.wsState = "off"; return }
-  C.ws = ws; C.wsState = "connecting";
+  C.ws = ws; C.wsState = "connecting"; const g = GEN;
   ws.onopen = () => { C.wsState = "live"; backoff = 1000; emit("conn") };
-  ws.onmessage = (ev) => { if (C.asset !== a) return; try { const k = JSON.parse(ev.data).k; if (!k) return;
+  ws.onmessage = (ev) => { if (C.asset !== a || g !== GEN || C.ws !== ws) return; try { const k = JSON.parse(ev.data).k; if (!k) return;
     mergeK("m1", [[k.t, k.o, k.h, k.l, k.c, k.v, k.T, k.q, k.n, k.V, k.Q]], a); C.wsLast = C.priceAt = Date.now(); emit("tick") } catch (e) { log("ws msg") } };
   ws.onerror = () => { log("ws error") };
   ws.onclose = () => { if (C.ws !== ws) return; C.wsState = "off"; emit("conn"); if (!document.hidden) { clearTimeout(wsTimer); wsTimer = setTimeout(wsOpen, backoff); backoff = Math.min(30e3, backoff * 2) } };
@@ -112,22 +112,38 @@ function conn() {
 }
 
 // ---- κύκλος ζωής ----
-function emit(t) { for (const f of C.listeners) try { f(t) } catch (e) { log("render: " + e.message) } }
-async function start(asset) {
-  C.asset = asset; for (const t of C.timers) clearInterval(t); C.timers = [];
-  const r = R(); emit("loading");
-  if (!r.loadedAt || Date.now() - r.loadedAt > 120e3) await full();
-  emit("data"); wsOpen(); armSnap();
-  C.timers.push(setInterval(incr, 15e3));
-  C.timers.push(setInterval(() => { if (C.wsState === "live" && Date.now() - C.wsLast > 30e3) { log("ws σιωπηλό >30″ — επανασύνδεση"); wsOpen() } emit("conn") }, 5e3));
+function emit(t) { if ((t === "data" || t === "tick") && !C.ready) return;   // όσο φορτώνει το νέο asset δεν ζωγραφίζεται τίποτα
+  for (const f of C.listeners) try { f(t) } catch (e) { log("render: " + e.message) } }
+// Αλλαγή asset: ΑΜΕΣΗ εκκαθάριση των δεδομένων του (όχι παλιά cache), «loading» μέχρι να ολοκληρωθεί ΠΛΗΡΗΣ φόρτωση του ΙΔΙΟΥ asset και να
+// επαληθευτεί το σύμβολο της απάντησης. Κάθε εκκίνηση έχει αύξοντα αριθμό (GEN): ό,τι ανήκει σε παλιότερη εκκίνηση δεν ενεργοποιεί τίποτα.
+let GEN = 0, startTimer = null; const loads = [];
+function start(asset) {
+  const g = ++GEN; C.asset = asset; C.gen = g; C.ready = false; C.readyAt = 0; C.since = Date.now(); C.priceAt = 0; C.wsLast = 0;
+  for (const t of C.timers) clearInterval(t); C.timers = []; clearTimeout(startTimer); clearTimeout(snapTimer); wsClose();
+  const old = C.raw[asset] || {}; C.raw[asset] = { oiSnap: old.oiSnap, m1y: old.m1y, m1yDay: old.m1yDay };   // κρατάμε μόνο μετρήσεις που δεν παλιώνουν (στιγμιότυπα OI ορίου, χθεσινά κεριά)
+  for (const k of Object.keys(C.at)) if (k.indexOf(asset + ":") === 0) delete C.at[k];
+  emit("loading");
+  const n = loads.filter(t => Date.now() - t < 60e3).length, wait = n >= 24 ? 3000 : n >= 12 ? 1500 : 250;   // γρήγορες εναλλαγές: φορτώνει μόνο το τελικό asset (προστασία ορίου Binance)
+  loads.push(Date.now()); if (loads.length > 40) loads.shift();
+  const run = async () => { if (g !== GEN) return;
+    if (document.hidden) { startTimer = setTimeout(run, 1000); return }
+    const ok = await full(asset); if (g !== GEN) return;
+    const r = C.raw[asset] || {}, okSym = r.t24 && r.t24.symbol === ASSETS[asset].s, core = ["m1", "m5", "m15", "h1", "h4", "d1", "t24"].every(k => ok[k]);   // τα βασικά πρέπει να ήρθαν ΣΕ ΑΥΤΗ τη φόρτωση
+    if (!core || !okSym) { log("φόρτωση " + asset + ": ελλιπής — νέα προσπάθεια"); emit("loading"); startTimer = setTimeout(run, 3000); return }
+    C.ready = true; C.readyAt = Date.now(); emit("data"); wsOpen(); armSnap();
+    C.timers.push(setInterval(incr, 15e3));
+    C.timers.push(setInterval(() => { if (C.wsState === "live" && Date.now() - C.wsLast > 30e3) { log("ws σιωπηλό >30″ — επανασύνδεση"); wsOpen() } emit("conn") }, 5e3)) };
+  startTimer = setTimeout(run, wait);
 }
 document.addEventListener("visibilitychange", async () => {
   if (document.hidden) { C.hiddenAt = Date.now(); wsClose(); return }
-  const away = Date.now() - (C.hiddenAt || Date.now());
-  if (away > 60e3) { R().loadedAt = 0; await full() }   // επιστροφή μετά από ώρα: πλήρης επαναφόρτωση, όχι συρραφή με κενά
+  const away = Date.now() - (C.hiddenAt || Date.now()), a = C.asset, g = GEN;
+  if (!C.ready) return;                                  // φόρτωση σε εξέλιξη: συνεχίζει μόνη της
+  if (away > 60e3) { start(a); return }                  // επιστροφή μετά από ώρα: πλήρης επαναφόρτωση με «loading», όχι συρραφή με κενά
+  if (g !== GEN || C.asset !== a) return;
   emit("data"); wsOpen(); armSnap();
 });
-addEventListener("online", () => { wsOpen(); incr() });
+addEventListener("online", () => { if (!C.ready) return; wsOpen(); incr() });
 addEventListener("offline", () => emit("conn"));
 
 window.TG2 = { C, ASSETS, start, on: f => C.listeners.push(f), raw: () => R(), conn, ageOf, full, incr, version: C.version };
