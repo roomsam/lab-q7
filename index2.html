@@ -276,89 +276,122 @@ body.noanim #wave{display:none}
 .skel{height:14px;border-radius:7px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.09),rgba(255,255,255,.04));background-size:200% 100%;animation:sk 1.4s infinite}
 @keyframes sk{to{background-position:-200% 0}}
 </style>
+<link rel="stylesheet" href="tg2t.css?v=1">
 </head>
 <body>
 <div class="app">
   <header>
     <div class="top">
-      <svg class="tglogo" viewBox="0 0 64 40" aria-label="TG"><defs>
-        <linearGradient id="mt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f1ff"/><stop offset=".38" stop-color="#b9a6ff"/><stop offset=".55" stop-color="#5b3fd6"/><stop offset=".72" stop-color="#9d86ff"/><stop offset="1" stop-color="#3b2a8f"/></linearGradient>
-        <linearGradient id="mt2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
-        <filter id="lgw" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-        <g filter="url(#lgw)" transform="skewX(-14) translate(8 0)">
-          <path d="M2 4h26l-2.6 6.4h-8.6L11 36H3l6.8-25.6H0z" fill="url(#mt)" stroke="#2a1d70" stroke-width=".8"/>
-          <path d="M33 4h22l-2.6 6.4H39.6l-4.4 18.8h8.4l1.6-6.4h-5l2-6.2h13L50 36H25.6z" fill="url(#mt)" stroke="#2a1d70" stroke-width=".8"/>
-          <path d="M2 4h26l-1 2.4H1z M33 4h22l-1 2.4H32z" fill="url(#mt2)"/></g></svg>
+      <svg class="tglogo" viewBox="0 0 70 44" aria-label="TG"><defs>
+        <linearGradient id="mt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--lg1,#ffffff)"/><stop offset=".34" style="stop-color:var(--lg2,#b9c6d8)"/><stop offset=".5" style="stop-color:var(--lg3,#4a5a72)"/><stop offset=".56" style="stop-color:var(--lg4,#e9f2ff)"/><stop offset=".8" style="stop-color:var(--lg5,#7f90aa)"/><stop offset="1" style="stop-color:var(--lg6,#2a3446)"/></linearGradient>
+        <linearGradient id="mtd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--lgd1,#3a4660)"/><stop offset="1" style="stop-color:var(--lgd2,#0a0e18)"/></linearGradient>
+        <linearGradient id="mt2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <filter id="lgw" x="-30%" y="-40%" width="160%" height="180%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <path id="lgp" d="M2 4h26l-2.6 6.4h-8.6L11 36H3l6.8-25.6H0z M33 4h22l-2.6 6.4H39.6l-4.4 18.8h8.4l1.6-6.4h-5l2-6.2h13L50 36H25.6z"/>
+        <clipPath id="lgc"><use href="#lgp"/></clipPath></defs>
+        <g transform="skewX(-14) translate(10 2)">
+          <use href="#lgp" class="lgglow" filter="url(#lgw)" transform="translate(0 1)"/>
+          <use href="#lgp" fill="url(#mtd)" transform="translate(3.2 3)"/><use href="#lgp" fill="url(#mtd)" transform="translate(2.2 2.1)"/><use href="#lgp" fill="url(#mtd)" transform="translate(1.1 1.1)"/>
+          <use href="#lgp" fill="url(#mt)" stroke="rgba(255,255,255,.55)" stroke-width=".5"/>
+          <path d="M2 4h26l-.9 2.2H1.2z M33 4h22l-.9 2.2H32.2z" fill="#fff" opacity=".7"/>
+          <g clip-path="url(#lgc)"><rect class="lgsh" x="-30" y="0" width="16" height="40" fill="url(#mt2)" transform="skewX(-20)"/></g></g></svg>
       <i class="vsep"></i><b class="wordmark">TradingGym</b>
       <div class="ver"><button id="toClassic">Classic</button><button class="on">V2 Beta</button></div>
     </div>
     <div class="arow"><div class="assets" id="assets"><span class="pill" id="apill"></span></div><i class="vsep"></i><button class="livePill" id="livePill" title="Κατάσταση σύνδεσης"><i></i><span id="liveTxt">…</span></button></div>
-    <div class="pxwrap"><canvas id="wave" aria-hidden="true"></canvas><div class="pxrow"><div class="px n" id="px">—</div><div class="chg n" id="chg"></div></div></div>
+    <div class="hero" id="heroBox"><canvas id="hero" aria-hidden="true"></canvas><div class="emb" id="emb" aria-hidden="true"></div>
+      <div class="pxwrap"><div class="symtag n" id="symTag"></div><div class="pxrow"><div class="px n" id="px">—</div><div class="chg n" id="chg"></div></div></div></div>
     <div class="meta"><span id="upd">φόρτωση…</span><span id="src"></span></div>
     <div class="stale" id="stale"></div>
     <div class="event" id="event" style="display:none"></div>
   </header>
 
   <!-- ===================== INTEL ===================== -->
-  <section class="page on" id="p-intel"><div class="cols"><div>
-    <div class="sec s1">
-      <div class="gcard"><div class="struct" id="struct"><div class="load" style="grid-column:1/-1;padding:16px">Φόρτωση δομής…</div></div>
+  <section class="page on" id="p-intel"><div class="igrid" id="igrid">
+    <div class="sec s1 g-struct" id="secStruct">
+      <div class="gcard scard" id="structCard"><div class="struct" id="struct"><div class="load" style="grid-column:1/-1;padding:16px">Φόρτωση δομής…</div></div>
       <div class="detail" id="sdet"><div><dl class="dl" id="sdl" style="padding:4px 14px 12px"></dl></div></div></div>
       <div class="chips" id="state"></div>
     </div>
 
-    <div class="sec">
-      <div class="chartbox gcard" id="cbox"><svg id="chart" viewBox="0 0 400 330"></svg><div class="ohlc n" id="ohlc"></div><button class="fsx" id="fsClose">✕</button></div>
-      <div class="tfrow"><div class="seg" id="tfs"></div><button class="fsb" id="fsBtn" title="Πλήρης οθόνη"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+    <div class="sec g-chart" id="secChart">
+      <div class="frame" id="cframe">
+        <div class="cphead"><b class="csym n" id="csym"></b><div class="tfrow"><div class="seg" id="tfs"></div><button class="fsb" id="fsBtn" title="Πλήρης οθόνη"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div></div>
+        <div class="chartbox" id="cbox"><svg id="chart" viewBox="0 0 400 330"></svg><div class="ohlc n" id="ohlc"></div><button class="fsx" id="fsClose">✕</button></div>
+      </div>
       <div class="ovl" id="ovl"></div><div class="cap" id="ccap"></div>
     </div>
 
-    <div class="sec">
-      <div class="h"><h2>Ροή αγοράς</h2><button class="more" id="flowMore" style="margin:0">+ 2H · 30m</button></div>
-      <table id="flow"><thead><tr><th>Χρόνος</th><th>Τιμή</th><th>Δ OI</th><th>Delta</th></tr></thead><tbody></tbody></table>
-      <div class="cap" id="flowCap"></div>
-      <div class="detail" id="fdet"><div><dl class="dl" id="fdl"></dl></div></div>
-      <button class="rpill" id="readMore"><svg viewBox="0 0 24 24"><path d="M2 12h4l3-7 4 14 3-7h6"/></svg><i class="vsep"></i><span id="rpt">—</span><b>›</b></button>
-    </div>
-  </div><div>
-
-    <div class="sec">
-      <div class="h"><h2>Open Interest</h2><div class="seg" id="oiN"></div></div>
-      <small class="mu" id="oisub"></small>
-      <svg id="oispark" viewBox="0 0 400 74" width="100%" style="display:block;margin:10px 0 4px"></svg>
-      <table id="oit"><thead><tr><th>Ώρα</th><th>Δ OI</th><th>Delta</th><th>Τιμή</th></tr></thead><tbody></tbody></table>
-      <div class="cap" id="oicap"></div>
-    </div>
-
-    <div class="sec">
-      <div class="h"><h2>Επίπεδα αντίδρασης</h2><small>3 πάνω · 3 κάτω · πάτα</small></div>
-      <div id="ladder"></div>
-      <div class="legend">
-        <span><i class="kind" style="background:var(--coral)"></i>Εκτιμ. stops (ίσα υψ./χαμ.)</span>
-        <span><i class="kind" style="background:var(--amb)"></i>Volume Profile</span>
-        <span><i class="kind" style="background:var(--in)"></i>Τεχνικό</span>
-        <span><i class="kind" style="background:var(--mint)"></i>Order book (ορατό τώρα)</span>
+    <div class="sec g-oi" id="secOI">
+      <div class="frame pframe">
+        <div class="h ph"><h2>Open Interest <small class="hsub">· 5m</small></h2><button class="more" id="oiMore" style="margin:0">Αναλυτικά</button></div>
+        <div class="oiviz" id="oiviz"></div>
+        <div class="detail" id="oidet"><div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px"><small class="mu" id="oisub"></small><div class="seg" id="oiN"></div></div>
+          <svg id="oispark" viewBox="0 0 400 74" width="100%" style="display:block;margin:10px 0 4px"></svg>
+          <table id="oit"><thead><tr><th>Ώρα</th><th>Δ OI</th><th>Delta</th><th>Τιμή</th></tr></thead><tbody></tbody></table>
+          <div class="cap" id="oicap"></div>
+        </div></div>
       </div>
-      <div class="cap">Βαθμός = βάρος πηγών (PDH/PDL/PWH/PWL 3 · POC 2,5 · VAH/VAL & Equal 2 · συνεδρίες/ζώνες 1,5 · swings 1) + 0,75 ανά αντίδραση 3 ημερών (έως 3) + 0,5 αν συγκλίνουν πηγές. Liquidation clusters: δεν εμφανίζονται — δεν υπάρχει δωρεάν πηγή.</div>
     </div>
 
-    <div class="sec">
+    <div class="sec g-read" id="secRead">
+      <button class="rpill" id="readMore"><svg viewBox="0 0 24 24"><path d="M2 12h4l3-7 4 14 3-7h6"/></svg><i class="vsep"></i><span id="rpt">—</span><em class="rsub" id="rsub"></em><b>›</b></button>
+    </div>
+
+    <div class="sec g-flow" id="secFlow">
+      <div class="frame pframe">
+        <div class="h ph"><h2>Ροή αγοράς</h2><button class="more" id="flowMore" style="margin:0">+ 2H · 30m</button></div>
+        <table id="flow"><thead><tr><th>Χρόνος</th><th>Τιμή</th><th>Δ OI</th><th>Delta</th></tr></thead><tbody></tbody></table>
+        <div class="cap" id="flowCap"></div>
+        <div class="detail" id="fdet"><div><dl class="dl" id="fdl"></dl></div></div>
+      </div>
+    </div>
+
+    <div class="sec g-ladder" id="secLadder">
+      <div class="frame pframe">
+        <div class="h ph"><h2>Επίπεδα αντίδρασης</h2><small>3 πάνω · 3 κάτω · πάτα</small></div>
+        <div id="ladder"></div>
+        <div class="legend">
+          <span><i class="kind" style="background:var(--coral)"></i>Εκτιμ. stops (ίσα υψ./χαμ.)</span>
+          <span><i class="kind" style="background:var(--amb)"></i>Volume Profile</span>
+          <span><i class="kind" style="background:var(--in)"></i>Τεχνικό</span>
+          <span><i class="kind" style="background:var(--mint)"></i>Order book (ορατό τώρα)</span>
+        </div>
+        <div class="cap">Βαθμός = βάρος πηγών (PDH/PDL/PWH/PWL 3 · POC 2,5 · VAH/VAL & Equal 2 · συνεδρίες/ζώνες 1,5 · swings 1) + 0,75 ανά αντίδραση 3 ημερών (έως 3) + 0,5 αν συγκλίνουν πηγές. Liquidation clusters: δεν εμφανίζονται — δεν υπάρχει δωρεάν πηγή.</div>
+      </div>
+    </div>
+
+    <div class="sec g-macro" id="secMacro">
+      <div class="frame pframe">
+        <div class="h ph"><h2>Macro Radar</h2><small>🗓 ώρα Ελλάδας</small></div>
+        <ul class="macro" id="macro"></ul>
+      </div>
+    </div>
+
+    <div class="sec g-chg" id="secChg">
       <div class="h"><h2>Τι άλλαξε</h2><small>τελευταίες 8 ώρες · ώρα γεγονότος</small></div>
       <ul class="chg-list" id="changes"></ul>
     </div>
 
-    <div class="sec">
+    <div class="sec g-watch" id="secWatch">
       <div class="h"><h2>Τι παρακολουθώ</h2><small>δεν είναι σήματα εισόδου</small></div>
       <div class="wl" id="watch"></div>
     </div>
-  </div></div></section>
+  </div></section>
 
   <section class="page" id="p-sess"><div class="sec"><div class="h"><h2>Συνεδριάσεις</h2><small id="sessSub">ώρα Ελλάδας</small></div><div class="tl" id="tl"></div><div id="sbody"><div class="load">Φόρτωση…</div></div></div></section>
-  <section class="page" id="p-radar"><div class="sec"><div class="dev"><span class="tag2">ΥΠΟ ΑΝΑΠΤΥΞΗ</span><h3>Radar</h3><p>Setups, SM-1/SM-2, Φόρτωμα, triggers. Έρχεται στο PHASE 3D. Τα setups και οι ειδοποιήσεις τρέχουν <b>μόνο</b> στην Classic — η V2 δεν δημιουργεί δεύτερη καταγραφή.</p></div></div></section>
+  <section class="page" id="p-radar"><div class="sec"><div class="h"><h2>Radar</h2><small>ARMED ≠ εντολή εισόδου</small></div>
+    <div id="rdStatus" class="cap" style="margin:-4px 0 10px"></div>
+    <div id="rdZones"></div>
+    <div class="sec"><div class="h"><h2 style="font-size:19px">Setups</h2><small id="rdRR"></small></div><div id="rdSetups"><div class="load">Φόρτωση μηχανής…</div></div></div>
+    <div class="sec"><div class="h"><h2 style="font-size:19px">Πρόσφατες ειδοποιήσεις</h2><small>αυτό το asset</small></div><ul class="chg-list" id="rdAlerts"></ul></div>
+    <div class="sec"><div class="dev"><span class="tag2">ΥΠΟ ΑΝΑΠΤΥΞΗ</span><h3>Φόρτωμα</h3><p>Η παρακολούθηση συσσώρευσης μεταφέρεται εδώ σε επόμενο βήμα. Οι ειδοποιήσεις φόρτωσης στο Discord συνεχίζουν κανονικά (τρέχουν στο GitHub).</p></div></div>
+  </div></section>
   <section class="page" id="p-an"><div class="sec"><div class="dev"><span class="tag2">ΥΠΟ ΑΝΑΠΤΥΞΗ</span><h3>Analytics</h3><p>Μοντέλα, ιστορικό, R, ανά asset/session. Έρχεται στο PHASE 3E. Μέχρι τότε: Classic → «Μοντέλο».</p></div></div></section>
 
   <div class="tools"><button id="toClassic2">↩ Classic</button><button id="diagBtn">⚑ Αναφορά προβλήματος</button><button id="animBtn">Κίνηση: ναι</button></div>
-  <div class="legacy">TradingGym V2 Beta · <span id="verTxt"></span><br><span class="wa">Το Radar SM-1/SM-2 καταγράφει και ειδοποιεί μόνο όσο είναι ανοιχτή η Classic.</span><br>Πηγή: Binance futures · VA = προσέγγιση από κεριά 1′ (ημέρα UTC, από 02:00 ώρα Ελλάδας)</div>
+  <div class="legacy">TradingGym V2 Beta · <span id="verTxt"></span><br><span class="mu">Το Radar SM-1/SM-2 τρέχει όσο είναι ανοιχτή και ορατή η εφαρμογή (Classic ή V2) — μία σελίδα τη φορά.</span><br>Πηγή: Binance futures · VA = προσέγγιση από κεριά 1′ (ημέρα UTC, από 02:00 ώρα Ελλάδας)</div>
 </div>
 
 <nav><div class="in" id="nav"><span class="glow" id="nglow"></span></div></nav>
@@ -366,8 +399,12 @@ body.noanim #wave{display:none}
 <div class="sheet" id="rsheet"><div class="grab"></div><div class="evr" id="evr"></div><div id="rfull" style="padding:6px 2px 4px;font-size:14.5px;color:#d6d8ef"></div></div>
 <div class="sheet" id="dsheet"><div class="grab"></div><h3>Διαγνωστικό snapshot</h3><div class="cap">Χωρίς κωδικούς, keys ή προσωπικά στοιχεία. Αντέγραψέ το και στείλ' το μου.</div><textarea id="diagTxt" readonly></textarea><button class="cbtn" id="diagCopy">Αντιγραφή</button></div>
 
-<script src="tg2calc.js?v=2"></script>
-<script src="tg2core.js?v=3"></script>
+<script src="tg2calc.js?v=4"></script>
+<script src="tg2core.js?v=7"></script>
+<script src="tgintel.js?v=14"></script>
+<script src="tgmtf.js?v=2"></script>
+<script src="tgrt.js?v=8"></script>
+<script src="tg2radar.js?v=3"></script>
 <script>
 "use strict";
 window.__tg2boot = 1;
@@ -393,21 +430,23 @@ C2.setFmt(v => P(v));
 let TWID = 0;
 function tween(el, from, to, ms = 500) { const id = ++TWID, t0 = performance.now(); const f = t => { if (id !== TWID) return; const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = "$" + P(from + (to - from) * e); if (k < 1) requestAnimationFrame(f) }; requestAnimationFrame(f) }
 function header() {
+  if (!CORE.C.ready || CORE.C.asset !== A) return;   // όσο φορτώνει το asset η κεφαλίδα μένει «—»
   const cn = CORE.conn(), el = $("px"), r = CORE.raw(), m1 = r.m1 || [], px = m1.length ? +m1[m1.length - 1][4] : NaN;
-  if (fin(px)) { if (LASTPX && LASTPX.a === A && LASTPX.p !== px && !document.body.classList.contains("noanim")) { tween(el, LASTPX.p, px); el.classList.remove("tick-up", "tick-dn"); void el.offsetWidth; el.classList.add(px > LASTPX.p ? "tick-up" : "tick-dn"); setTimeout(() => el.classList.remove("tick-up", "tick-dn"), 600) } else { TWID++; el.textContent = "$" + P(px) } LASTPX = { a: A, p: px } }
+  // Η τιμή γράφεται ΑΜΕΣΩΣ (χωρίς ενδιάμεσες τιμές μετάβασης) ώστε κεφαλίδα, γράφημα και γραμμή «Τώρα» να δείχνουν πάντα τον ίδιο αριθμό
+  if (fin(px)) { if (LASTPX && LASTPX.a === A && LASTPX.p !== px) { el.textContent = "$" + P(px); if (!document.body.classList.contains("noanim")) { el.classList.remove("tick-up", "tick-dn"); void el.offsetWidth; el.classList.add(px > LASTPX.p ? "tick-up" : "tick-dn"); setTimeout(() => el.classList.remove("tick-up", "tick-dn"), 600) } } else el.textContent = "$" + P(px); LASTPX = { a: A, p: px }; el.style.setProperty("--pxn", String(("$" + P(px)).length)) }
   const t24 = r.t24 ? +r.t24.priceChangePercent : NaN;
   $("chg").innerHTML = fin(t24) ? `<span class="${cls(t24)}">${pct(t24)}</span> <span class="mu" style="font-size:15px">24ω</span>` : "";
   const lp = $("livePill"); lp.className = "livePill " + (cn.k === "live" ? "" : cn.k === "stale" ? "st" : "off"); $("liveTxt").textContent = cn.k === "live" ? "LIVE" : cn.k === "stale" ? "ΚΑΘΥΣΤ." : "OFF";
   $("upd").textContent = `${cn.lab} · τιμή πριν ${agoTxt(cn.age)}${X && X.flow ? ` · ροή έως ${hm(X.flow.end)}${X.flow.prov ? " (OI προσωρινό)" : ""}` : ""}`;
-  $("src").textContent = SRC[A];
+  $("src").textContent = SRC[A]; miniUI();
   const st = $("stale"); st.style.display = cn.k === "live" ? "none" : "block";
   st.innerHTML = cn.k === "stale" ? `⏸ Η τελευταία τιμή είναι ${agoTxt(cn.age)} παλιά — <b>δεν είναι live</b>. Επανασύνδεση σε εξέλιξη…` : `⛔ ${cn.lab}. Οι αριθμοί είναι <b>παλιοί</b> (${agoTxt(cn.age)}) και δεν ενημερώνονται. Αυτόματη επανασύνδεση + πλήρης επαναφόρτωση μόλις επανέλθει.`;
   document.querySelectorAll("#p-intel .n,#p-intel table").forEach(x => x.style.opacity = cn.k === "off" ? .5 : 1);
 }
 
 /* ---------------- οικονομικό ημερολόγιο (υπάρχον events.json, μόνο ανάγνωση) ---------------- */
-let EVS = [];
-fetch("events.json?x=" + Math.floor(Date.now() / 36e5), { cache: "no-store" }).then(r => r.json()).then(j => { EVS = (j.events || []).map(e => ({ ...e, t: Date.parse(e.date) })).filter(e => fin(e.t)); eventBar() }).catch(() => { });
+let EVS = [], EVUPD = "";
+fetch("events.json?x=" + Math.floor(Date.now() / 36e5), { cache: "no-store" }).then(r => r.json()).then(j => { EVS = (j.events || []).map(e => ({ ...e, t: Date.parse(e.date) })).filter(e => fin(e.t)); EVUPD = j.updated ? new Date(j.updated).toLocaleDateString("el-GR", { day: "2-digit", month: "2-digit", timeZone: "Europe/Athens" }) : ""; eventBar(); macroUI() }).catch(() => { });
 function eventBar() {
   const now = Date.now(), rel = A === "GOLD" ? /USD|EUR|CNY/ : /USD/, e = EVS.filter(e => rel.test(e.country) && e.t > now - 30 * 6e4 && e.t < now + 180 * 6e4).sort((a, b) => a.t - b.t)[0], el = $("event");
   if (!e) { el.style.display = "none"; return }
@@ -441,46 +480,60 @@ function chips() {
 
 /* ---------------- γράφημα (πραγματικά κεριά) ---------------- */
 const TFK = { "1m": "b1", "5m": "b5", "15m": "b15", "1H": "b1h", "4H": "b4", "1D": "bd" };
+// παλέτα γραφήματος ανά ταυτότητα asset (Terminal 2300)
+const TH = {
+  BTC: { up: "#2ff5c0", dn: "#ff5b6e", acc: "#22e3ee", poc: "#c7a6ff", val: "#2ff5c0", nowBg: "#062f3a", nowSt: "#5ff3ff", nowTx: "#eafcff", txt: "#5f7a8f", grid: "rgba(110,220,255,.055)", vp: ["#7c4dff", "#22e3ee"], tagBg: "rgba(4,12,20,.9)" },
+  ETH: { up: "#2fe6c8", dn: "#ff5f72", acc: "#5ec8ff", poc: "#b9a2ff", val: "#3fe8d0", nowBg: "#0a2b52", nowSt: "#8fd6ff", nowTx: "#f0f8ff", txt: "#6f86ad", grid: "rgba(120,180,255,.07)", vp: ["#2f6bff", "#5ec8ff"], tagBg: "rgba(4,12,30,.9)" },
+  SOL: { up: "#14f195", dn: "#ff5f8a", acc: "#19fbd1", poc: "#c39bff", val: "#14f195", nowBg: "#1b1140", nowSt: "#c9a8ff", nowTx: "#f6f0ff", txt: "#8a7fb0", grid: "rgba(170,130,255,.06)", vp: ["#9945ff", "#14f195"], tagBg: "rgba(12,6,26,.9)" },
+  GOLD: { up: "#f6ecd0", dn: "#ff6a3d", acc: "#f5c563", poc: "#f5c563", val: "#e9c877", nowBg: "#f1dca6", nowSt: "#fff3cf", nowTx: "#1a1204", txt: "#8f7b4e", grid: "rgba(245,197,99,.06)", vp: ["#7a5a14", "#f5c563"], tagBg: "rgba(10,8,2,.92)", vol: "#c9a24a" } };
 function chart() {
-  const all = X[TFK[TF]] || [], C = all.slice(TF === "1D" ? -90 : -96); if (C.length < 5) { $("chart").innerHTML = `<text x="20" y="40" fill="#8b90b2" font-size="13">Ανεπαρκή δεδομένα για ${TF}</text>`; return }
-  const W = 400, H = 330, pr = 74, top = 14, vh = 40, bot = 8, cs = W - pr - 4, L = X, A1 = X.A;
-  const hi = Math.max(...C.map(c => c.h)), lo = Math.min(...C.map(c => c.l)), pad = (hi - lo) * .1, mx = hi + pad, mn = lo - pad, ph = H - top - bot - vh - 6;
-  const y = v => top + (mx - v) / (mx - mn) * ph, cw = (cs - 4) / C.length, X0 = i => 4 + i * cw + cw / 2, inR = v => fin(v) && v > mn && v < mx, xt = t => { const i = C.findIndex(c => c.t >= t); return i < 0 ? null : X0(i) - cw / 2 };
-  let s = `<defs><linearGradient id="dzm" x1="0" x2="1"><stop offset="0" stop-color="#34f5a4" stop-opacity=".06"/><stop offset="1" stop-color="#34f5a4" stop-opacity=".22"/></linearGradient><linearGradient id="szm" x1="0" x2="1"><stop offset="0" stop-color="#ff6b6b" stop-opacity=".05"/><stop offset="1" stop-color="#ff6b6b" stop-opacity=".18"/></linearGradient><linearGradient id="pb" x1="0" x2="1"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".05"/><stop offset=".15" stop-color="#8b5cf6" stop-opacity=".28"/><stop offset="1" stop-color="#8b5cf6" stop-opacity=".34"/></linearGradient><filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>`;
-  for (let i = 1; i < 6; i++) { const yy = top + ph * i / 6; s += `<line x1="0" x2="${cs}" y1="${yy}" y2="${yy}" stroke="rgba(255,255,255,.04)"/><text x="6" y="${yy - 3}" font-size="9.5" fill="#5f6487">${P(mx - (mx - mn) * i / 6)}</text>` }
+  const bw = $("cbox").clientWidth || 400, big = bw >= 560, W = big ? Math.min(980, Math.round(bw)) : 400, fsm = $("cbox").classList.contains("fs"), bh = $("cbox").clientHeight, H = !big ? 330 : (WIDE.matches && !fsm && bh > 300) ? Math.round(Math.min(700, bh - 8)) : Math.round(Math.max(360, Math.min(520, W * .5))), th = TH[A] || TH.BTC;
+  $("chart").setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const all = X[TFK[TF]] || [], C = all.slice(TF === "1D" ? -90 : big ? -150 : -96); if (C.length < 5) { $("chart").innerHTML = `<text x="20" y="40" fill="#8b90b2" font-size="13">Ανεπαρκή δεδομένα για ${TF}</text>`; return }
+  const pr = 78, top = 16, vh = big ? 54 : 40, bot = 8, cs = W - pr - 4, A1 = X.A, an = !document.body.classList.contains("noanim"), ph = d => an ? ` style="animation-delay:-${((Date.now() / 1000) % d).toFixed(2)}s"` : "";
+  const hi = Math.max(...C.map(c => c.h)), lo = Math.min(...C.map(c => c.l)), pad = (hi - lo) * .1, mx = hi + pad, mn = lo - pad, phh = H - top - bot - vh - 6;
+  const y = v => top + (mx - v) / (mx - mn) * phh, cw = (cs - 4) / C.length, X0 = i => 4 + i * cw + cw / 2, inR = v => fin(v) && v > mn && v < mx, xt = t => { const i = C.findIndex(c => c.t >= t); return i < 0 ? null : X0(i) - cw / 2 };
+  let s = `<defs><linearGradient id="dzm" x1="0" x2="1"><stop offset="0" stop-color="${th.up}" stop-opacity=".05"/><stop offset="1" stop-color="${th.up}" stop-opacity=".24"/></linearGradient><linearGradient id="szm" x1="0" x2="1"><stop offset="0" stop-color="${th.dn}" stop-opacity=".05"/><stop offset="1" stop-color="${th.dn}" stop-opacity=".2"/></linearGradient><linearGradient id="pb" x1="0" x2="1"><stop offset="0" stop-color="${th.poc}" stop-opacity=".04"/><stop offset=".15" stop-color="${th.poc}" stop-opacity=".24"/><stop offset="1" stop-color="${th.poc}" stop-opacity=".32"/></linearGradient><linearGradient id="vpg" x1="1" x2="0"><stop offset="0" stop-color="${th.vp[0]}" stop-opacity=".75"/><stop offset="1" stop-color="${th.vp[1]}" stop-opacity=".18"/></linearGradient><linearGradient id="shn" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>`;
+  const gy = big ? 8 : 6, gx = big ? 10 : 6; for (let i = 1; i < gy; i++) { const yy = top + phh * i / gy; s += `<line x1="0" x2="${cs}" y1="${yy}" y2="${yy}" stroke="${th.grid}"/><text x="6" y="${yy - 3}" font-size="9.5" fill="${th.txt}">${P(mx - (mx - mn) * i / gy)}</text>` }
+  for (let i = 1; i < gx; i++) { const xx = cs * i / gx; s += `<line x1="${xx}" x2="${xx}" y1="${top}" y2="${H - bot}" stroke="${th.grid}"/>` }
   const pills = [], pill = (v, t, c) => { if (inR(v)) pills.push({ y: y(v), t, c }) };
-  const dl = (v, c, w = 1.1, da = "6 5", op = .85) => inR(v) ? `<line x1="0" x2="${cs}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${da}" opacity="${op}"/>` : "";
+  const dl = (v, c, w = 1.1, da = "6 5", op = .85, k = "") => inR(v) ? `<line x1="0" x2="${cs}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${da}" opacity="${op}"${k}/>` : "";
   const tag = (v, t, c) => inR(v) ? `<text x="${cs - 4}" y="${y(v) - 5}" font-size="10.5" fill="${c}" text-anchor="end" font-weight="650">${t}</text>` : "";
-  if (OV.zn) for (const z of X.sd || []) { if (!inR(z.lo) && !inR(z.hi)) continue; const x0 = Math.max(0, xt(z.t) ?? 0), t = Math.min(z.hi, mx), b = Math.max(z.lo, mn);
-    s += `<rect x="${x0}" width="${cs - x0}" y="${y(t)}" height="${Math.max(3, y(b) - y(t))}" fill="url(#${z.dir > 0 ? "dzm" : "szm"})"/><text x="${x0 + 4}" y="${y(t) - 3}" font-size="9.5" fill="${z.dir > 0 ? "#34f5a4" : "#ff6b6b"}">${z.dir > 0 ? "Demand" : "Supply"}${z.tested ? " · δοκιμάστηκε" : ""}</text>` }
+  // προφίλ όγκου χθες (UTC) ως ιστόγραμμα στη δεξιά πλευρά — ίδια bins με τον υπολογισμό POC/VA
   const vp = X.vpY;
-  if (OV.va && vp) { if (inR(vp.poc)) { const b = (A1 || 0) * .1; s += `<rect x="${cs * .06}" width="${cs * .94}" y="${y(vp.poc + b)}" height="${Math.max(3, y(vp.poc - b) - y(vp.poc + b))}" fill="url(#pb)" rx="2"/>` }
-    s += dl(vp.poc, "#d9ccff", 1.2) + dl(vp.vah, "#6366f1", 1, "3 4", .7) + tag(vp.vah, "VAH χθες", "#8b8ff5") + dl(vp.val, "#34f5a4", 1.1, "6 5", .75); pill(vp.poc, "POC " + P(vp.poc), "#b69bff"); pill(vp.val, "VAL " + P(vp.val), "#34f5a4") }
+  if (OV.va && vp && vp.bins) { const vb = vp.bins.filter(b => inR(b[0])), vm = Math.max(...vp.bins.map(b => b[1]), 1e-9), mw = big ? 110 : 62, bh = Math.max(1.2, Math.abs(y(0) - y(vp.step)) - .6);
+    for (const b of vb) { const w = b[1] / vm * mw, isP = Math.abs(b[0] - vp.poc) < vp.step * .6; s += `<rect x="${cs - w}" y="${y(b[0]) - bh / 2}" width="${w}" height="${bh}" fill="${isP ? th.poc : "url(#vpg)"}" opacity="${isP ? .75 : .7}"/>` } }
+  let zi = 0;
+  if (OV.zn) for (const z of X.sd || []) { if (!inR(z.lo) && !inR(z.hi)) continue; const x0 = Math.max(0, xt(z.t) ?? 0), t = Math.min(z.hi, mx), b = Math.max(z.lo, mn), hh = Math.max(3, y(b) - y(t)), id = "zc" + (zi++), col = z.dir > 0 ? th.up : th.dn;
+    s += `<clipPath id="${id}"><rect x="${x0}" width="${cs - x0}" y="${y(t)}" height="${hh}"/></clipPath><rect class="zpulse"${ph(3.6)} x="${x0}" width="${cs - x0}" y="${y(t)}" height="${hh}" fill="url(#${z.dir > 0 ? "dzm" : "szm"})"/><line x1="${x0}" x2="${cs}" y1="${y(t)}" y2="${y(t)}" stroke="${col}" stroke-opacity=".45" stroke-width=".8"/><line x1="${x0}" x2="${cs}" y1="${y(t) + hh}" y2="${y(t) + hh}" stroke="${col}" stroke-opacity=".45" stroke-width=".8"/>${an ? `<g clip-path="url(#${id})"><rect class="zsheen"${ph(5)} x="${-cs * .3}" width="${cs * .3}" y="${y(t)}" height="${hh}" fill="url(#shn)" style="--tx:${(cs * 1.3).toFixed(0)}px;animation-delay:-${((Date.now() / 1000 + zi * 1.7) % 5).toFixed(2)}s"/></g>` : ""}<text x="${x0 + 4}" y="${y(t) - 3}" font-size="9.5" fill="${col}">${z.dir > 0 ? "Demand" : "Supply"}${z.tested ? " · δοκιμάστηκε" : ""}</text>` }
+  if (OV.va && vp) { if (inR(vp.poc)) { const b = (A1 || 0) * .1; s += `<rect class="zpulse"${ph(3.6)} x="${cs * .06}" width="${cs * .94}" y="${y(vp.poc + b)}" height="${Math.max(3, y(vp.poc - b) - y(vp.poc + b))}" fill="url(#pb)" rx="2"/>` }
+    s += dl(vp.poc, th.poc, 1.2) + dl(vp.vah, th.acc, 1, "3 4", .6) + tag(vp.vah, "VAH χθες", th.acc) + dl(vp.val, th.val, 1.1, "6 5", .75); pill(vp.poc, "POC " + P(vp.poc), th.poc); pill(vp.val, "VAL " + P(vp.val), th.val) }
   if (OV.pd && X.pd) s += dl(X.pd.h, "#9aa0c8", 1, "2 3") + tag(X.pd.h, "PDH", "#9aa0c8") + dl(X.pd.l, "#9aa0c8", 1, "2 3") + tag(X.pd.l, "PDL", "#9aa0c8");
-  if (OV.eq) for (const e of X.eq || []) s += dl(e.p, e.kind === "eqh" ? "#ff6b6b" : "#34f5a4", 1, "2 3") + tag(e.p, (e.kind === "eqh" ? "EQH" : "EQL") + (e.swept ? " · swept" : ""), e.kind === "eqh" ? "#ff8a8a" : "#5ff7b8");
+  if (OV.eq) for (const e of X.eq || []) s += dl(e.p, e.kind === "eqh" ? th.dn : th.up, 1.1, "5 4", .9, ` class="zflow"${ph(1.6)}`) + tag(e.p, (e.kind === "eqh" ? "EQH" : "EQL") + (e.swept ? " · swept" : ""), e.kind === "eqh" ? th.dn : th.up);
   if (OV.ses) for (const z of X.ses || []) if (z.started && fin(z.hi)) s += dl(z.hi, "#ffc247", 1, "2 3") + tag(z.hi, z.n + " H", "#ffc247") + dl(z.lo, "#ffc247", 1, "2 3") + tag(z.lo, z.n + " L", "#ffc247");
   if (OV.bos) { const sk = { "1m": "15m", "5m": "15m", "15m": "15m", "1H": "1H", "4H": "4H", "1D": "1D" }[TF], st = X.st[sk];
-    if (st && st.ok) for (const e of st.ev.slice(-3)) { if (!inR(e.p)) continue; const x0 = xt(e.t - 1) ?? 0, cc = e.dir > 0 ? "#34f5a4" : "#ff6b6b";
+    if (st && st.ok) for (const e of st.ev.slice(-3)) { if (!inR(e.p)) continue; const x0 = xt(e.t - 1) ?? 0, cc = e.dir > 0 ? th.up : th.dn;
       s += `<line x1="${Math.max(0, x0 - 30)}" x2="${cs}" y1="${y(e.p)}" y2="${y(e.p)}" stroke="${cc}" stroke-dasharray="2 3"/><text x="${Math.max(2, x0 - 28)}" y="${y(e.p) + (e.dir > 0 ? -4 : 12)}" font-size="10" fill="${cc}" font-weight="750">${e.type === "CHOCH" ? "CHoCH" : "BOS"} ${sk}</text>` } }
   const vmx = Math.max(...C.map(c => c.v)), vb = H - bot;
-  C.forEach((c, i) => { const hh = c.v / vmx * vh; s += `<rect x="${X0(i) - cw * .34}" y="${vb - hh}" width="${cw * .68}" height="${hh}" fill="${c.c >= c.o ? "#34f5a4" : "#ff6b6b"}" opacity=".45"/>` });
-  C.forEach((c, i) => { const col = c.c >= c.o ? "#34f5a4" : "#ff6b6b", live = c.ct >= Date.now(); s += `<g${live ? ' opacity=".85"' : ""}><line x1="${X0(i)}" x2="${X0(i)}" y1="${y(c.h)}" y2="${y(c.l)}" stroke="${col}" stroke-width="1.1"/><rect x="${X0(i) - cw * .34}" width="${cw * .68}" y="${y(Math.max(c.o, c.c))}" height="${Math.max(1.4, Math.abs(y(c.o) - y(c.c)))}" fill="${col}" rx=".8"/></g>` });
-  const last = C[C.length - 1].c, yy = y(last);
-  s += `<line x1="0" x2="${cs}" y1="${yy}" y2="${yy}" stroke="#a78bfa" stroke-width="1.2" stroke-dasharray="1.5 3"/><circle cx="${X0(C.length - 1)}" cy="${yy}" r="3" fill="#c4b0ff"><animate attributeName="r" values="3;8;3" dur="2.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.15;1" dur="2.2s" repeatCount="indefinite"/></circle>`;
+  C.forEach((c, i) => { const hh = c.v / vmx * vh; s += `<rect x="${X0(i) - cw * .34}" y="${vb - hh}" width="${cw * .68}" height="${hh}" fill="${th.vol || (c.c >= c.o ? th.up : th.dn)}" opacity="${th.vol ? (c.c >= c.o ? .55 : .3) : .45}"/>` });
+  C.forEach((c, i) => { const col = c.c >= c.o ? th.up : th.dn, live = c.ct >= Date.now(); s += `<g${live ? ' opacity=".85"' : ""}><line x1="${X0(i)}" x2="${X0(i)}" y1="${y(c.h)}" y2="${y(c.l)}" stroke="${col}" stroke-width="1.1"/><rect x="${X0(i) - cw * .34}" width="${cw * .68}" y="${y(Math.max(c.o, c.c))}" height="${Math.max(1.4, Math.abs(y(c.o) - y(c.c)))}" fill="${col}" rx=".8"/></g>` });
+  const last = fin(X.last) ? X.last : C[C.length - 1].c, yy = Math.max(top, Math.min(top + phh, y(last))), lx = X0(C.length - 1);   // ετικέτα τιμής = η ΙΔΙΑ τιμή με την κεφαλίδα (X.last)
+  s += `<line x1="0" x2="${cs}" y1="${yy}" y2="${yy}" stroke="${th.nowSt}" stroke-width="1.1" stroke-dasharray="1.5 3" opacity=".9"/><circle class="pring"${ph(2.2)} cx="${lx}" cy="${yy}" r="7" fill="none" stroke="${th.nowSt}" stroke-width="1.2"/><circle cx="${lx}" cy="${yy}" r="2.8" fill="${th.nowSt}"/>`;
   pills.push({ y: yy, t: P(last), now: 1 }); pills.sort((a, b) => a.y - b.y); for (let i = 1; i < pills.length; i++) if (pills[i].y - pills[i - 1].y < 22) pills[i].y = pills[i - 1].y + 22;
-  for (const q of pills) { const w = q.now ? Math.max(66, q.t.length * 8 + 14) : Math.max(56, q.t.length * 6.2 + 14), x0 = W - w - 2;
-    s += q.now ? `<rect x="${x0}" y="${q.y - 12}" width="${w}" height="24" rx="8" fill="#8b5cf6" filter="url(#gl)" opacity=".85"/><rect x="${x0}" y="${q.y - 12}" width="${w}" height="24" rx="8" fill="#5b3fd6" stroke="#d6c9ff"/><text x="${x0 + w / 2}" y="${q.y + 4.5}" font-size="13" fill="#fff" font-weight="800" text-anchor="middle">${q.t}</text>`
-      : `<rect x="${x0}" y="${q.y - 10}" width="${w}" height="20" rx="7" fill="rgba(10,8,22,.85)" stroke="${q.c}" stroke-opacity=".8"/><text x="${x0 + w / 2}" y="${q.y + 4}" font-size="10.5" fill="#eef2ff" font-weight="650" text-anchor="middle">${q.t}</text>` }
+  const hex = (x0, x1, yc, h) => `M${x0},${yc} L${x0 + 7},${yc - h} L${x1 - 4},${yc - h} L${x1},${yc - h + 4} L${x1},${yc + h - 4} L${x1 - 4},${yc + h} L${x0 + 7},${yc + h} Z`;
+  for (const q of pills) { const w = q.now ? Math.max(68, q.t.length * 8 + 18) : Math.max(60, q.t.length * 6.2 + 18), x0 = W - w - 2, x1 = W - 2;
+    s += q.now ? `<path d="${hex(x0, x1, q.y, 12)}" fill="${th.nowSt}" filter="url(#gl)" opacity=".6"/><path d="${hex(x0, x1, q.y, 12)}" fill="${th.nowBg}" stroke="${th.nowSt}" stroke-width="1.2"/><text x="${x0 + w / 2 + 2}" y="${q.y + 4.5}" font-size="13" fill="${th.nowTx}" font-weight="800" text-anchor="middle" id="nowTag">${q.t}</text>`
+      : `<path d="${hex(x0, x1, q.y, 10)}" fill="${th.tagBg}" stroke="${q.c}" stroke-opacity=".85"/><text x="${x0 + w / 2 + 2}" y="${q.y + 4}" font-size="10.5" fill="#eef2ff" font-weight="650" text-anchor="middle">${q.t}</text>` }
   s += `<g id="xh" style="display:none"><line id="xv" y1="${top}" y2="${H - bot}" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 3"/><line id="xhh" x1="0" x2="${cs}" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 3"/></g>`;
-  $("chart").innerHTML = s; CH = { C, X0, y, cw };
-  const lc = C[C.length - 1]; $("ccap").textContent = `${TF} · ${C.length} κεριά · τελευταίο ${lc.ct >= Date.now() ? "σε εξέλιξη" : "κλεισμένο"} · VA/POC = χθες (UTC)`;
+  $("chart").innerHTML = s; CH = { C, X0, y, cw, W };
+  const lc = C[C.length - 1]; $("ccap").textContent = `${TF} · ${C.length} κεριά · τελευταίο ${lc.ct >= Date.now() ? "σε εξέλιξη" : "κλεισμένο"} · VA/POC και ιστόγραμμα όγκου = χθες (UTC)`;
   if (!CROSS) showOHLC(C.length - 1, false);
 }
 let CROSS = false;
 function showOHLC(i, cross) { if (!CH) return; const c = CH.C[i]; if (!c) return; $("ohlc").innerHTML = `${cross ? hm(c.t) + " · " : ""}O <b>${P(c.o)}</b> H <b>${P(c.h)}</b> L <b>${P(c.l)}</b> C <b class="${c.c >= c.o ? "up" : "dn"}">${P(c.c)}</b>`;
   const g = document.getElementById("xh"); if (!g) return; g.style.display = cross ? "" : "none"; if (!cross) return;
   const x = CH.X0(i), yy = CH.y(c.c); document.getElementById("xv").setAttribute("x1", x); document.getElementById("xv").setAttribute("x2", x); document.getElementById("xhh").setAttribute("y1", yy); document.getElementById("xhh").setAttribute("y2", yy) }
-function onPtr(e) { if (!CH) return; CROSS = true; const r = $("chart").getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 400, i = Math.max(0, Math.min(CH.C.length - 1, Math.round((x - 4 - CH.cw / 2) / CH.cw))); showOHLC(i, true) }
+function onPtr(e) { if (!CH) return; CROSS = true; const r = $("chart").getBoundingClientRect(), x = (e.clientX - r.left) / r.width * (CH.W || 400), i = Math.max(0, Math.min(CH.C.length - 1, Math.round((x - 4 - CH.cw / 2) / CH.cw))); showOHLC(i, true) }
 $("chart").addEventListener("pointermove", onPtr); $("chart").addEventListener("pointerdown", onPtr);
 $("chart").addEventListener("pointerleave", () => { CROSS = false; CH && showOHLC(CH.C.length - 1, false) });
 
@@ -494,13 +547,14 @@ function flow() {
   if (hE < kE) why += ` — <b class="wa">η πηγή δεν έχει δημοσιεύσει ακόμα το ${hm(kE)}</b> (το δημοσιεύει με καθυστέρηση${fin(X.srcLag) ? `· το προηγούμενο ήρθε ${Math.round(X.srcLag / 1e3)}″ μετά το όριο` : ""})`;
   why += f.prov ? `. Το ΔOI έως ${hm(f.end)} βγαίνει από <b>στιγμιότυπο του ζωντανού OI στο όριο</b> (σημειώνεται ~) και αντικαθίσταται μόλις έρθει το επίσημο.` : hE < kE ? `. Η ροή μένει στο ${hm(f.end)} για να έχουν τιμή, delta και OI το ίδιο όριο.` : ".";
   $("flowCap").innerHTML = `${why}<br>Εφαρμογή: τελευταίος έλεγχος πηγής OI πριν ${agoTxt(appAge)} · ΔOI σε ποσότητα (νομίσματα) · Delta = επιθετικές αγορές − πωλήσεις (USDT)`;
-  const e = X.ev, rd = X.read; $("rpt").innerHTML = `${rd.title} <small>· 1ω</small>`;
+  const e = X.ev, rd = X.read; $("rpt").innerHTML = `${rd.title} <small>· 1ω</small>`; $("rsub").textContent = rd.short || "";
   const g = (v, c1, c2) => !fin(v) ? "" : `<i style="${v >= 0 ? `left:50%;width:${v * 50}%` : `left:${50 + v * 50}%;width:${-v * 50}%`};background:${v >= 0 ? c1 : c2};box-shadow:0 0 10px ${v >= 0 ? c1 : c2}"></i>`;
   $("evr").innerHTML = `<div class="t">${rd.title}</div><div class="s">${rd.short}</div>${e ? `
    <div class="gauge"><span>Επιθετικότητα</span><div class="gtrack">${g(e.agg, "#34f5a4", "#ff6b6b")}</div><b class="${cls(e.agg)}" style="text-align:right">${Math.abs(e.agg) < .25 ? "—" : e.agg > 0 ? "αγορ." : "πωλ."}</b></div>
    <div class="gauge"><span>Αποτέλεσμα</span><div class="gtrack">${g(e.res, "#34f5a4", "#ff6b6b")}</div><b class="${cls(e.res)}" style="text-align:right">${Math.abs(e.res) < .15 ? "μηδέν" : e.res > 0 ? "άνοδος" : "πτώση"}</b></div>
    <div class="cap" style="margin-top:8px">1ω κλεισμένη · κλίμακα = 2× μέσου όρου 24ω (${e.nH} ωρών)</div>` : ""}`;
-  $("rfull").innerHTML = `<div class="lbl">Μέτρηση</div>${rd.m.join(" ") || "—"}<div class="lbl">Ερμηνεία</div>${rd.e.join(" ")}<div class="lbl">Επιβεβαίωση</div>${rd.conf || "—"}<div class="lbl">Ακύρωση</div>${rd.inv || "—"}`;
+  $("rfull").innerHTML = `<div class="lbl">Μέτρηση</div>${rd.m.join(" ") || "—"}<div class="lbl">Ερμηνεία</div>${rd.e.join(" ")}` + (rd.hyp === "καμία" ? `<div class="lbl">Υπόθεση</div>Καμία — η εικόνα είναι ουδέτερη. Οι προϋποθέσεις παρουσιάζονται χωριστά:<div class="lbl up">Για ανοδική εξέλιξη</div>${(rd.neutral && rd.neutral.bull) || "—"}<div class="lbl dn">Για καθοδική εξέλιξη</div>${(rd.neutral && rd.neutral.bear) || "—"}`
+    : `<div class="lbl">Υπόθεση</div><b class="${rd.hyp === "ανοδική" ? "up" : "dn"}">${rd.hyp === "ανοδική" ? "Ανοδική" : "Καθοδική"}</b> — από την ανάγνωση «${rd.title}»<div class="lbl">Επιβεβαίωση της ${rd.hyp === "ανοδική" ? "ανοδικής" : "καθοδικής"} υπόθεσης</div>${rd.conf || "—"}<div class="lbl">Ακύρωση της ${rd.hyp === "ανοδική" ? "ανοδικής" : "καθοδικής"} υπόθεσης</div>${rd.inv || "—"}`);
 }
 function flowDetail(i) {
   const det = $("fdet"); if (FLOWSEL === i) { FLOWSEL = null; det.classList.remove("open"); flow(); return }
@@ -519,7 +573,18 @@ function fdetail() {
 }
 
 /* ---------------- OI 5′ ---------------- */
+// Οπτική απόδοση ΔOI των 6 τελευταίων κλεισμένων 5λέπτων — ίδια νούμερα με τον πίνακα· ό,τι λείπει μένει κενό («—»), ποτέ 0
+function oiViz() {
+  const el = $("oiviz"), rows = (X.oiRows || []).slice(-6); if (!rows.length) { el.innerHTML = `<div class="load">Αναμονή OI…</div>`; return }
+  const mx = Math.max(...rows.map(r => Math.abs(r.doi)).filter(fin), 1e-9), base = X.oiBase;
+  el.className = "oiviz v" + A; el.innerHTML = rows.map((r, i) => { const ok = fin(r.doi), f = ok ? Math.max(.08, Math.abs(r.doi) / mx) : 0, neg = ok && r.doi < 0, un = ok && fin(base) && Math.abs(r.doi) > 2.2 * base, lab = ok ? (r.prov ? "~" : "") + pct(r.doi, 3) : "—";
+    let sh; if (A === "ETH") { const n = ok ? Math.max(1, Math.round(f * 8)) : 0; sh = `<i class="cells">${Array.from({ length: 8 }, (_, j) => `<s class="${j < n ? "on" : ""}"></s>`).join("")}</i>` }
+    else if (A === "GOLD") { const th = Math.PI * (1 - f), dx = (30 + 23 * Math.cos(th)).toFixed(2), dy = (31 - 23 * Math.sin(th)).toFixed(2); sh = `<svg viewBox="0 0 60 38" class="gau"><path class="gk" d="M4 31 A26 26 0 0 1 56 31" pathLength="100"/><path class="gt" d="M7 31 A23 23 0 0 1 53 31"/>${ok ? `<path class="gv" d="M7 31 A23 23 0 0 1 53 31" pathLength="100" stroke-dasharray="${(f * 100).toFixed(1)} 100"/><circle class="gd" cx="${dx}" cy="${dy}" r="2.6"/>` : ""}</svg>` }
+    else if (A === "SOL") sh = `<i class="pillar"></i>`; else sh = `<i class="prism"><s></s><u></u></i>`;
+    return `<div class="oc ${neg ? "neg" : "pos"}${ok ? "" : " na"}${r.prov ? " prov" : ""}${un ? " un" : ""}" style="--f:${f.toFixed(3)};--i:${i}"><b class="n">${lab}${un ? '<span class="wa">◆</span>' : ""}</b><div class="ob">${sh}</div><time class="n">${hm(r.t)}</time></div>` }).join("");
+}
 function oi() {
+  oiViz();
   if (!X.oiRows) { $("oit").tBodies[0].innerHTML = `<tr><td colspan="4" class="mu">Αναμονή OI…</td></tr>`; return }
   const rows = X.oiRows.slice(-OIN), base = X.oiBase, mx = Math.max(...rows.map(r => Math.abs(r.doi)).filter(fin), 1e-6);
   $("oisub").textContent = `${OIN} κλεισμένα 5λεπτα · μεταβολή ποσότητας OI (νομίσματα), όχι $${X.oiProv && X.oiProv.size ? " · ~ = προσωρινό (η πηγή δεν δημοσίευσε ακόμα)" : ""}`;
@@ -539,9 +604,9 @@ function ladder() {
   if (!X.top) { $("ladder").innerHTML = `<div class="load">Αναμονή δεδομένων…</div>`; return }
   const col = { liq: "var(--coral)", vp: "var(--amb)", tech: "var(--in)", book: "var(--mint)" }, all = [...X.top.up, ...X.top.dn], mxs = Math.max(...all.map(m => m.score), 1);
   const st = m => m.acc && (!m.sweep || m.acc.t > m.sweep.t) ? `<span class="flag ${m.side > 0 ? "up" : "dn"}">acceptance ${hm(m.acc.t)}</span>` : m.sweep ? `<span class="flag vi">sweep ${hm(m.sweep.t)}</span>` : "";
-  const row = m => `<div class="lrow"><div class="p n">${P(m.p)}</div><div class="meter"><i style="width:${Math.max(8, m.score / mxs * 100)}%;background:${col[m.kind]}"></i></div><div class="why" style="color:${col[m.kind]}">${m.labs[0]}${st(m)}</div>
-    <div class="sm">${pct(m.pct)} · ${m.dist > 0 ? "+" : ""}${m.dist.toFixed(2)} ATR(1H) · ${m.labs.join(" + ")}${m.kind === "book" ? ` · ${usd(m.q * m.p).replace("+", "")} ορατά τώρα — δυναμικό, μπορεί να αποσυρθεί` : ` · αντιδράσεις 3 ημ.: ${m.react || 0} · ${m.sweep ? `sweep ${hm(m.sweep.t)} (φιτίλι ${P(m.sweep.x)})` : "χωρίς sweep 24ω"} · ${m.acc ? `acceptance ${hm(m.acc.t)}` : "χωρίς acceptance 24ω"}`}<br>Βαθμός ${m.score.toFixed(1)} · πηγές: ${[...m.kinds].join(", ")}</div></div>`;
-  $("ladder").innerHTML = X.top.up.map(row).join("") + `<div class="lrow now"><div class="p n">${P(X.last)}</div><div class="meter"><i style="width:44%;background:linear-gradient(90deg,var(--in),var(--vi2))"></i></div><div class="why vi">Τώρα</div></div>` + X.top.dn.map(row).join("");
+  const row = m => `<div class="lrow"><div class="p n">${P(m.p)}</div><div class="meter"><i style="width:${Math.max(8, m.score / mxs * 100)}%;background:${col[m.kind]}"></i></div><div class="why" style="color:${col[m.kind]}">${m.labs[0]}${m.conv ? `<span class="flag mu" title="σύγκλιση επιπέδων">+${m.conv.n - 1}</span>` : ""}${st(m)}</div>
+    <div class="sm">${pct(m.pct)} · ${m.dist > 0 ? "+" : ""}${m.dist.toFixed(2)} ATR(1H) · ${m.src && m.src.length > 1 ? m.src.map(q => `${q.lab} ${P(q.p)}`).join(" + ") : m.labs.join(" + ")}${m.conv ? ` · <b>Ζώνη σύγκλισης ${P(m.conv.lo)}–${P(m.conv.hi)}</b> (${m.conv.n} επίπεδα· η τιμή της γραμμής είναι του ${m.labs[0]})` : ""}${m.kind === "book" ? ` · ${usd(m.q * m.p).replace("+", "")} ορατά τώρα — δυναμικό, μπορεί να αποσυρθεί` : ` · αντιδράσεις 3 ημ.: ${m.react || 0} · ${m.sweep ? `sweep ${hm(m.sweep.t)} (φιτίλι ${P(m.sweep.x)})` : "χωρίς sweep 24ω"} · ${m.acc ? `acceptance ${hm(m.acc.t)}` : "χωρίς acceptance 24ω"}`}<br>Βαθμός ${m.score.toFixed(1)} · πηγές: ${[...m.kinds].join(", ")}</div></div>`;
+  $("ladder").innerHTML = X.top.up.map(row).join("") + `<div class="lrow now"><div class="p n" id="nowPx">${P(X.last)}</div><div class="meter"><i style="width:44%;background:linear-gradient(90deg,var(--in),var(--vi2))"></i></div><div class="why vi">Τώρα</div></div>` + X.top.dn.map(row).join("");
 }
 function changes() { const e = X.chg || []; $("changes").innerHTML = e.length ? e.map(x => `<li><time class="n">${hm(x.t)}</time><span class="${x.c}">${x.x}</span></li>`).join("") : `<li><time>—</time><span class="mu">Τίποτα ουσιαστικό τις τελευταίες 8 ώρες</span></li>` }
 function watch() {
@@ -574,24 +639,98 @@ function sessUI() {
 }
 function handUI(S) { return `<div class="sec"><div class="h"><h2 style="font-size:18px">Παράδοση</h2><small>τι πέρασε στην επόμενη</small></div><div class="gcard" style="padding:14px">${S.handoff.map(h => `<div style="padding:7px 0"><span class="mu" style="font-size:12px">${h.k}</span><div style="font-size:14.5px">${h.x || '<span class="na">δεν έχει ξεκινήσει</span>'}</div></div>`).join("")}</div></div>` }
 
+/* ---------------- Radar (PHASE 3D): εμφάνιση της κοινής μηχανής SM-1/SM-2 ---------------- */
+const RST = ["WATCH", "APPROACHING", "ARMED", "TRIGGERED", "ACTIVE", "COMPLETED"], RBAD = ["INVALIDATED", "EXPIRED", "TOO LATE"];
+const stCol = st => st === "ARMED" ? "var(--amb)" : RBAD.includes(st) ? "var(--coral)" : st === "COMPLETED" ? "var(--mut)" : st === "TRIGGERED" || st === "ACTIVE" ? "var(--mint)" : "var(--vi2)";
+function radarUI(force) {
+  const G = window.TG2R; if (!G) return; const R = G.R, lead = G.leader(), rr = G.userRR(), sym = CORE.ASSETS[A].s, pg = $("p-radar");
+  // συμφωνία: επιλεγμένο asset = asset μηχανής = σύμβολο δεδομένων μηχανής = σύμβολο ροής — αλλιώς ΜΟΝΟ «φόρτωση», καμία κάρτα
+  const ok = R.ok && R.ready && R.sym === sym && R.X && R.X.s === sym && G.agree() && CORE.C.asset === A;
+  if (!ok) { if (pg.dataset.sym || force) { pg.dataset.sym = ""; $("rdZones").innerHTML = ""; $("rdAlerts").innerHTML = ""; $("rdSetups").innerHTML = `<div class="load">Φόρτωση ${A}…</div>` }
+    $("rdStatus").innerHTML = `<b class="wa">${R.why && R.why !== "φόρτωση" ? R.why : "φόρτωση " + A + "…"}</b> · μηχανή, δεδομένα και κάρτες εμφανίζονται μόλις συμφωνήσουν με το ${A}`; return }
+  if (!pg.classList.contains("on") && pg.dataset.sym === sym) return;
+  pg.dataset.sym = sym; const ls2 = lead ? null : G.leaderSym(), other = ls2 && ls2 !== sym ? Object.keys(CORE.ASSETS).find(k => CORE.ASSETS[k].s === ls2) || ls2 : null;
+  $("rdStatus").innerHTML = `Ίδια μηχανή με την Classic (SM-1/SM-2, καμία αλλαγή κανόνων) · ${lead ? '<b class="up">τρέχει εδώ</b>' : `<b class="wa">η μηχανή τρέχει σε άλλη ανοιχτή σελίδα (Classic/V2)</b> — εδώ μόνο εμφάνιση · ${other ? `<b class="dn">η άλλη σελίδα παρακολουθεί ${other}: τα setups του ${A} ΔΕΝ παρακολουθούνται τώρα</b>` : `τα setups του ${A} προχωρούν μόνο αν και η άλλη σελίδα είναι στο ${A}`}`} · ${sym} · τελευταίο βήμα πριν ${agoTxt(Date.now() - R.t)} · ειδοποιήσεις browser: ${G.notifyOn() ? "ενεργές" : "ανενεργές"} (ρύθμιση στην Classic)${window.__tg2prod ? "" : ' · <span class="wa">δοκιμαστικό περιβάλλον: οι καταγραφές σημειώνονται εκτός στατιστικών</span>'}`;
+  $("rdRR").textContent = `SM-1 / SM-2 · φίλτρο σου ≥ ${String(rr).replace(".", ",")} · baseline 1,5`;
+  const zones = (R.RD2 || []).filter(z => z.st !== "INVALIDATED");
+  $("rdZones").innerHTML = zones.length ? zones.map(z => { const L = z.dir > 0, ok = z.rrPlan >= 1.5, mine = z.rrPlan >= rr;
+    return `<div class="card setup ${L ? "L" : "S"}" style="${ok ? "" : "opacity:.6"}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16.5px" class="${L ? "up" : "dn"}">${L ? "LONG" : "SHORT"} · ${String((z.z.labs || [])[0] || "").replace(/\s*\(.*\)/, "")}</b><span class="st-pill" style="color:${stCol(z.st === "ΣΤΗ ΖΩΝΗ" ? "ARMED" : z.st)};border-color:currentColor">${z.st}</span></div>
+     <div class="kv n" style="margin-top:10px"><div><span>Ζώνη</span><b>${P(z.zoneA)}–${P(z.zoneB)}</b></div><div><span>Ακύρωση</span><b class="dn">${P(z.inv)}</b></div><div><span>Στόχος 1</span><b class="up">${z.t1 ? P(z.t1.p) : "—"}</b></div><div><span>R/R σχεδίου</span><b class="${ok ? "" : "dn"}">${fin(z.rrPlan) ? z.rrPlan.toFixed(2).replace(".", ",") : "—"}</b></div></div>
+     <div class="cap" style="margin-top:8px">${z.why || ""} · ${fin(z.distA) ? Math.abs(z.distA).toFixed(1) + " ATR από τη ζώνη" : ""}${!ok ? ' · <b class="dn">κάτω από το baseline 1,5 — δεν γίνεται setup</b>' : !mine ? ` · <b class="wa">κάτω από το φίλτρο σου ≥${String(rr).replace(".", ",")}</b> (καταγράφεται στο baseline)` : ""}${z.warn ? `<br><span class="wa">⚠ ${z.warn}</span>` : ""}</div></div>` }).join("")
+    : `<div class="gcard" style="padding:14px"><b class="mu">NO TRADE</b><div class="cap">Δεν υπάρχει σημαντικό επίπεδο σε λογική απόσταση — περιμένουμε.</div></div>`;
+  const all = G.setups(), FIN = G.FINAL(), act = all.filter(x => !FIN.includes(x.st)), done = all.filter(x => FIN.includes(x.st)).slice(-5).reverse();
+  const card = x => { const L = x.dir > 0, bad = RBAD.includes(x.st), idx = RST.indexOf(x.st), e = x.entry, h = (x.hist || []).slice(-4);
+    return `<div class="card setup ${L ? "L" : "S"}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px" class="${L ? "up" : "dn"}"><span class="chip" style="margin-right:6px">${x.ver || "SM-1"}${(x.ver || "SM-1") === "SM-2" ? " σκιώδες" : ""}</span>${L ? "LONG" : "SHORT"} · ${P(x.zoneA)}–${P(x.zoneB)}</b><span class="st-pill" style="color:${stCol(x.st)};border-color:currentColor">${x.st}</span></div>
+     <div class="prog ${bad ? "bad" : ""}">${RST.map((q, i) => `<span class="${bad || i <= idx ? "on" : ""}"></span>`).join("")}</div><div class="plab"><span>WATCH</span><span>ARMED</span><span>ACTIVE</span><span>DONE</span></div>
+     <div class="kv n" style="margin-top:8px"><div><span>Επίπεδα</span><b style="font-size:13.5px">${(x.labs || []).slice(0, 2).map(l => String(l).replace(/\s*\(.*\)/, "")).join(" + ") || "—"}</b></div><div><span>Ακύρωση / Στόχος</span><b><span class="dn">${P(x.inv)}</span> / <span class="up">${P(x.t1)}</span></b></div>
+     ${e ? `<div><span>Είσοδος (${hm(e.t)})</span><b>${P(e.px)}</b></div><div><span>Stop · TP1 / TP2</span><b><span class="dn">${P(e.stop)}</span> · <span class="up">${P(e.tp)}${fin(e.tp2) ? " / " + P(e.tp2) : ""}</span></b></div><div><span>R/R στο trigger</span><b>${fin(e.rr) ? e.rr.toFixed(2).replace(".", ",") : "—"} ${e.rr >= rr ? '<span class="up">✔ φίλτρο σου</span>' : '<span class="wa">✖ κάτω από το φίλτρο σου</span>'}</b></div><div><span>Αποτέλεσμα</span><b class="${cls(x.R)}">${fin(x.R) ? (x.R > 0 ? "+" : "") + x.R.toFixed(2).replace(".", ",") + "R" : "σε εξέλιξη"}</b></div>` : ""}</div>
+     <div class="cap" style="margin-top:8px">${h.map(q => `${hm(q.t)} ${q.st}`).join(" → ")}${h.length ? " · " + (h[h.length - 1].why || "") : ""}${x.st === "ARMED" ? " · <b>δεν είναι εντολή — θέλει το δικό σου trigger</b>" : ""}</div></div>` };
+  $("rdSetups").innerHTML = (act.length ? act.map(card).join("") : `<div class="gcard" style="padding:14px"><span class="mu">Κανένα ενεργό setup για ${A}.</span></div>`) + (done.length ? `<div class="lbl" style="margin:14px 0 8px">Πρόσφατα ολοκληρωμένα</div>` + done.map(card).join("") : "");
+  const al = G.alerts(); $("rdAlerts").innerHTML = al.length ? al.map(a => `<li><time class="n">${hm(a.t)}</time><span>${a.txt}<br><span class="mu" style="font-size:12.5px">${a.why || ""}</span></span></li>`).join("") : `<li><time>—</time><span class="mu">Καμία ειδοποίηση για ${A}</span></li>`;
+}
+if (window.TG2R) { let lastR = 0; window.TG2R.on(now => { const n = Date.now(); if (now) { radarUI(true); return } if (n - lastR > 950 || !$("p-radar").dataset.sym) { lastR = n; const sy = scrollY; radarUI(); if (Math.abs(scrollY - sy) > 2) scrollTo(0, sy) } }) }
+
 /* ---------------- κύκλος ---------------- */
 let busy = false, pend = false, lastAsm = 0;
 function rebuild(force) {
   const now = Date.now(); if (!force && now - lastAsm < 4000) { if (!pend) { pend = true; setTimeout(() => { pend = false; rebuild(true) }, 4000 - (now - lastAsm)) } return }
-  lastAsm = now; const r = CORE.raw(); if (!r.m5 || !r.m1) return;
-  try { X = C2.assemble({ ...r, price: r.m1.length ? +r.m1[r.m1.length - 1][4] : NaN }, now); X.asset = A }
+  if (!CORE.C.ready || CORE.C.asset !== A) return;                       // το asset φορτώνει ακόμα: δεν ζωγραφίζεται τίποτα
+  lastAsm = now; const r = CORE.raw(), gen = CORE.C.gen; if (!r.m5 || !r.m1 || !r.t24 || r.t24.symbol !== CORE.ASSETS[A].s) return;   // το σύμβολο της απάντησης πρέπει να είναι του επιλεγμένου asset
+  try { const Y = C2.assemble({ ...r, price: r.m1.length ? +r.m1[r.m1.length - 1][4] : NaN }, now); if (gen !== CORE.C.gen || CORE.C.asset !== A) return; X = Y; X.asset = A; X.sym = CORE.ASSETS[A].s }
   catch (e) { CORE.C.err.push({ t: now, m: "assemble: " + e.message }); return }
   const sy = scrollY; struct(); chips(); chart(); flow(); fdetail(); oi(); ladder(); changes(); watch(); sessUI(); eventBar(); header();
+  document.body.dataset.ready = "1"; $("p-intel").dataset.sym = X.sym; $("p-sess").dataset.sym = X.sym;
   if (Math.abs(scrollY - sy) > 2) scrollTo(0, sy);   // καμία αναπήδηση
 }
-CORE.on(t => { if (t === "tick") { header(); if (X) rebuild(false) } else if (t === "conn") header(); else if (t === "data") rebuild(true); else if (t === "loading") { $("upd").textContent = "φόρτωση " + A + "…" } });
+// Κάθε νέα τιμή: ΜΙΑ πηγή (το τελευταίο κλείσιμο 1′ του πυρήνα) → στην ίδια ενημέρωση κεφαλίδα, τελευταίο κερί/ετικέτα γραφήματος και γραμμή «Τώρα».
+function livePaint() { if (!X || !CORE.C.ready || CORE.C.asset !== A || X.asset !== A) return; const m1 = CORE.raw().m1 || [], k = m1[m1.length - 1]; if (!k) return; const px = +k[4]; if (!fin(px) || px === X.last) return;
+  X.last = px; for (const key of ["b1", "b5", "b15", "b1h", "b4", "bd"]) { const a = X[key], c = a && a[a.length - 1]; if (c && c.ct >= Date.now()) { c.c = px; if (px > c.h) c.h = px; if (px < c.l) c.l = px } }
+  chart(); ladder() }
+CORE.on(t => { if (t === "tick") { livePaint(); header(); if (X) rebuild(false) } else if (t === "conn") { if (CORE.C.ready) header() } else if (t === "data") rebuild(true); else if (t === "loading") { $("upd").textContent = "φόρτωση " + A + "…" } });
 
+/* ---------------- αλλαγή asset: ΑΜΕΣΗ εκκαθάριση κάθε στοιχείου που δείχνει δεδομένα, «φόρτωση» μέχρι να συμφωνούν όλα ---------------- */
+function clearData() {
+  selTF = null; FLOWSEL = null; SES = null; X = null; LASTPX = null; TWID++; C2.setFmt(v => P(v));
+  const L = `<div class="load" style="grid-column:1/-1">Φόρτωση ${A}…</div>`, row = `<tr><td colspan="4" class="mu">Φόρτωση ${A}…</td></tr>`;
+  $("px").textContent = "—"; $("chg").innerHTML = ""; $("src").textContent = SRC[A]; $("upd").textContent = "φόρτωση " + A + "…";
+  ["struct", "ladder", "changes", "watch", "sbody", "state"].forEach(id => $(id).innerHTML = L);
+  ["chart", "ohlc", "sdl", "fdl", "rpt", "rfull", "evr", "oispark", "oicap", "flowCap", "tl", "rdZones", "rdAlerts"].forEach(id => $(id).innerHTML = "");
+  ["ccap", "oisub", "sessSub"].forEach(id => $(id).textContent = "");
+  $("flow").tBodies[0].innerHTML = row; $("oit").tBodies[0].innerHTML = row;
+  ["sdet", "fdet"].forEach(id => $(id).classList.remove("open")); if (typeof OPEN !== "undefined" && OPEN && OPEN !== "diag") openS(false);
+  const ev = $("event"); ev.style.display = "none"; ev.innerHTML = "";
+  $("oiviz").innerHTML = `<div class="load">Φόρτωση ${A}…</div>`; $("rsub").textContent = ""; setIdent();
+  $("rdSetups").innerHTML = `<div class="load">Φόρτωση ${A}…</div>`; $("rdStatus").innerHTML = `<b class="wa">φόρτωση ${A}…</b>`;
+  document.body.dataset.asset = A; document.body.dataset.ready = "0"; ["p-intel", "p-sess", "p-radar"].forEach(id => { $(id).dataset.sym = "" });
+}
+/* ---------------- Terminal 2300: ταυτότητα asset, κάρτες asset (ευρεία οθόνη), Macro Radar, διάταξη ---------------- */
+const FAPI = "https://fapi.binance.com", WIDE = matchMedia("(min-width: 1000px)"), fmtK = (k, v) => fin(v) ? v.toLocaleString("en-US", { minimumFractionDigits: CORE.ASSETS[k].dec, maximumFractionDigits: CORE.ASSETS[k].dec }) : "—";
+function setIdent() { document.body.dataset.asset = A; const sy = CORE.ASSETS[A].s; $("symTag").textContent = sy; $("csym").textContent = sy; $("emb").innerHTML = CI[A]; if (window.TG2FX) try { window.TG2FX.set(A) } catch (e) { } }
+function placeStruct() { const w = WIDE.matches, fr = $("cframe"), sc = $("structCard"), ch = $("state"); if (w) { fr.insertBefore(sc, $("cbox")); fr.appendChild(ch) } else { const g = $("secStruct"); g.appendChild(sc); g.appendChild(ch) }
+  const tp = document.querySelector(".top"), nv = document.querySelector("nav"), lp = $("livePill"), vr = tp.querySelector(".ver"); if (w) { tp.insertBefore(nv, vr); tp.insertBefore(lp, vr) } else { document.body.insertBefore(nv, $("scrim")); document.querySelector(".arow").appendChild(lp) }
+  document.body.classList.toggle("wide", w); miniReg(); if (X) chart(); if (w) miniLoad() }
+// κάρτες asset (μόνο σε ευρεία οθόνη): τιμή/24ω/πορεία 12ω για ΟΛΑ τα assets από το ίδιο δημόσιο API· για το επιλεγμένο asset η τιμή είναι αυτή του πυρήνα (ίδια με την κεφαλίδα)
+const MINI = { d: {}, spAt: 0, busy: false };
+async function miniLoad() { if (!WIDE.matches || document.hidden || MINI.busy || Date.now() < CORE.C.pauseUntil) return; MINI.busy = true; const now = Date.now(), sp = now - MINI.spAt > 5 * 6e4;
+  const get = async u => { const r = await fetch(u, { cache: "no-store" }); if (r.status === 429 || r.status === 418) { CORE.C.pauseUntil = Date.now() + 60e3; throw new Error("όριο") } if (!r.ok) throw new Error("HTTP " + r.status); return r.json() };
+  await Promise.all(Object.keys(CORE.ASSETS).map(async k => { const sy = CORE.ASSETS[k].s; try { const t = await get(`${FAPI}/fapi/v1/ticker/24hr?symbol=${sy}`); if (t.symbol !== sy) return; const d = MINI.d[k] = MINI.d[k] || {}; d.p = +t.lastPrice; d.c = +t.priceChangePercent; d.t = Date.now();
+      if (sp || !d.sp) d.sp = (await get(`${FAPI}/fapi/v1/klines?symbol=${sy}&interval=15m&limit=48`)).map(x => +x[4]) } catch (e) { } }));
+  if (sp) MINI.spAt = now; MINI.busy = false; miniUI() }
+function miniUI() { if (!WIDE.matches) return; const now = Date.now();
+  for (const b of $("assets").querySelectorAll("button[data-k]")) { const k = b.dataset.k, d = MINI.d[k], fresh = d && now - d.t < 90e3, sel = k === A && CORE.C.ready && LASTPX && LASTPX.a === A;
+    const p = sel ? LASTPX.p : fresh ? d.p : NaN, c = sel && CORE.raw().t24 ? +CORE.raw().t24.priceChangePercent : fresh ? d.c : NaN;
+    b.querySelector(".ap").textContent = fin(p) ? "$" + fmtK(k, p) : "—"; const ce = b.querySelector(".ac"); ce.textContent = pct(c); ce.className = "ac n " + cls(c);
+    const sp = d && d.sp && d.sp.length > 4 ? d.sp : null, sv = b.querySelector(".as"); if (!sp) { sv.innerHTML = ""; continue } const mn = Math.min(...sp), mx = Math.max(...sp), col = sp[sp.length - 1] >= sp[0] ? "var(--mint)" : "var(--coral)";
+    sv.innerHTML = `<polyline fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="${sp.map((v, i) => `${(i / (sp.length - 1) * 100).toFixed(1)},${(33 - (v - mn) / ((mx - mn) || 1) * 30).toFixed(1)}`).join(" ")}"/>` } }
+function miniReg() { if (!window.TG2FX || !window.TG2FX.ok) return; for (const b of $("assets").querySelectorAll("button[data-k]")) window.TG2FX.mini(b.dataset.k, WIDE.matches ? b.querySelector(".mi") : null) }
+function macroUI() { const now = Date.now(), ev = EVS.filter(e => e.t > now - 30 * 6e4 && e.t < now + 96 * 36e5).sort((a, b) => a.t - b.t).slice(0, 5), d0 = new Date(now).toLocaleDateString("el-GR", { timeZone: "Europe/Athens" });
+  const day = t => { const d = new Date(t).toLocaleDateString("el-GR", { timeZone: "Europe/Athens" }); return d === d0 ? "Σήμερα" : new Date(t).toLocaleDateString("el-GR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "Europe/Athens" }) };
+  $("macro").innerHTML = ev.length ? ev.map(e => { const m = Math.round((e.t - now) / 6e4), soon = m <= 60 && m >= -30; return `<li class="${soon ? "soon" : ""}"><i class="md c${e.country}"></i><time class="n">${hm(e.t)}<small>${day(e.t)}</small></time><span><b>${e.country}</b> ${e.title}${soon ? ' <em class="wa">παράθυρο αποχής</em>' : ""}</span></li>` }).join("") : `<li class="none mu">Κανένα καταχωρημένο γεγονός στις επόμενες 4 ημέρες${EVUPD ? ` (ημερολόγιο ενημ. ${EVUPD})` : ""}.</li>` }
 /* ---------------- χειριστήρια ---------------- */
 function movePill() { const i = Object.keys(CORE.ASSETS).indexOf(A); $("apill").style.transform = `translateX(calc(${i * 100}% + ${i * 2.6}px))` }
-$("assets").insertAdjacentHTML("beforeend", Object.keys(CORE.ASSETS).map(k => `<button data-k="${k}" class="${k === A ? "on" : ""}">${CI[k]}${k}</button>`).join(""));
+$("assets").insertAdjacentHTML("beforeend", Object.keys(CORE.ASSETS).map(k => `<button data-k="${k}" class="${k === A ? "on" : ""}"><canvas class="mi" width="2" height="2" aria-hidden="true"></canvas>${CI[k]}<span class="an">${k}</span><span class="ap n"></span><span class="ac n"></span><svg class="as" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"></svg></button>`).join(""));
 $("assets").onclick = e => { const b = e.target.closest("button"); if (!b || b.dataset.k === A) return; A = b.dataset.k; ls.set("tg2.asset", A); [...$("assets").querySelectorAll("button")].forEach(x => x.classList.toggle("on", x === b)); movePill();
-  selTF = null; FLOWSEL = null; SES = null; $("fdet").classList.remove("open"); X = null; LASTPX = null; $("px").textContent = "—"; C2.setFmt(v => P(v));
-  ["struct", "ladder", "changes", "watch"].forEach(id => $(id).innerHTML = `<div class="load" style="grid-column:1/-1">Φόρτωση ${A}…</div>`); $("chart").innerHTML = ""; CORE.start(A) };
+  clearData(); CORE.start(A); radarUI(true); miniUI() };
 $("tfs").innerHTML = ["1m", "5m", "15m", "1H", "4H", "1D"].map(t => `<button class="${t === TF ? "on" : ""}" data-t="${t}">${t}</button>`).join("");
 $("tfs").onclick = e => { const b = e.target.closest("button"); if (!b) return; TF = b.dataset.t; ls.set("tg2.tf", TF); [...$("tfs").children].forEach(x => x.classList.toggle("on", x === b)); if (X) chart() };
 const OVL = [["va", "POC / VA"], ["pd", "PDH / PDL"], ["eq", "Equal H/L"], ["bos", "BOS / CHoCH"], ["ses", "Sessions"], ["zn", "Supply / Demand"]];
@@ -601,11 +740,12 @@ $("struct").onclick = e => { const b = e.target.closest("button[data-i]"); if (!
 $("flow").onclick = e => { const r = e.target.closest("tr.click"); if (r) flowDetail(+r.dataset.i) };
 $("flowMore").onclick = () => { FLOWALL ^= 1; $("flowMore").textContent = FLOWALL ? "− λιγότερα" : "+ 2H · 30m"; if (X) flow() };
 $("oiN").innerHTML = [6, 12, 24, 48].map(n => `<button data-n="${n}" class="${n === OIN ? "on" : ""}">${n}</button>`).join("");
+$("oiMore").onclick = () => { const o = $("oidet").classList.toggle("open"); $("oiMore").textContent = o ? "− λιγότερα" : "Αναλυτικά" };
 $("oiN").onclick = e => { const b = e.target.closest("button"); if (!b) return; OIN = +b.dataset.n; [...$("oiN").children].forEach(x => x.classList.toggle("on", x === b)); if (X) oi() };
 $("tl").onclick = e => { const b = e.target.closest("button"); if (!b || !X) return; SES = +b.dataset.i; sessUI() };
 $("ladder").onclick = e => { const r = e.target.closest(".lrow:not(.now)"); if (r) r.classList.toggle("open") };
 $("nav").insertAdjacentHTML("beforeend", PAGES.map(([k, t], i) => `<button data-k="${k}" class="${i ? "" : "on"}">${ICON[k]}${t}</button>`).join(""));
-$("nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; const bs = [...$("nav").querySelectorAll("button")]; bs.forEach(x => x.classList.toggle("on", x === b)); $("nglow").style.transform = `translateX(${bs.indexOf(b) * 100}%)`; PAGES.forEach(([k, , id]) => $(id).classList.toggle("on", k === b.dataset.k)); scrollTo({ top: 0, behavior: "smooth" }) };
+$("nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; const bs = [...$("nav").querySelectorAll("button")]; bs.forEach(x => x.classList.toggle("on", x === b)); $("nglow").style.transform = `translateX(${bs.indexOf(b) * 100}%)`; PAGES.forEach(([k, , id]) => $(id).classList.toggle("on", k === b.dataset.k)); scrollTo({ top: 0, behavior: "smooth" }); try { radarUI() } catch (e) { } };
 let OPEN = null; const openS = (v, id) => { if (OPEN) $(OPEN).classList.remove("on"); OPEN = v ? id : null; if (v) $(id).classList.add("on"); $("scrim").classList.toggle("on", !!v) };
 $("scrim").onclick = () => openS(false); document.querySelectorAll(".sheet .grab").forEach(g => g.onclick = () => openS(false));
 $("readMore").onclick = () => { if (X) openS(true, "rsheet") };
@@ -616,7 +756,7 @@ const PROD_URL = "https://roomsam.github.io/lab-q7/";
 $("toClassic").onclick = () => { if (!window.__tg2prod) { location.href = PROD_URL + "?classic"; return } try { localStorage.setItem("tg.ver", "classic") } catch (e) { } location.href = "index.html" };
 $("toClassic2").onclick = $("toClassic").onclick;
 let ANIM = ls.get("tg2.anim", true);
-function setAnim() { document.body.classList.toggle("noanim", !ANIM); $("animBtn").textContent = "Κίνηση: " + (ANIM ? "ναι" : "όχι"); ls.set("tg2.anim", ANIM) }
+function setAnim() { document.body.classList.toggle("noanim", !ANIM); $("animBtn").textContent = "Κίνηση: " + (ANIM ? "ναι" : "όχι"); ls.set("tg2.anim", ANIM); if (window.TG2FX) try { window.TG2FX.setAnim(ANIM) } catch (e) { } if (X) chart() }
 $("animBtn").onclick = () => { ANIM = !ANIM; setAnim() };
 addEventListener("error", e => CORE.C.err.push({ t: Date.now(), m: String(e.message).slice(0, 160) }));
 function diag() {
@@ -624,6 +764,7 @@ function diag() {
   const snap = { app: "TradingGym V2 Beta", ver: CORE.version, time: new Date(now).toISOString(), local: new Date(now).toLocaleString("el-GR", { hour12: false, timeZone: "Europe/Athens" }), asset: A, source: SRC[A], tf: TF,
     connection: { state: cn.k, label: cn.lab, priceAge_s: Math.round(cn.age / 1e3), ws: CORE.C.wsState, online: navigator.onLine, requests: CORE.C.reqs, failures: CORE.C.fails, paused: now < CORE.C.pauseUntil },
     dataAge: Object.fromEntries(["m1", "m5", "m15", "h1", "h4", "d1", "oih", "oi", "prem", "depth", "m1y", "s5"].map(k => [k, ag(k)])),
+    radar: window.TG2R ? { selected: CORE.ASSETS[A].s, coreReady: !!CORE.C.ready, ready: window.TG2R.R.ready, agree: window.TG2R.agree(), stream: window.TGRT && window.TGRT.RT.sym, changes: window.TG2R.R.resets, load_ms: window.TG2R.R.loadMs, ok: window.TG2R.R.ok, why: window.TG2R.R.why, leader: window.TG2R.leader(), sym: window.TG2R.R.sym, steps: window.TG2R.R.steps, lastStep_s: window.TG2R.R.t ? Math.round((Date.now() - window.TG2R.R.t) / 1e3) : null, setups: window.TG2R.setups().map(x => `${x.ver || 'SM-1'} ${x.dir > 0 ? 'L' : 'S'} ${x.st}`), err: window.TG2R.R.err } : null,
     integrity: X ? X.H : null,
     oiLag: X ? { klinesClosedTo: hm(X.kEnd), binanceOiHistTo: hm(X.oiHistLast), flowTo: X.flow ? hm(X.flow.end) : null, flowProvisional: !!(X.flow && X.flow.prov), sourceLagLast_s: fin(X.srcLag) ? Math.round(X.srcLag / 1e3) : null, appLastCheck_s: Math.round(CORE.ageOf("oih") / 1e3), snapshots: Object.keys(CORE.raw().oiSnap || {}).length } : null };
   if (X) Object.assign(snap, { price: X.last, chg24: X.chg24, funding: X.funding, atr1h: X.A && +X.A.toFixed(4),
@@ -633,22 +774,22 @@ function diag() {
     oiLast6: X.oiRows && X.oiRows.slice(-6).map(r => ({ t: hm(r.t), dOI: r.doi && +r.doi.toFixed(4), delta: Math.round(r.d), pr: r.pr && +r.pr.toFixed(3) })),
     vpYesterday: X.vpY && { val: X.vpY.val, poc: X.vpY.poc, vah: X.vpY.vah, bars: X.vpYn }, pdh: X.pd && X.pd.h, pdl: X.pd && X.pd.l,
     levelsUp: X.top && X.top.up.map(m => `${m.p.toFixed(dec())} ${m.labs.join("+")} s${m.score.toFixed(1)}`), levelsDown: X.top && X.top.dn.map(m => `${m.p.toFixed(dec())} ${m.labs.join("+")} s${m.score.toFixed(1)}`),
-    reading: X.read && X.read.title, effort: X.ev && { agg: +X.ev.agg.toFixed(2), res: +X.ev.res.toFixed(2), z: +X.ev.z.toFixed(2), rv: +X.ev.rv.toFixed(2) }, changes: (X.chg || []).map(e => hm(e.t) + " " + e.x) });
+    reading: X.read && { title: X.read.title, hypothesis: X.read.hyp, confirm: X.read.conf, invalidate: X.read.inv, neutral: X.read.neutral }, effort: X.ev && { agg: +X.ev.agg.toFixed(2), res: +X.ev.res.toFixed(2), z: +X.ev.z.toFixed(2), rv: +X.ev.rv.toFixed(2) }, changes: (X.chg || []).map(e => hm(e.t) + " " + e.x) });
   Object.assign(snap, { screen: innerWidth + "x" + innerHeight, standalone: !!(navigator.standalone || matchMedia("(display-mode: standalone)").matches), errors: CORE.C.err.slice(-12).map(e => hm(e.t) + " " + e.m) });
   return snap;
 }
 $("diagBtn").onclick = () => { $("diagTxt").value = JSON.stringify(diag(), null, 2); openS(true, "dsheet") };
 $("livePill").onclick = $("diagBtn").onclick;
 $("diagCopy").onclick = async () => { try { await navigator.clipboard.writeText($("diagTxt").value) } catch (e) { $("diagTxt").select(); document.execCommand("copy") } $("diagCopy").textContent = "Αντιγράφηκε ✓"; setTimeout(() => $("diagCopy").textContent = "Αντιγραφή", 1800) };
-(() => { const c = $("wave"), x = c.getContext("2d"); let w, h, t = 0, last = 0; const fit = () => { const r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); w = r.width; h = r.height; c.width = w * d; c.height = h * d; x.setTransform(d, 0, 0, d, 0, 0) }; fit(); addEventListener("resize", fit);
-  const f = ts => { requestAnimationFrame(f); if (document.hidden || !ANIM || ts - last < 40) return; last = ts; t += .012; x.clearRect(0, 0, w, h);
-    for (let L = 0; L < 12; L++) for (let i = 0; i < 40; i++) { const u = i / 39, px = u * w, amp = h * (.12 + .18 * u), ph = t * 1.4 + L * .22, yy = h * .62 - u * h * .28 + Math.sin(u * 5.2 + ph) * amp * .55 + Math.sin(u * 2.1 - ph * .6 + L * .4) * amp * .35 + (L - 6) * 2.4 * u;
-      const a = (.15 + .55 * u) * (1 - Math.abs(L - 6) / 8), r = .6 + u * 1.3; x.fillStyle = L % 3 === 0 ? `rgba(96,165,250,${a})` : `rgba(${170 - L * 4},${110 + L * 3},255,${a})`; x.beginPath(); x.arc(px, yy, r, 0, 6.283); x.fill() } }; requestAnimationFrame(f) })();
 $("verTxt").textContent = CORE.version + (window.__tg2prod ? "" : " · ΔΟΚΙΜΑΣΤΙΚΟ περιβάλλον (χωρίς κωδικό)");
-movePill(); setAnim(); $("src").textContent = SRC[A];
-setInterval(() => { header(); eventBar() }, 5000);
+movePill(); setAnim(); $("src").textContent = SRC[A]; setIdent(); placeStruct();
+try { WIDE.addEventListener("change", placeStruct) } catch (e) { }
+let rsz = 0; addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (X) chart() }, 180) });
+setInterval(() => { header(); eventBar(); macroUI(); miniUI() }, 5000); setInterval(miniLoad, 20e3);
 CORE.start(A);
 window.__tg2ready = 1;
+// Το τρισδιάστατο επίπεδο φορτώνεται ΜΕΤΑ την εκκίνηση και είναι προαιρετικό: αν αποτύχει, η V2 δουλεύει κανονικά με το στατικό έμβλημα
+(function () { try { const sc = document.createElement("script"); sc.src = "tg2fx.js?v=1"; sc.onload = () => { try { window.TG2FX.anim = ANIM; window.TG2FX.boot().then(() => { window.TG2FX.set(A); window.TG2FX.setAnim(ANIM); miniReg() }).catch(() => { }) } catch (e) { } }; sc.onerror = () => { }; document.head.appendChild(sc) } catch (e) { } })();
 </script>
 </body>
 </html>
