@@ -258,6 +258,10 @@ body.noanim #wave{display:none}
 </style>
 <style>
 /* ===== live έκδοση ===== */
+/* iPhone εγκατεστημένη εφαρμογή (standalone): η κεφαλίδα κάτω από τη γραμμή κατάστασης / notch */
+.app{padding-top:env(safe-area-inset-top);padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.sheet{max-height:calc(82vh - env(safe-area-inset-top))}
+.tools{flex-wrap:wrap}
 .livePill{font:800 12.5px var(--ff);letter-spacing:.6px;border-radius:99px;padding:7px 13px;cursor:pointer;display:flex;align-items:center;gap:6px;background:rgba(52,245,164,.06);border:1.5px solid rgba(52,245,164,.6);color:var(--mint)}
 .livePill.st{color:var(--amb);border-color:rgba(255,194,71,.7);background:rgba(255,194,71,.06)}.livePill.off{color:var(--coral);border-color:rgba(255,107,107,.7);background:rgba(255,107,107,.06)}
 .livePill i{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 2.4s infinite}
@@ -353,7 +357,7 @@ body.noanim #wave{display:none}
   <section class="page" id="p-radar"><div class="sec"><div class="dev"><span class="tag2">ΥΠΟ ΑΝΑΠΤΥΞΗ</span><h3>Radar</h3><p>Setups, SM-1/SM-2, Φόρτωμα, triggers. Έρχεται στο PHASE 3D. Τα setups και οι ειδοποιήσεις τρέχουν <b>μόνο</b> στην Classic — η V2 δεν δημιουργεί δεύτερη καταγραφή.</p></div></div></section>
   <section class="page" id="p-an"><div class="sec"><div class="dev"><span class="tag2">ΥΠΟ ΑΝΑΠΤΥΞΗ</span><h3>Analytics</h3><p>Μοντέλα, ιστορικό, R, ανά asset/session. Έρχεται στο PHASE 3E. Μέχρι τότε: Classic → «Μοντέλο».</p></div></div></section>
 
-  <div class="tools"><button id="diagBtn">⚑ Αναφορά προβλήματος</button><button id="animBtn">Κίνηση: ναι</button></div>
+  <div class="tools"><button id="toClassic2">↩ Classic</button><button id="diagBtn">⚑ Αναφορά προβλήματος</button><button id="animBtn">Κίνηση: ναι</button></div>
   <div class="legacy">TradingGym V2 Beta · <span id="verTxt"></span><br><span class="wa">Το Radar SM-1/SM-2 καταγράφει και ειδοποιεί μόνο όσο είναι ανοιχτή η Classic.</span><br>Πηγή: Binance futures · VA = προσέγγιση από κεριά 1′ (ημέρα UTC, από 02:00 ώρα Ελλάδας)</div>
 </div>
 
@@ -363,7 +367,7 @@ body.noanim #wave{display:none}
 <div class="sheet" id="dsheet"><div class="grab"></div><h3>Διαγνωστικό snapshot</h3><div class="cap">Χωρίς κωδικούς, keys ή προσωπικά στοιχεία. Αντέγραψέ το και στείλ' το μου.</div><textarea id="diagTxt" readonly></textarea><button class="cbtn" id="diagCopy">Αντιγραφή</button></div>
 
 <script src="tg2calc.js?v=1"></script>
-<script src="tg2core.js?v=1"></script>
+<script src="tg2core.js?v=2"></script>
 <script>
 "use strict";
 window.__tg2boot = 1;
@@ -581,6 +585,7 @@ $("fsClose").onclick = () => { $("cbox").classList.remove("fs"); document.body.s
 const PROD_URL = "https://roomsam.github.io/lab-q7/";
 // Εκτός κανονικής διεύθυνσης το «Classic» ανοίγει την ΚΑΝΟΝΙΚΗ Classic (εκεί είναι ήδη ξεκλείδωτη) — ποτέ την οθόνη κωδικού του δοκιμαστικού domain
 $("toClassic").onclick = () => { if (!window.__tg2prod) { location.href = PROD_URL + "?classic"; return } try { localStorage.setItem("tg.ver", "classic") } catch (e) { } location.href = "index.html" };
+$("toClassic2").onclick = $("toClassic").onclick;
 let ANIM = ls.get("tg2.anim", true);
 function setAnim() { document.body.classList.toggle("noanim", !ANIM); $("animBtn").textContent = "Κίνηση: " + (ANIM ? "ναι" : "όχι"); ls.set("tg2.anim", ANIM) }
 $("animBtn").onclick = () => { ANIM = !ANIM; setAnim() };
