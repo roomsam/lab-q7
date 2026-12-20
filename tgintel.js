@@ -217,6 +217,19 @@ function transition(X) {
       aText = `Αντίδραση κόντρα στην τάση με πραγματική πίεση (${nn(Math.abs(dp2), 2)} ATR σε 2ω). Δεν είναι εξάντληση (εκεί η πλευρά της τάσης πιέζει χωρίς αποτέλεσμα) ούτε αντιστροφή (εκεί σπάει η δομή 1ω) — η δομή 1ω δεν έχει σπάσει.` }
     else if (code === "trend" && con.length) aText = "Η τάση παραμένει, αλλά υπάρχουν στοιχεία κατά — δες παρακάτω.";
   }
+  // κίνηση χωρίς νέο OI (κάλυψη shorts / κλείσιμο longs) — ΜΟΝΟ περιγραφή στην κάρτα A, όχι σήμα· δεν αλλάζει phase/code/col
+  // (η «παγίδα» που ακολουθεί ελέγχθηκε σε 29 ημέρες BTC/ETH/SOL και δεν έδωσε πλεονέκτημα — γι' αυτό καμία πρόβλεψη)
+  try { const bb = m5.filter(b => b.ct < X.now).slice(-24), A = X.A1;
+    if (fin(A) && A > 0 && bb.length >= 6 && X.oiAgo) { let best = null;
+      for (let j = 0; j < bb.length; j++) for (let k = 1; k <= 3 && j + k - 1 < bb.length; k++) { const e = j + k - 1, mv = bb[e].c - bb[j].o;
+        if (Math.abs(mv) < A || (best && Math.abs(mv) <= Math.abs(best.mv))) continue;
+        const o0 = X.oiAgo((X.now - bb[j].t) / 6e4), o1 = X.oiAgo((X.now - bb[e].ct - 1) / 6e4), doi = (o1 / o0 - 1) * 100;
+        if (fin(doi) && doi <= 0.15) best = { mv, doi, t: bb[j].t } }
+      if (best) { const up = best.mv > 0;
+        const txt = `${up ? "Άνοδος" : "Πτώση"} ${nn(Math.abs(best.mv) / A, 1)} ATR στις ${hA(best.t).slice(0, 5)} χωρίς νέο OI (${pc(best.doi)}) — ${up ? "κάλυψη shorts, όχι νέοι αγοραστές" : "κλείσιμο longs, όχι νέοι πωλητές"}. Περιγραφή, όχι σήμα.`;
+        const sameAsHyp = trendHyp && trend !== 0 && (up ? trend > 0 : trend < 0);
+        (sameAsHyp ? con : notes).push(txt);
+        if (sameAsHyp && code === "cont" && aCode === "cont") aText = `Η κίνηση συνεχίζεται, αλλά ${up ? "η άνοδος" : "η πτώση"} έγινε χωρίς νέο OI (${up ? "κάλυψη shorts" : "κλείσιμο longs"}) — δεν την επιβεβαιώνουν νέες θέσεις.` } } } catch (e) { }
   // ασυμφωνία μεθόδων δομής (swing HH/HL εδώ, BOS στο Multi-Timeframe) — αναφέρεται, οι υπολογισμοί δεν αλλάζουν
   let ms = null;   // κατάσταση δομής 1ω / 4ω από τους ΥΠΑΡΧΟΝΤΕΣ υπολογισμούς του Multi-Timeframe (μόνο ανάγνωση)
   try { const MT = window.TGMTF && window.TGMTF.analyze(X.s); if (MT && MT.ok) { const w = d => d > 0 ? "ανοδική" : d < 0 ? "καθοδική" : "μικτή";
