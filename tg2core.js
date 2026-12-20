@@ -38,7 +38,10 @@ function snapOI(a, o) { if (!o || !fin(+o.openInterest)) return; const now = Dat
 let snapTimer = null;
 function armSnap() { clearTimeout(snapTimer); const now = Date.now(), nb = Math.ceil((now + 500) / 3e5) * 3e5;
   snapTimer = setTimeout(async () => { const a = C.asset; if (!document.hidden) { try { const o = await get(`${FAPI}/fapi/v1/openInterest?symbol=${ASSETS[a].s}`); R(a).oi = o; mark("oi", a); snapOI(a, o);
-      mergeK("m5", await get(`${FAPI}/fapi/v1/klines?symbol=${ASSETS[a].s}&interval=5m&limit=3`), a); mark("m5", a); emit("data") } catch (e) { log("snap: " + e.message) } } armSnap() }, nb - now + 900) }
+      mergeK("m5", await get(`${FAPI}/fapi/v1/klines?symbol=${ASSETS[a].s}&interval=5m&limit=3`), a); mark("m5", a); emit("data") } catch (e) { log("snap: " + e.message) }
+      // το επίσημο σημείο 5′ της πηγής βγαίνει συνήθως σε λίγα δευτερόλεπτα: το ζητάμε στα +7″ με μοναδικό αίτημα (endTime)
+      setTimeout(async () => { if (document.hidden || C.asset !== a) return; try { mergeOI(await get(`${FAPI}/futures/data/openInterestHist?symbol=${ASSETS[a].s}&period=5m&limit=6&endTime=${Date.now()}`), a); mark("oih", a); emit("data") } catch (e) { log("oih+7: " + e.message) } }, 6000) }
+    armSnap() }, nb - now + 900) }
 // ---- φόρτωση: full (αρχικά / μετά από background) και incremental ----
 async function job(k, fn, a) { a = a || C.asset; try { await fn(); mark(k, a) } catch (e) { C.fails++; log(k + ": " + e.message) } }
 async function full() {
@@ -71,9 +74,9 @@ async function incr() {
   const jobs = [J("m5", async () => mergeK("m5", await get(kl("5m", 30)), a)), J("oi", async () => { const o = await get(`${FAPI}/fapi/v1/openInterest?symbol=${s}`); R(a).oi = o; snapOI(a, o) })];
   if (C.wsState !== "live") jobs.push(J("m1", async () => mergeK("m1", await get(kl("1m", 30)), a)));   // χωρίς WS: τιμή από REST
   const lastB = Math.floor(now / 3e5) * 3e5, oh = R(a).oih || [], histLast = oh.length ? +oh[oh.length - 1].timestamp : 0;
-  if (histLast < lastB && tick % 4 !== 0) jobs.push(J("oih", async () => mergeOI(await get(`${FAPI}/futures/data/openInterestHist?symbol=${s}&period=5m&limit=${tick % 2 ? 6 : 12}`), a)));   // (εναλλαγή ερωτήματος: η Binance απαντά με διαφορετική φρεσκάδα ανά αίτημα) η πηγή δεν έβγαλε ακόμα το τελευταίο 5′: ρωτάμε κάθε 15″ ώστε η καθυστέρηση της εφαρμογής να είναι ≤15″
+  if (histLast < lastB && tick % 4 !== 0) jobs.push(J("oih", async () => mergeOI(await get(`${FAPI}/futures/data/openInterestHist?symbol=${s}&period=5m&limit=6&endTime=${Date.now()}`), a)));   // (endTime=τώρα: μοναδικό αίτημα κάθε φορά — το ίδιο αίτημα επαναλαμβανόμενο επιστρέφει παλιά απάντηση για λεπτά) η πηγή δεν έβγαλε ακόμα το τελευταίο 5′: ρωτάμε κάθε 15″ ώστε η καθυστέρηση της εφαρμογής να είναι ≤15″
   if (tick % 4 === 0) jobs.push(J("m15", async () => mergeK("m15", await get(kl("15m", 20)), a)), J("h1", async () => mergeK("h1", await get(kl("1h", 6)), a)),
-    J("oih", async () => mergeOI(await get(`${FAPI}/futures/data/openInterestHist?symbol=${s}&period=5m&limit=30`), a)),
+    J("oih", async () => mergeOI(await get(`${FAPI}/futures/data/openInterestHist?symbol=${s}&period=5m&limit=30&endTime=${Date.now()}`), a)),
     J("prem", async () => { R(a).prem = await get(`${FAPI}/fapi/v1/premiumIndex?symbol=${s}`) }), J("t24", async () => { R(a).t24 = await get(`${FAPI}/fapi/v1/ticker/24hr?symbol=${s}`) }),
     J("m1r", async () => mergeK("m1", await get(kl("1m", 60)), a)),
     A.spot ? J("s5", async () => mergeK("s5", await get(`${SAPI}/api/v3/klines?symbol=${A.spot}&interval=5m&limit=30`), a)) : Promise.resolve());
