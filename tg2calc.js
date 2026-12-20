@@ -277,7 +277,7 @@ function changes(X) {
     if (m.sweep && m.sweep.t >= since) ev.push({ k: `sw-${m.labs[0]}-${m.sweep.t}`, t: m.sweep.t, p: m.p, c: "vi", x: `Sweep ${m.labs[0]} ${fmt(m.p)} → επιστροφή (φιτίλι ${fmt(m.sweep.x)})` });
     if (m.acc && m.acc.t >= since) ev.push({ k: `ac-${m.labs[0]}-${m.acc.t}`, t: m.acc.t, p: m.p, c: m.side > 0 ? "up" : "dn", x: `Αποδοχή ${m.side > 0 ? "πάνω" : "κάτω"} από ${m.labs[0]} ${fmt(m.p)} (2 κλεισίματα 15m)` });
   }
-  if (X.oiRows && fin(X.oiBase)) for (const r of X.oiRows) if (r.ok && Math.abs(r.doi) > 2.5 * X.oiBase && r.t >= since) ev.push({ k: `oi-${r.t}`, t: r.t + M5, c: r.doi > 0 ? "wa" : "dn", x: `OI ${sg(r.doi, 2)}% σε 5′ — ασυνήθιστο (${(Math.abs(r.doi) / X.oiBase).toFixed(1)}× μέσου)` });
+  if (X.oiRows && fin(X.oiBase)) for (const r of X.oiRows) if (r.ok && !r.prov && Math.abs(r.doi) > 2.5 * X.oiBase && r.t >= since) ev.push({ k: `oi-${r.t}`, t: r.t + M5, c: r.doi > 0 ? "wa" : "dn", x: `OI ${sg(r.doi, 2)}% σε 5′ — ασυνήθιστο (${(Math.abs(r.doi) / X.oiBase).toFixed(1)}× μέσου)` });
   // αλλαγή κατεύθυνσης delta 15′ (από κλεισμένα 15′): πρόσημο τρέχοντος vs άθροισμα 4 προηγούμενων, μόνο αν το προηγούμενο ήταν καθαρό
   const b = X.b15c.slice(-33), avg = mean(b.map(x => Math.abs(x.d)));
   for (let i = 4; i < b.length; i++) { const prev = sum(b.slice(i - 4, i).map(x => x.d)); if (b[i].t < since) continue;
@@ -300,7 +300,7 @@ function watch(X) {
 function assemble(R, now) {
   const H = {}, ser = (k, step) => { if (!R[k]) return []; const c = clean(R[k].map(kl), step); H[k] = { n: c.a.length, dups: c.dups, gaps: c.gaps, last: c.a.length ? c.a[c.a.length - 1].t : null }; return c.a };
   const b1 = ser("m1", M1), b5 = ser("m5", M5), b15 = ser("m15", M15), b1h = ser("h1", H1), b4 = ser("h4", H4), bd = ser("d1", D1), s5 = R.s5 ? ser("s5", M5) : null;
-  const X = { now, H, b1, b5, b15, b1h, b4, bd };
+  const X = { now, H, b1, b5, b15, b1h, b4, bd, s5 };
   X.b5c = closed(b5, now); X.b15c = closed(b15, now); const b1hc = closed(b1h, now), b4c = closed(b4, now), bdc = closed(bd, now);
   X.last = R.price || (b1.length ? b1[b1.length - 1].c : b5.length ? b5[b5.length - 1].c : NaN);
   X.A = atr(b1hc, 14); X.A15 = atr(X.b15c, 14); X.A4 = atr(b4c, 14); X.AD = atr(bdc, 14);
@@ -317,8 +317,17 @@ function assemble(R, now) {
   X.vpT = t1.length ? profile(t1, step) : null;
   X.ses = sessions(b5, now);
   const oim = oiMap(R.oih || []); X.oim = oim;
+  // προσωρινά σημεία OI (στιγμιότυπα της εφαρμογής στο όριο 5′) ΜΟΝΟ όπου η πηγή δεν έχει δημοσιεύσει ακόμα
+  const hk = [...oim.keys()]; X.oiHistLast = hk.length ? Math.max(...hk) : 0; X.oiProv = new Set();
+  // Το ζωντανό OI έχει σταθερή απόκλιση από το ιστορικό της πηγής (μετρημένη: BTC −0,004%, XAU −0,05%).
+  // Γι' αυτό το προσωρινό σημείο = επίσημο(προηγ. όριο) × στιγμιότυπο(όριο)/στιγμιότυπο(προηγ. όριο): η απόκλιση απαλείφεται. Χωρίς ζεύγος στιγμιοτύπων δεν βγάζουμε προσωρινό.
+  const SN = R.oiSnap || {}; for (const t of Object.keys(SN).map(Number).sort((u, v) => u - v)) { if (oim.has(t) || t <= X.oiHistLast) continue; const p0 = SN[t - M5], base = oim.get(t - M5);
+    if (p0 && fin(p0.v) && p0.v > 0 && fin(base) && fin(SN[t].v)) { oim.set(t, base * SN[t].v / p0.v); X.oiProv.add(t) } }
+  X.kEnd = X.b5c.length ? X.b5c[X.b5c.length - 1].t + M5 : 0;
+  const seen = R.oiSeen && R.oiSeen[X.oiHistLast]; X.srcLag = seen ? seen - X.oiHistLast : NaN;   // πόσο μετά το όριο δημοσίευσε η πηγή το τελευταίο επίσημο σημείο (μόνο αν το είδαμε να έρχεται)
   X.flow = flowTable(X.b5c, oim, s5 ? closed(s5, now) : null);
-  if (X.flow) { X.oiRows = oi5(X.b5c, oim, X.flow.end, 48); X.oiBase = oiBaseline(X.b5c, oim, X.flow.end, 48) }
+  if (X.flow) { X.oiRows = oi5(X.b5c, oim, X.flow.end, 48); X.oiBase = oiBaseline(X.b5c, oim, X.flow.end, 48);
+    for (const r of X.flow.rows) r.prov = X.oiProv.has(r.st) || X.oiProv.has(r.end); for (const r of X.oiRows) r.prov = X.oiProv.has(r.t) || X.oiProv.has(r.t + M5); X.flow.prov = X.oiProv.has(X.flow.end) }
   X.oiNow = R.oi ? +R.oi.openInterest : NaN; X.oiLastHist = X.flow ? oim.get(X.flow.end) : NaN;
   X.funding = R.prem ? +R.prem.lastFundingRate * 100 : NaN; X.mark = R.prem ? +R.prem.markPrice : NaN;
   X.chg24 = R.t24 ? +R.t24.priceChangePercent : NaN;
@@ -329,8 +338,48 @@ function assemble(R, now) {
   if (fin(X.A) && fin(X.last)) { X.levels = buildLevels(X); X.top = topLevels(X.levels, X.last, X.A, 3) }
   X.state = fin(X.A) && fin(X.last) ? marketState(X) : { chips: [] };
   X.ev = effort(X); X.read = reading(X); X.chg = changes(X); X.watch = watch(X);
+  try { X.sess = sessionStats(X) } catch (e) { X.sess = null; X.sessErr = e.message }
   return X;
 }
-const API = { assemble, kl, clean, closed, atr, tzOff, localToUtc, sessionDefs, sessions, swings, structure, profile, vpStep, oiMap, flowEnd, windowStats, flowTable, oi5, oiBaseline, equalHL, supplyDemand, walls, levelHistory, buildLevels, topLevels, marketState, effort, reading, changes, watch, setFmt: f => { FMT = f }, usdS, sg, C: { M1, M5, M15, H1, H4, D1 } };
+
+/* ---------- Συνεδρίες (PHASE 3C): Asia → London → New York, από πραγματικά κεριά 5′/15′ και OI 5′ ---------- */
+function oiNear(oim, t, tolMs) { if (oim.has(t)) return oim.get(t); let best = NaN, bd = Infinity; for (const [k, v] of oim) { const d = Math.abs(k - t); if (d < bd && d <= (tolMs || 0)) { bd = d; best = v } } return best }
+function oneSession(X, s, prevRef, now) {
+  const end = Math.min(s.b, now), z = X.b5.filter(b => b.t >= s.a && b.t < end);
+  if (now < s.a || !z.length) return { ...s, started: false };
+  const A = X.A, o = z[0].o, c = z[z.length - 1].c, hi = Math.max(...z.map(b => b.h)), lo = Math.min(...z.map(b => b.l)), done = now >= s.b, need = Math.ceil((end - s.a) / M5);
+  const r = { ...s, started: true, done, live: !done, o, c, hi, lo, cnt: z.length, need, ok5: z.length >= need - 1, pr: (c / o - 1) * 100, d: sum(z.map(b => b.d)), qv: sum(z.map(b => b.qv)), range: hi - lo, rangeA: fin(A) ? (hi - lo) / A : NaN, pos: hi > lo ? (c - lo) / (hi - lo) : NaN };
+  const sp = (X.s5 || []).filter(b => b.t >= s.a && b.t < end); r.sd = X.s5 && sp.length >= z.length - 1 ? sum(sp.map(b => b.d)) : NaN;
+  const o0 = oiNear(X.oim, s.a, 0), o1 = done ? oiNear(X.oim, s.b, 0) : (fin(X.oiNow) ? X.oiNow : NaN); r.doi = fin(o0) && fin(o1) ? (o1 / o0 - 1) * 100 : NaN; r.oiLive = !done;
+  // Initial Balance = πρώτη ώρα
+  const ib = z.filter(b => b.t < s.a + H1); r.ib = ib.length >= 12 ? { hi: Math.max(...ib.map(b => b.h)), lo: Math.min(...ib.map(b => b.l)) } : null; if (r.ib) { r.ib.rangeA = fin(A) ? (r.ib.hi - r.ib.lo) / A : NaN; r.ib.ext = c > r.ib.hi ? "πάνω από το IB" : c < r.ib.lo ? "κάτω από το IB" : "μέσα στο IB" }
+  // συμπεριφορά μετά το άνοιγμα (πρώτα 30′ vs συνέχεια)
+  const f = z.slice(0, 6); if (f.length === 6 && fin(A)) { const m = f[5].c - o, later = z.slice(6), back = later.some(b => m > 0 ? b.c < o : b.c > o);
+    r.open = Math.abs(m) < 0.25 * A ? "ήσυχο άνοιγμα (κίνηση 30′ < 0,25 ATR)" : back ? `ψεύτικη εκκίνηση ${m > 0 ? "↑" : "↓"} — η τιμή γύρισε πίσω από το άνοιγμα` : later.length ? `ώθηση ${m > 0 ? "↑" : "↓"} από το άνοιγμα που κράτησε` : `ώθηση ${m > 0 ? "↑" : "↓"} στα πρώτα 30′` }
+  // sweeps επιπέδων αναφοράς μέσα στη συνεδρία (φιτίλι πέρα ≥0,05 ATR + κλείσιμο πίσω) και σπασίματα που κράτησαν
+  const refs = []; if (prevRef && prevRef.started) { refs.push([prevRef.hi, prevRef.n + " H", 1], [prevRef.lo, prevRef.n + " L", -1]) } if (X.pd) refs.push([X.pd.h, "PDH", 1], [X.pd.l, "PDL", -1]);
+  r.sweeps = []; r.breaks = []; const th = 0.05 * (A || 0);
+  for (const [p, lab, side] of refs) { if (!fin(p)) continue; const sw = z.filter(b => side > 0 ? (b.h > p + th && b.c < p) : (b.l < p - th && b.c > p)).pop();
+    if (sw) r.sweeps.push({ lab, p, t: sw.ct, x: side > 0 ? sw.h : sw.l }); else if (side > 0 ? c > p + th : c < p - th) r.breaks.push({ lab, p }) }
+  // acceptance / rejection ως προς το Value Area της προηγούμενης ημέρας (κλεισίματα 15′ της συνεδρίας)
+  if (X.vpY) { const q = X.b15c.filter(b => b.t >= s.a && b.t < end), ab = q.filter(b => b.c > X.vpY.vah).length, be = q.filter(b => b.c < X.vpY.val).length, l2 = q.slice(-2);
+    const wU = z.some(b => b.h > X.vpY.vah) && !(l2.length === 2 && l2.every(b => b.c > X.vpY.vah)), wD = z.some(b => b.l < X.vpY.val) && !(l2.length === 2 && l2.every(b => b.c < X.vpY.val));
+    r.va = { n: q.length, above: ab, below: be, inside: q.length - ab - be,
+      lab: l2.length === 2 && l2.every(b => b.c > X.vpY.vah) ? "Αποδοχή πάνω από VAH" : l2.length === 2 && l2.every(b => b.c < X.vpY.val) ? "Αποδοχή κάτω από VAL" : wU && c <= X.vpY.vah && ab === 0 ? "Απόρριψη στο VAH" : wD && c >= X.vpY.val && be === 0 ? "Απόρριψη στο VAL" : ab > be && ab > 0 ? "Κυρίως πάνω από το VA" : be > ab ? "Κυρίως κάτω από το VA" : "Μέσα στο VA" } }
+  return r;
+}
+function sessionStats(X) {
+  const now = X.now, day = Math.floor(now / D1) * D1, T = sessionDefs(day), Y = sessionDefs(day - D1);
+  const y = []; for (let i = 0; i < 3; i++) y.push(oneSession(X, Y[i], i ? y[i - 1] : null, now));
+  const t = []; for (let i = 0; i < 3; i++) { const r = oneSession(X, T[i], i ? t[i - 1] : y[2], now); const p = y[i];
+    if (r.started && p && p.started && p.done) r.cmp = { range: p.range > 0 ? r.range / p.range : NaN, vol: p.qv > 0 ? r.qv / p.qv : NaN, prevPr: p.pr, partial: !r.done }; t.push(r) }
+  // παράδοση: τι παρέδωσε η μία συνεδρία στην επόμενη (μόνο από μετρήσεις)
+  const hand = (r) => { if (!r || !r.started) return null; const where = !fin(r.pos) ? "" : r.pos > 0.7 ? "κοντά στα υψηλά της" : r.pos < 0.3 ? "κοντά στα χαμηλά της" : "στη μέση του εύρους της";
+    const oi = fin(r.doi) ? (Math.abs(r.doi) < 0.15 ? "OI σταθερό" : r.doi > 0 ? `OI ${sg(r.doi, 2)}% (νέες θέσεις)` : `OI ${sg(r.doi, 2)}% (κλείσιμο θέσεων)`) : "OI —";
+    const sw = r.sweeps.length ? ` · sweep ${r.sweeps.map(x => x.lab).join(", ")}` : r.breaks.length ? ` · έσπασε ${r.breaks.map(x => x.lab).join(", ")}` : "";
+    return `${r.done ? "Έκλεισε" : "Βρίσκεται"} ${where}, τιμή ${sg(r.pr, 2)}%, ${oi}, delta ${usdS(r.d)}${sw}${r.va ? " · " + r.va.lab : ""}.` };
+  return { today: t, yesterday: y, handoff: [{ k: "Asia → London", x: hand(t[0]) }, { k: "London → New York", x: hand(t[1]) }], cur: t.findIndex(r => r.live) };
+}
+const API = { assemble, sessionStats, oneSession, kl, clean, closed, atr, tzOff, localToUtc, sessionDefs, sessions, swings, structure, profile, vpStep, oiMap, flowEnd, windowStats, flowTable, oi5, oiBaseline, equalHL, supplyDemand, walls, levelHistory, buildLevels, topLevels, marketState, effort, reading, changes, watch, setFmt: f => { FMT = f }, usdS, sg, C: { M1, M5, M15, H1, H4, D1 } };
 if (typeof module !== "undefined" && module.exports) module.exports = API; else root.TG2C = API;
 })(typeof self !== "undefined" ? self : this);

@@ -258,6 +258,10 @@ body.noanim #wave{display:none}
 </style>
 <style>
 /* ===== live έκδοση ===== */
+/* iPhone εγκατεστημένη εφαρμογή (standalone): η κεφαλίδα κάτω από τη γραμμή κατάστασης / notch */
+.app{padding-top:env(safe-area-inset-top);padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.sheet{max-height:calc(82vh - env(safe-area-inset-top))}
+.tools{flex-wrap:wrap}
 .livePill{font:800 12.5px var(--ff);letter-spacing:.6px;border-radius:99px;padding:7px 13px;cursor:pointer;display:flex;align-items:center;gap:6px;background:rgba(52,245,164,.06);border:1.5px solid rgba(52,245,164,.6);color:var(--mint)}
 .livePill.st{color:var(--amb);border-color:rgba(255,194,71,.7);background:rgba(255,194,71,.06)}.livePill.off{color:var(--coral);border-color:rgba(255,107,107,.7);background:rgba(255,107,107,.06)}
 .livePill i{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 2.4s infinite}
@@ -349,11 +353,11 @@ body.noanim #wave{display:none}
     </div>
   </div></div></section>
 
-  <section class="page" id="p-sess"><div class="sec"><div class="dev"><span class="tag2">ΥΠΟ ΑΝΑΠΤΥΞΗ</span><h3>Sessions</h3><p>Asia → London → New York με OI, delta, IB, sweeps και παράδοση. Έρχεται στο PHASE 3C. Μέχρι τότε: Classic → «Άνοιγμα».</p></div></div></section>
+  <section class="page" id="p-sess"><div class="sec"><div class="h"><h2>Συνεδριάσεις</h2><small id="sessSub">ώρα Ελλάδας</small></div><div class="tl" id="tl"></div><div id="sbody"><div class="load">Φόρτωση…</div></div></div></section>
   <section class="page" id="p-radar"><div class="sec"><div class="dev"><span class="tag2">ΥΠΟ ΑΝΑΠΤΥΞΗ</span><h3>Radar</h3><p>Setups, SM-1/SM-2, Φόρτωμα, triggers. Έρχεται στο PHASE 3D. Τα setups και οι ειδοποιήσεις τρέχουν <b>μόνο</b> στην Classic — η V2 δεν δημιουργεί δεύτερη καταγραφή.</p></div></div></section>
   <section class="page" id="p-an"><div class="sec"><div class="dev"><span class="tag2">ΥΠΟ ΑΝΑΠΤΥΞΗ</span><h3>Analytics</h3><p>Μοντέλα, ιστορικό, R, ανά asset/session. Έρχεται στο PHASE 3E. Μέχρι τότε: Classic → «Μοντέλο».</p></div></div></section>
 
-  <div class="tools"><button id="diagBtn">⚑ Αναφορά προβλήματος</button><button id="animBtn">Κίνηση: ναι</button></div>
+  <div class="tools"><button id="toClassic2">↩ Classic</button><button id="diagBtn">⚑ Αναφορά προβλήματος</button><button id="animBtn">Κίνηση: ναι</button></div>
   <div class="legacy">TradingGym V2 Beta · <span id="verTxt"></span><br><span class="wa">Το Radar SM-1/SM-2 καταγράφει και ειδοποιεί μόνο όσο είναι ανοιχτή η Classic.</span><br>Πηγή: Binance futures · VA = προσέγγιση από κεριά 1′ (ημέρα UTC, από 02:00 ώρα Ελλάδας)</div>
 </div>
 
@@ -362,8 +366,8 @@ body.noanim #wave{display:none}
 <div class="sheet" id="rsheet"><div class="grab"></div><div class="evr" id="evr"></div><div id="rfull" style="padding:6px 2px 4px;font-size:14.5px;color:#d6d8ef"></div></div>
 <div class="sheet" id="dsheet"><div class="grab"></div><h3>Διαγνωστικό snapshot</h3><div class="cap">Χωρίς κωδικούς, keys ή προσωπικά στοιχεία. Αντέγραψέ το και στείλ' το μου.</div><textarea id="diagTxt" readonly></textarea><button class="cbtn" id="diagCopy">Αντιγραφή</button></div>
 
-<script src="tg2calc.js?v=1"></script>
-<script src="tg2core.js?v=1"></script>
+<script src="tg2calc.js?v=2"></script>
+<script src="tg2core.js?v=3"></script>
 <script>
 "use strict";
 window.__tg2boot = 1;
@@ -394,7 +398,7 @@ function header() {
   const t24 = r.t24 ? +r.t24.priceChangePercent : NaN;
   $("chg").innerHTML = fin(t24) ? `<span class="${cls(t24)}">${pct(t24)}</span> <span class="mu" style="font-size:15px">24ω</span>` : "";
   const lp = $("livePill"); lp.className = "livePill " + (cn.k === "live" ? "" : cn.k === "stale" ? "st" : "off"); $("liveTxt").textContent = cn.k === "live" ? "LIVE" : cn.k === "stale" ? "ΚΑΘΥΣΤ." : "OFF";
-  $("upd").textContent = `${cn.lab} · τιμή πριν ${agoTxt(cn.age)}${X && X.flow ? ` · ροή έως ${hm(X.flow.end)}` : ""}`;
+  $("upd").textContent = `${cn.lab} · τιμή πριν ${agoTxt(cn.age)}${X && X.flow ? ` · ροή έως ${hm(X.flow.end)}${X.flow.prov ? " (OI προσωρινό)" : ""}` : ""}`;
   $("src").textContent = SRC[A];
   const st = $("stale"); st.style.display = cn.k === "live" ? "none" : "block";
   st.innerHTML = cn.k === "stale" ? `⏸ Η τελευταία τιμή είναι ${agoTxt(cn.age)} παλιά — <b>δεν είναι live</b>. Επανασύνδεση σε εξέλιξη…` : `⛔ ${cn.lab}. Οι αριθμοί είναι <b>παλιοί</b> (${agoTxt(cn.age)}) και δεν ενημερώνονται. Αυτόματη επανασύνδεση + πλήρης επαναφόρτωση μόλις επανέλθει.`;
@@ -483,8 +487,13 @@ $("chart").addEventListener("pointerleave", () => { CROSS = false; CH && showOHL
 /* ---------------- ροή ---------------- */
 function flow() {
   const f = X.flow; if (!f) { $("flow").tBodies[0].innerHTML = `<tr><td colspan="4" class="mu">Αναμονή δεδομένων OI/κεριών…</td></tr>`; return }
-  $("flow").tBodies[0].innerHTML = f.rows.map((r, i) => (!FLOWALL && (i === 1 || i === 3)) ? "" : `<tr class="click n ${FLOWSEL === i ? "sel" : ""}" data-i="${i}"><td>${r.k}${r.full ? "" : ' <span class="wa" title="ελλιπές παράθυρο">◌</span>'}</td><td class="${cls(r.pr)}">${pct(r.pr)}</td><td class="${cls(r.doi)}">${pct(r.doi)}</td><td class="${cls(r.d)}">${usd(r.d)}</td></tr>`).join("");
-  $("flowCap").textContent = `Κλεισμένα παράθυρα με κοινό τέλος ${hm(f.end)} · ΔOI σε ποσότητα (νομίσματα) · Delta = επιθετικές αγορές − πωλήσεις (USDT)`;
+  $("flow").tBodies[0].innerHTML = f.rows.map((r, i) => (!FLOWALL && (i === 1 || i === 3)) ? "" : `<tr class="click n ${FLOWSEL === i ? "sel" : ""}" data-i="${i}"><td>${r.k}${r.full ? "" : ' <span class="wa" title="ελλιπές παράθυρο">◌</span>'}</td><td class="${cls(r.pr)}">${pct(r.pr)}</td><td class="${cls(r.doi)}">${r.prov && fin(r.doi) ? '<span class="mu" title="προσωρινό">~</span>' : ""}${pct(r.doi)}</td><td class="${cls(r.d)}">${usd(r.d)}</td></tr>`).join("");
+  // διαχωρισμός καθυστέρησης ΠΗΓΗΣ από καθυστέρηση ΕΦΑΡΜΟΓΗΣ
+  const kE = X.kEnd, hE = X.oiHistLast, appAge = CORE.ageOf("oih");
+  let why = `Κεριά 5′ κλεισμένα έως ${hm(kE)} · επίσημο OI 5′ της Binance έως ${hm(hE)}`;
+  if (hE < kE) why += ` — <b class="wa">η πηγή δεν έχει δημοσιεύσει ακόμα το ${hm(kE)}</b> (το δημοσιεύει με καθυστέρηση${fin(X.srcLag) ? `· το προηγούμενο ήρθε ${Math.round(X.srcLag / 1e3)}″ μετά το όριο` : ""})`;
+  why += f.prov ? `. Το ΔOI έως ${hm(f.end)} βγαίνει από <b>στιγμιότυπο του ζωντανού OI στο όριο</b> (σημειώνεται ~) και αντικαθίσταται μόλις έρθει το επίσημο.` : hE < kE ? `. Η ροή μένει στο ${hm(f.end)} για να έχουν τιμή, delta και OI το ίδιο όριο.` : ".";
+  $("flowCap").innerHTML = `${why}<br>Εφαρμογή: τελευταίος έλεγχος πηγής OI πριν ${agoTxt(appAge)} · ΔOI σε ποσότητα (νομίσματα) · Delta = επιθετικές αγορές − πωλήσεις (USDT)`;
   const e = X.ev, rd = X.read; $("rpt").innerHTML = `${rd.title} <small>· 1ω</small>`;
   const g = (v, c1, c2) => !fin(v) ? "" : `<i style="${v >= 0 ? `left:50%;width:${v * 50}%` : `left:${50 + v * 50}%;width:${-v * 50}%`};background:${v >= 0 ? c1 : c2};box-shadow:0 0 10px ${v >= 0 ? c1 : c2}"></i>`;
   $("evr").innerHTML = `<div class="t">${rd.title}</div><div class="s">${rd.short}</div>${e ? `
@@ -513,9 +522,9 @@ function fdetail() {
 function oi() {
   if (!X.oiRows) { $("oit").tBodies[0].innerHTML = `<tr><td colspan="4" class="mu">Αναμονή OI…</td></tr>`; return }
   const rows = X.oiRows.slice(-OIN), base = X.oiBase, mx = Math.max(...rows.map(r => Math.abs(r.doi)).filter(fin), 1e-6);
-  $("oisub").textContent = `${OIN} κλεισμένα 5λεπτα · μεταβολή ποσότητας OI (νομίσματα), όχι $`;
+  $("oisub").textContent = `${OIN} κλεισμένα 5λεπτα · μεταβολή ποσότητας OI (νομίσματα), όχι $${X.oiProv && X.oiProv.size ? " · ~ = προσωρινό (η πηγή δεν δημοσίευσε ακόμα)" : ""}`;
   const end = X.flow.end, cur = X.b1.filter(b => b.t >= end), cpr = cur.length ? (cur[cur.length - 1].c / cur[0].o - 1) * 100 : NaN, cd = cur.reduce((s, b) => s + b.d, 0), coi = fin(X.oiNow) && fin(X.oiLastHist) ? (X.oiNow / X.oiLastHist - 1) * 100 : NaN;
-  $("oit").tBodies[0].innerHTML = rows.map(r => { const un = fin(base) && Math.abs(r.doi) > 2.2 * base; return `<tr class="n"><td>${hm(r.t)}${un ? ' <span class="wa" title="ασυνήθιστο">◆</span>' : ""}</td><td class="${cls(r.doi)}">${pct(r.doi, 3)}<span class="bar"><i style="width:${fin(r.doi) ? Math.abs(r.doi) / mx * 100 : 0}%;background:${r.doi >= 0 ? "var(--mint)" : "var(--coral)"}"></i></span></td><td class="${cls(r.d)}">${usd(r.d)}</td><td class="${cls(r.pr)}">${pct(r.pr)}</td></tr>` }).join("")
+  $("oit").tBodies[0].innerHTML = rows.map(r => { const un = fin(base) && Math.abs(r.doi) > 2.2 * base; return `<tr class="n"><td>${hm(r.t)}${un ? ' <span class="wa" title="ασυνήθιστο">◆</span>' : ""}</td><td class="${cls(r.doi)}">${r.prov && fin(r.doi) ? '<span class="mu" title="προσωρινό">~</span>' : ""}${pct(r.doi, 3)}<span class="bar"><i style="width:${fin(r.doi) ? Math.abs(r.doi) / mx * 100 : 0}%;background:${r.doi >= 0 ? "var(--mint)" : "var(--coral)"}"></i></span></td><td class="${cls(r.d)}">${usd(r.d)}</td><td class="${cls(r.pr)}">${pct(r.pr)}</td></tr>` }).join("")
     + `<tr class="cur n"><td>${hm(end)} ⋯ τρέχον</td><td>${pct(coi, 3)}</td><td>${cur.length ? usd(cd) : "—"}</td><td>${pct(cpr)}</td></tr>`;
   let a = 0, b = 0; const ok = rows.filter(r => r.ok), po = ok.map(r => (a += r.doi)), pp = ok.map(r => (b += r.pr));
   const sp = (arr, c) => { if (arr.length < 2) return ""; const mn = Math.min(...arr, 0), m2 = Math.max(...arr, 0), w = 396 / (arr.length - 1); const pts = arr.map((v, i) => [2 + i * w, 66 - (v - mn) / ((m2 - mn) || 1) * 52]);
@@ -542,6 +551,29 @@ function watch() {
   $("watch").innerHTML = lead < 0 ? S + B : B + S;
 }
 
+/* ---------------- Sessions (PHASE 3C) ---------------- */
+let SES = null;
+function sessUI() {
+  const S = X.sess; if (!S) { $("sbody").innerHTML = `<div class="load">Δεν υπάρχουν δεδομένα συνεδριών${X.sessErr ? " (" + X.sessErr + ")" : ""}.</div>`; return }
+  const T = S.today; if (SES === null || !T[SES]) SES = S.cur >= 0 ? S.cur : Math.max(0, T.map(r => r.started).lastIndexOf(true));
+  $("sessSub").textContent = "ώρα Ελλάδας";
+  $("tl").innerHTML = T.map((r, i) => `<button class="${i === SES ? "on" : ""} ${r.live ? "live" : ""}" data-i="${i}"><i></i>${r.n}<span class="mu" style="font-size:11px">${hm(r.a)}–${hm(r.b)}</span></button>`).join("");
+  const r = T[SES], na = '<b class="na">—</b>';
+  if (!r.started) { $("sbody").innerHTML = `<div class="gcard" style="padding:18px"><b style="font-size:18px">${r.n}</b><div class="mu" style="margin-top:6px">Ανοίγει ${hm(r.a)} (${r.full}). Δεν υπάρχουν ακόμα δεδομένα για σήμερα.</div></div>` + handUI(S); return }
+  const kv = (k, v) => `<div><span>${k}</span>${v}</div>`, sw = r.sweeps.length ? r.sweeps.map(x => `${x.lab} ${P(x.p)} στις ${hm(x.t)} (φιτίλι ${P(x.x)})`).join(" · ") : "κανένα", br = r.breaks.length ? r.breaks.map(x => `${x.lab} ${P(x.p)}`).join(", ") : "";
+  $("sbody").innerHTML = `<div class="gcard" style="padding:15px"><div class="h" style="margin-bottom:10px"><h2 style="font-size:20px">${r.n}${r.live ? ' <span class="up" style="font-size:12px;font-weight:600;white-space:nowrap">● live</span>' : ' <span class="mu" style="font-size:12px;font-weight:600">κλειστή</span>'}</h2><small style="text-align:right">${r.full}</small></div>
+   <div class="kv n">${kv("Open → " + (r.live ? "τώρα" : "Close"), `<b>${P(r.o)} → ${P(r.c)}</b>`)}${kv("High / Low", `<b>${P(r.hi)} / ${P(r.lo)}</b>`)}
+   ${kv("Μεταβολή τιμής", `<b class="${cls(r.pr)}">${pct(r.pr)}</b>`)}${kv("Δ OI" + (r.oiLive ? " (έως τώρα)" : ""), fin(r.doi) ? `<b class="${cls(r.doi)}">${pct(r.doi)}</b>` : na)}
+   ${kv("Futures delta", `<b class="${cls(r.d)}">${usd(r.d)}</b>`)}${kv("Spot delta", A === "GOLD" ? '<b class="na">— (μόνο perp)</b>' : fin(r.sd) ? `<b class="${cls(r.sd)}">${usd(r.sd)}</b>` : na)}
+   ${kv("CVD συνεδρίας", `<b class="${cls(r.d)}">${usd(r.d)}</b>`)}${kv("Volume", `<b>${usd(r.qv).replace("+", "")}</b>`)}
+   ${kv("Εύρος", `<b>${fin(r.rangeA) ? r.rangeA.toFixed(2) + " ATR(1H)" : "—"}</b>`)}${kv("Θέση κλεισίματος στο εύρος", `<b>${fin(r.pos) ? Math.round(r.pos * 100) + "%" : "—"}</b>`)}</div>
+   <dl class="dl" style="margin-top:6px"><dt>Initial Balance (1η ώρα)</dt><dd>${r.ib ? `${P(r.ib.lo)} – ${P(r.ib.hi)} · ${fin(r.ib.rangeA) ? r.ib.rangeA.toFixed(2) + " ATR" : ""} · τώρα ${r.ib.ext}` : "δεν έχει κλείσει η 1η ώρα"}</dd>
+   <dt>Liquidity sweeps</dt><dd>${sw}${br ? `<br>έσπασε και κράτησε: ${br}` : ""}</dd><dt>Acceptance / Rejection (VA χθες)</dt><dd>${r.va ? `${r.va.lab} · κλεισίματα 15′: ${r.va.above} πάνω / ${r.va.inside} μέσα / ${r.va.below} κάτω` : "—"}</dd>
+   <dt>Μετά το άνοιγμα</dt><dd>${r.open || "—"}</dd><dt>vs ίδια συνεδρία χθες</dt><dd>${r.cmp ? `εύρος ${fin(r.cmp.range) ? r.cmp.range.toFixed(2) + "×" : "—"} · όγκος ${fin(r.cmp.vol) ? r.cmp.vol.toFixed(2) + "×" : "—"}${r.cmp.partial ? " (ως τώρα — μη συγκρίσιμο πλήρως)" : ""} · χθες ${pct(r.cmp.prevPr)}` : "δεν υπάρχουν δεδομένα χθες"}</dd>
+   <dt style="grid-column:1/-1;font-size:12px">${r.cnt}/${r.need} κεριά 5′${r.ok5 === false ? ' · <span class="wa">ελλιπή δεδομένα</span>' : ""} · sweeps ως προς την προηγούμενη συνεδρία και PDH/PDL · φιτίλι ≥0,05 ATR και κλείσιμο πίσω</dt></dl></div>` + handUI(S);
+}
+function handUI(S) { return `<div class="sec"><div class="h"><h2 style="font-size:18px">Παράδοση</h2><small>τι πέρασε στην επόμενη</small></div><div class="gcard" style="padding:14px">${S.handoff.map(h => `<div style="padding:7px 0"><span class="mu" style="font-size:12px">${h.k}</span><div style="font-size:14.5px">${h.x || '<span class="na">δεν έχει ξεκινήσει</span>'}</div></div>`).join("")}</div></div>` }
+
 /* ---------------- κύκλος ---------------- */
 let busy = false, pend = false, lastAsm = 0;
 function rebuild(force) {
@@ -549,7 +581,7 @@ function rebuild(force) {
   lastAsm = now; const r = CORE.raw(); if (!r.m5 || !r.m1) return;
   try { X = C2.assemble({ ...r, price: r.m1.length ? +r.m1[r.m1.length - 1][4] : NaN }, now); X.asset = A }
   catch (e) { CORE.C.err.push({ t: now, m: "assemble: " + e.message }); return }
-  const sy = scrollY; struct(); chips(); chart(); flow(); fdetail(); oi(); ladder(); changes(); watch(); eventBar(); header();
+  const sy = scrollY; struct(); chips(); chart(); flow(); fdetail(); oi(); ladder(); changes(); watch(); sessUI(); eventBar(); header();
   if (Math.abs(scrollY - sy) > 2) scrollTo(0, sy);   // καμία αναπήδηση
 }
 CORE.on(t => { if (t === "tick") { header(); if (X) rebuild(false) } else if (t === "conn") header(); else if (t === "data") rebuild(true); else if (t === "loading") { $("upd").textContent = "φόρτωση " + A + "…" } });
@@ -558,7 +590,7 @@ CORE.on(t => { if (t === "tick") { header(); if (X) rebuild(false) } else if (t 
 function movePill() { const i = Object.keys(CORE.ASSETS).indexOf(A); $("apill").style.transform = `translateX(calc(${i * 100}% + ${i * 2.6}px))` }
 $("assets").insertAdjacentHTML("beforeend", Object.keys(CORE.ASSETS).map(k => `<button data-k="${k}" class="${k === A ? "on" : ""}">${CI[k]}${k}</button>`).join(""));
 $("assets").onclick = e => { const b = e.target.closest("button"); if (!b || b.dataset.k === A) return; A = b.dataset.k; ls.set("tg2.asset", A); [...$("assets").querySelectorAll("button")].forEach(x => x.classList.toggle("on", x === b)); movePill();
-  selTF = null; FLOWSEL = null; $("fdet").classList.remove("open"); X = null; LASTPX = null; $("px").textContent = "—"; C2.setFmt(v => P(v));
+  selTF = null; FLOWSEL = null; SES = null; $("fdet").classList.remove("open"); X = null; LASTPX = null; $("px").textContent = "—"; C2.setFmt(v => P(v));
   ["struct", "ladder", "changes", "watch"].forEach(id => $(id).innerHTML = `<div class="load" style="grid-column:1/-1">Φόρτωση ${A}…</div>`); $("chart").innerHTML = ""; CORE.start(A) };
 $("tfs").innerHTML = ["1m", "5m", "15m", "1H", "4H", "1D"].map(t => `<button class="${t === TF ? "on" : ""}" data-t="${t}">${t}</button>`).join("");
 $("tfs").onclick = e => { const b = e.target.closest("button"); if (!b) return; TF = b.dataset.t; ls.set("tg2.tf", TF); [...$("tfs").children].forEach(x => x.classList.toggle("on", x === b)); if (X) chart() };
@@ -570,6 +602,7 @@ $("flow").onclick = e => { const r = e.target.closest("tr.click"); if (r) flowDe
 $("flowMore").onclick = () => { FLOWALL ^= 1; $("flowMore").textContent = FLOWALL ? "− λιγότερα" : "+ 2H · 30m"; if (X) flow() };
 $("oiN").innerHTML = [6, 12, 24, 48].map(n => `<button data-n="${n}" class="${n === OIN ? "on" : ""}">${n}</button>`).join("");
 $("oiN").onclick = e => { const b = e.target.closest("button"); if (!b) return; OIN = +b.dataset.n; [...$("oiN").children].forEach(x => x.classList.toggle("on", x === b)); if (X) oi() };
+$("tl").onclick = e => { const b = e.target.closest("button"); if (!b || !X) return; SES = +b.dataset.i; sessUI() };
 $("ladder").onclick = e => { const r = e.target.closest(".lrow:not(.now)"); if (r) r.classList.toggle("open") };
 $("nav").insertAdjacentHTML("beforeend", PAGES.map(([k, t], i) => `<button data-k="${k}" class="${i ? "" : "on"}">${ICON[k]}${t}</button>`).join(""));
 $("nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; const bs = [...$("nav").querySelectorAll("button")]; bs.forEach(x => x.classList.toggle("on", x === b)); $("nglow").style.transform = `translateX(${bs.indexOf(b) * 100}%)`; PAGES.forEach(([k, , id]) => $(id).classList.toggle("on", k === b.dataset.k)); scrollTo({ top: 0, behavior: "smooth" }) };
@@ -581,6 +614,7 @@ $("fsClose").onclick = () => { $("cbox").classList.remove("fs"); document.body.s
 const PROD_URL = "https://roomsam.github.io/lab-q7/";
 // Εκτός κανονικής διεύθυνσης το «Classic» ανοίγει την ΚΑΝΟΝΙΚΗ Classic (εκεί είναι ήδη ξεκλείδωτη) — ποτέ την οθόνη κωδικού του δοκιμαστικού domain
 $("toClassic").onclick = () => { if (!window.__tg2prod) { location.href = PROD_URL + "?classic"; return } try { localStorage.setItem("tg.ver", "classic") } catch (e) { } location.href = "index.html" };
+$("toClassic2").onclick = $("toClassic").onclick;
 let ANIM = ls.get("tg2.anim", true);
 function setAnim() { document.body.classList.toggle("noanim", !ANIM); $("animBtn").textContent = "Κίνηση: " + (ANIM ? "ναι" : "όχι"); ls.set("tg2.anim", ANIM) }
 $("animBtn").onclick = () => { ANIM = !ANIM; setAnim() };
@@ -590,7 +624,8 @@ function diag() {
   const snap = { app: "TradingGym V2 Beta", ver: CORE.version, time: new Date(now).toISOString(), local: new Date(now).toLocaleString("el-GR", { hour12: false, timeZone: "Europe/Athens" }), asset: A, source: SRC[A], tf: TF,
     connection: { state: cn.k, label: cn.lab, priceAge_s: Math.round(cn.age / 1e3), ws: CORE.C.wsState, online: navigator.onLine, requests: CORE.C.reqs, failures: CORE.C.fails, paused: now < CORE.C.pauseUntil },
     dataAge: Object.fromEntries(["m1", "m5", "m15", "h1", "h4", "d1", "oih", "oi", "prem", "depth", "m1y", "s5"].map(k => [k, ag(k)])),
-    integrity: X ? X.H : null };
+    integrity: X ? X.H : null,
+    oiLag: X ? { klinesClosedTo: hm(X.kEnd), binanceOiHistTo: hm(X.oiHistLast), flowTo: X.flow ? hm(X.flow.end) : null, flowProvisional: !!(X.flow && X.flow.prov), sourceLagLast_s: fin(X.srcLag) ? Math.round(X.srcLag / 1e3) : null, appLastCheck_s: Math.round(CORE.ageOf("oih") / 1e3), snapshots: Object.keys(CORE.raw().oiSnap || {}).length } : null };
   if (X) Object.assign(snap, { price: X.last, chg24: X.chg24, funding: X.funding, atr1h: X.A && +X.A.toFixed(4),
     structure: Object.fromEntries(Object.entries(X.st).map(([k, s]) => [k, s.ok ? `${s.lab} · ${s.sub} · BOS ${s.bos ? (s.bos.dir > 0 ? "↑" : "↓") + s.bos.p : "—"} · inv ${s.inv ? s.inv.side + s.inv.p : "—"} · n=${s.n}` : s.why])),
     momentum: X.mom && X.mom.lab, state: (X.state.chips || []).map(c => c.t + (c.d ? " (" + c.d + ")" : "")),
