@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="TG Πρόβλεψη">
+<meta name="theme-color" content="#06060c"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png"><link rel="manifest" href="manifest.json">
+<meta name="robots" content="noindex,nofollow">
+<title>TG Πρόβλεψη · V2 Beta</title>
+<script>
+/* Ασφαλής εκκίνηση V2.
+   PROD = η κανονική διεύθυνση (*.github.io). Εκεί: (1) ίδια πρόσβαση με την Classic — μόνο σε συσκευή όπου η Classic έχει ξεκλειδωθεί
+   (ελέγχεται ΜΟΝΟ ότι υπάρχει το κλειδί, ποτέ η τιμή του) (2) αν η V2 δεν φορτώσει σε 8″ ή σκάσει πριν είναι έτοιμη → Classic, χωρίς βρόχο.
+   Εκτός PROD (δοκιμαστικό domain): η V2 ΔΕΝ ζητά και ΔΕΝ διαβάζει κανένα κλειδί — δείχνει μόνο δημόσια δεδομένα Binance — και ΔΕΝ στέλνει ποτέ στην οθόνη κωδικού. */
+(function(){try{
+  var PROD=/(^|\.)github\.io$/.test(location.hostname);window.__tg2prod=PROD;
+  if(PROD&&localStorage.getItem("tg.k")===null){location.replace("index.html");return}
+  window.__tg2fail=function(r){if(window.__tg2ready)return;
+    if(!PROD){document.addEventListener("DOMContentLoaded",function(){var d=document.createElement("div");d.style.cssText="position:fixed;left:12px;right:12px;top:12px;z-index:99;padding:12px 14px;border-radius:12px;background:#2a1215;border:1px solid #ff6b6b;color:#ffb3b3;font:14px system-ui";d.textContent="Η V2 δεν φόρτωσε σωστά ("+r+"). Δοκιμαστικό περιβάλλον — καμία ανακατεύθυνση.";document.body.appendChild(d)});return}
+    try{sessionStorage.setItem("tg2.fail",String(r).slice(0,120))}catch(e){}location.replace("index.html?from=v2fail")};
+  setTimeout(function(){if(!window.__tg2ready)window.__tg2fail("timeout 8s")},8000);
+  window.addEventListener("error",function(e){if(!window.__tg2ready)window.__tg2fail("error: "+(e.message||(e.target&&e.target.src)||"script"))},true);
+}catch(e){}})();
+</script>
+<style>
+:root{
+  --bg:#06060c;--glass:rgba(20,18,38,.52);--line:rgba(150,140,255,.13);--line2:rgba(255,255,255,.055);
+  --vi:#8b5cf6;--vi2:#b69bff;--in:#6366f1;--mint:#34f5a4;--coral:#ff6b6b;--amb:#ffc247;--ice:#eef2ff;--mut:#8b90b2;--mut2:#575b7c;
+  --r:20px;--ff:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--ice);font:15px/1.42 var(--ff);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:-20%;z-index:-2;pointer-events:none;background:
+  radial-gradient(42% 32% at 88% 4%,rgba(139,92,246,.24),transparent 70%),
+  radial-gradient(40% 34% at 0% 38%,rgba(99,102,241,.14),transparent 70%),
+  radial-gradient(36% 30% at 100% 82%,rgba(52,245,164,.06),transparent 70%);animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(-3%,2%,0) scale(1.05)}}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:44px 44px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 10%,transparent 70%);-webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 10%,transparent 70%)}
+.n{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.up{color:var(--mint)}.dn{color:var(--coral)}.wa{color:var(--amb)}.mu{color:var(--mut)}.vi{color:var(--vi2)}
+.app{max-width:560px;margin:0 auto;padding:0 16px calc(100px + env(safe-area-inset-bottom))}
+@media(min-width:960px){.app{max-width:1200px;padding:0 28px 110px}.cols{display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:start}}
+/* header */
+header{padding:14px 0 4px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{font-size:23px;letter-spacing:-.4px;font-weight:800}
+.tag{font-size:11px;font-weight:800;border:1px solid var(--vi);color:var(--vi2);border-radius:99px;padding:2px 10px;box-shadow:inset 0 0 12px rgba(139,92,246,.25)}
+.conn{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mint);animation:pulse 2.4s infinite}
+.dot.st{background:var(--amb);animation:none}.dot.off{background:var(--coral);animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,245,164,.55)}70%{box-shadow:0 0 0 9px rgba(52,245,164,0)}100%{box-shadow:0 0 0 0 rgba(52,245,164,0)}}
+.assets{position:relative;display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0 12px;padding:4px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid var(--line2)}
+.assets .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(25% - 2px);border-radius:12px;background:linear-gradient(180deg,rgba(139,92,246,.6),rgba(99,102,241,.38));border:1px solid rgba(182,155,255,.7);box-shadow:0 0 24px rgba(139,92,246,.4),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .45s cubic-bezier(.2,.9,.2,1)}
+.assets button{position:relative;background:none;border:0;color:var(--mut);font:650 15px var(--ff);padding:9px 0;cursor:pointer;transition:color .3s}
+.assets button.on{color:#fff}
+.pxrow{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.px{font-size:46px;font-weight:800;letter-spacing:-1.4px;background:linear-gradient(180deg,#fff,#c9ccff);-webkit-background-clip:text;background-clip:text;color:transparent;transition:filter .3s}
+.px.tick-up{filter:drop-shadow(0 0 14px rgba(52,245,164,.55))}.px.tick-dn{filter:drop-shadow(0 0 14px rgba(255,107,107,.55))}
+.chg{font-size:19px;font-weight:650}
+.meta{font-size:12px;color:var(--mut);margin-top:3px;display:flex;gap:6px 12px;flex-wrap:wrap}
+.stale{display:none;margin-top:10px;font-size:13px;padding:9px 12px;border-radius:12px;background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.35);color:#ffb3b3}
+.event{margin-top:10px;display:flex;align-items:center;gap:8px;font-size:13px;padding:9px 12px;border-radius:12px;background:rgba(255,194,71,.07);border:1px solid rgba(255,194,71,.26);color:var(--amb)}
+/* sections */
+.sec{margin-top:22px}
+.h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
+.h h2{font-size:22px;font-weight:800;letter-spacing:-.45px}
+.h small{font-size:12px;color:var(--mut)}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 34px rgba(0,0,0,.38)}
+/* bias */
+.bias{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.bias div{position:relative;padding:10px 11px;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid var(--line2);overflow:hidden}
+.bias div::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:currentColor;opacity:.7;color:var(--c,var(--mut))}
+.bias span{display:block;font-size:11px;color:var(--mut);letter-spacing:.2px}
+.bias b{font-size:15px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.chip{font-size:12px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mut);background:rgba(255,255,255,.02)}
+.chip.a{color:var(--vi2);border-color:rgba(182,155,255,.5);background:rgba(139,92,246,.08)}
+.chip.w{color:var(--amb);border-color:rgba(255,194,71,.45)}
+/* structure */
+.struct{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.struct button{background:none;border:0;border-right:1px solid var(--line);color:var(--ice);text-align:left;padding:12px 10px;cursor:pointer;font-family:var(--ff);transition:background .25s}
+.struct button:last-child{border-right:0}
+.struct .tf{font-size:15px;font-weight:650;display:flex;gap:6px;align-items:center}
+.struct .st{font-size:15.5px;font-weight:750;margin-top:2px}
+.struct .sub{font-size:11px;color:var(--mut);margin-top:2px}
+.struct button.sel{background:linear-gradient(180deg,rgba(139,92,246,.14),transparent)}
+.detail{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.2,.9,.2,1)}
+.detail>div{overflow:hidden}.detail.open{grid-template-rows:1fr}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;padding:12px 4px;font-size:13.5px}
+.dl dt{color:var(--mut)}.dl dd{text-align:right}
+/* chart */
+.ctl{margin-bottom:8px}#tfs{display:grid;grid-template-columns:repeat(6,1fr)}#tfs button{padding:7px 0}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button,.ovl button{background:rgba(255,255,255,.03);border:1px solid var(--line2);color:var(--mut);font:650 12.5px var(--ff);padding:6px 10px;border-radius:10px;cursor:pointer;transition:.2s}
+.seg button.on{color:#fff;border-color:rgba(182,155,255,.6);background:rgba(139,92,246,.24);box-shadow:0 0 14px rgba(139,92,246,.25)}
+.ovl{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
+.ovl button.on{color:var(--ice);border-color:rgba(99,102,241,.6);background:rgba(99,102,241,.16)}
+.chartbox{position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.02),transparent);border:1px solid var(--line2);touch-action:pan-y}
+#chart{display:block;width:100%}
+.ohlc{position:absolute;left:10px;top:8px;font-size:11.5px;color:var(--mut);pointer-events:none}
+.ohlc b{color:var(--ice);font-weight:600}
+svg text{font-family:var(--ff)}
+.cap{font-size:12px;color:var(--mut);margin-top:5px}
+/* tables */
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;color:var(--mut);font-weight:600;text-align:right;padding:8px 4px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td{padding:9px 4px;text-align:right;border-bottom:1px solid var(--line2);font-size:16.5px;transition:background .3s}
+tr.click{cursor:pointer}tr.click:hover td{background:rgba(139,92,246,.05)}
+tr.sel td{background:rgba(139,92,246,.10)}
+tr.cur td{color:var(--mut);font-style:italic;font-size:14.5px}
+td{white-space:nowrap}.bar{display:inline-block;height:6px;border-radius:4px;background:rgba(255,255,255,.07);width:40px;vertical-align:middle;margin-left:8px;position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;transition:width .6s cubic-bezier(.2,.9,.2,1)}
+/* effort vs result */
+.evr{margin-top:14px;padding:14px;border-radius:16px;background:linear-gradient(135deg,rgba(139,92,246,.12),rgba(99,102,241,.04));border:1px solid rgba(182,155,255,.22);position:relative;overflow:hidden}
+.evr::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(var(--vi),var(--in))}
+.evr .t{font-size:17px;font-weight:750;margin-bottom:2px}
+.evr .s{font-size:14px;color:#c9cbe6}
+.gauge{display:grid;grid-template-columns:100px 1fr 54px;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--mut)}
+.gtrack{position:relative;height:8px;border-radius:6px;background:rgba(255,255,255,.06)}
+.gtrack::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:rgba(255,255,255,.25)}
+.gtrack i{position:absolute;top:0;bottom:0;border-radius:6px;transition:all .7s cubic-bezier(.2,.9,.2,1)}
+.lbl{font-size:10.5px;font-weight:800;letter-spacing:.9px;color:var(--mut2);text-transform:uppercase;margin:9px 0 2px}
+.more{margin-top:8px;font-size:13.5px;color:var(--vi2);background:none;border:0;cursor:pointer;font-family:var(--ff);padding:4px 0}
+/* ladder */
+.lrow{display:grid;grid-template-columns:82px 1fr auto;gap:10px;align-items:center;padding:11px 8px;border-bottom:1px solid var(--line2);cursor:pointer;transition:background .25s}
+.lrow:hover{background:rgba(255,255,255,.02)}
+.lrow .p{font-size:17.5px;font-weight:650}
+.lrow .meter{height:9px;border-radius:6px;background:rgba(255,255,255,.06);position:relative;overflow:hidden}
+.lrow .meter i{position:absolute;inset:0 auto 0 0;border-radius:6px;transition:width .8s cubic-bezier(.2,.9,.2,1)}
+.lrow .meter i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);transform:translateX(-100%);animation:sh 4s ease-in-out infinite}
+@keyframes sh{55%,100%{transform:translateX(100%)}}
+.lrow .why{font-size:14px;font-weight:650;text-align:right;white-space:nowrap}
+.lrow .flag{font-size:10.5px;padding:1px 6px;border-radius:6px;margin-left:6px;border:1px solid currentColor;font-weight:700}
+.lrow .sm{grid-column:1/-1;font-size:12.5px;color:var(--mut);display:none;padding-top:3px}
+.lrow.open .sm{display:block}
+.lrow.now{border:1px solid rgba(182,155,255,.8);border-radius:14px;background:rgba(139,92,246,.12);box-shadow:0 0 26px rgba(139,92,246,.3),inset 0 0 20px rgba(139,92,246,.12);margin:4px 0}
+.kind{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.legend{display:flex;gap:6px 12px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);margin-top:9px}
+/* change / watch */
+.chg-list li{list-style:none;display:grid;grid-template-columns:54px 1fr;gap:8px;padding:10px 2px;border-bottom:1px solid var(--line2);font-size:14px;animation:in .5s both}
+.chg-list li:nth-child(2){animation-delay:.06s}.chg-list li:nth-child(3){animation-delay:.12s}.chg-list li:nth-child(4){animation-delay:.18s}
+@keyframes in{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.chg-list time{color:var(--mut);font-size:13px}
+.wl{display:grid;gap:10px}
+.sc{padding:14px 15px}
+.sc h3{font-size:16.5px;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sc .k{display:grid;grid-template-columns:116px 1fr;gap:5px 10px;font-size:13.5px}
+.sc .k span{color:var(--mut)}
+.sc.lead{border-color:rgba(182,155,255,.45);box-shadow:0 0 30px rgba(139,92,246,.16)}
+/* sessions */
+.tl{display:grid;grid-template-columns:repeat(3,1fr);position:relative;margin:4px 0 16px}
+.tl::before{content:"";position:absolute;left:16%;right:16%;top:18px;height:2px;background:linear-gradient(90deg,var(--in),var(--vi),var(--mint));opacity:.55}
+.tl button{background:none;border:0;color:var(--mut);font:650 13.5px var(--ff);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer}
+.tl i{width:15px;height:15px;border-radius:50%;background:var(--bg);border:2px solid var(--mut2);margin-top:11px;transition:.3s}
+.tl button.on{color:var(--ice)}.tl button.on i{border-color:var(--vi2);background:var(--vi);box-shadow:0 0 18px var(--vi)}
+.tl button.live i{border-color:var(--mint);animation:pulse 2.4s infinite}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv div{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid var(--line2)}
+.kv span{display:block;font-size:11.5px;color:var(--mut)}.kv b{font-size:16px}
+.handoff{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:14px}
+.handoff .arrow{color:var(--vi2);font-size:20px}
+/* radar */
+.setup{padding:15px;margin-bottom:12px;position:relative;overflow:hidden}
+.setup::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px}
+.setup.L::before{background:var(--mint);box-shadow:0 0 14px var(--mint)}.setup.S::before{background:var(--coral);box-shadow:0 0 14px var(--coral)}
+.st-pill{font-size:11.5px;font-weight:800;letter-spacing:.6px;padding:3px 10px;border-radius:99px;border:1px solid}
+.prog{display:flex;gap:3px;margin:12px 0 4px}
+.prog span{flex:1;height:4px;border-radius:3px;background:rgba(255,255,255,.07)}
+.prog span.on{background:linear-gradient(90deg,var(--in),var(--vi2));box-shadow:0 0 8px rgba(139,92,246,.6)}
+.prog.bad span.on{background:var(--coral);box-shadow:none}
+.plab{display:flex;justify-content:space-between;font-size:10px;color:var(--mut2);letter-spacing:.5px}
+.rrline{position:relative;height:30px;margin:12px 0 2px}
+.rrline .tr{position:absolute;left:0;right:0;top:13px;height:4px;border-radius:3px;background:linear-gradient(90deg,var(--coral) 0 var(--sl),var(--mint) var(--sl) 100%);opacity:.55}
+.rrline b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap}
+.rrline em{position:absolute;top:9px;width:2px;height:12px;background:#fff;transform:translateX(-50%)}
+.note{font-size:13px;padding:11px 13px;border-radius:14px;background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.28);color:#c8cbff;margin-bottom:12px}
+.rrsel{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;color:var(--mut)}
+/* analytics */
+.empty{padding:18px;text-align:center;color:var(--mut);font-size:13.5px;border:1px dashed var(--line);border-radius:14px}
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(6,6,12,.55),rgba(6,6,12,.96));backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-top:1px solid var(--line)}
+nav .in{position:relative;max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav .glow{position:absolute;top:-9px;height:2px;width:25%;background:linear-gradient(90deg,transparent,var(--vi2),transparent);transition:transform .45s cubic-bezier(.2,.9,.2,1);box-shadow:0 0 12px var(--vi)}
+nav button{background:none;border:0;color:var(--mut);font:650 12.5px var(--ff);display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;cursor:pointer;transition:color .25s}
+nav button svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--vi2)}nav button.on svg{filter:drop-shadow(0 0 8px rgba(182,155,255,.85))}
+.page{display:none}.page.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.legacy{display:block;text-align:center;font-size:12.5px;color:var(--mut);margin:30px 0 6px}
+.legacy a{color:var(--vi2)}
+/* sheet */
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;max-width:560px;margin:0 auto;padding:10px 16px calc(20px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:rgba(16,14,30,.96);border:1px solid var(--line);border-bottom:0;transform:translateY(105%);transition:transform .45s cubic-bezier(.2,.9,.2,1);max-height:82vh;overflow:auto}
+.sheet.on{transform:none}
+.sheet .grab{width:42px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:0 auto 12px;cursor:pointer;box-shadow:0 0 0 12px transparent}
+.sheet h3{font-size:18px;margin-bottom:4px}
+.opts{display:grid;gap:7px;margin:10px 0 16px}
+.opts button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:rgba(255,255,255,.03);border:1px solid var(--line2);color:var(--ice);font:600 14.5px var(--ff);padding:12px 14px;border-radius:14px;cursor:pointer}
+.opts button small{color:var(--mut);font-weight:500;font-size:12px}
+.opts button.on{border-color:rgba(182,155,255,.7);background:rgba(139,92,246,.16);box-shadow:0 0 18px rgba(139,92,246,.2)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== V2 design upgrade (μακέτα 20/12) ===== */
+header{padding:16px 0 4px}
+.top{display:flex;align-items:center;gap:12px}
+.tglogo{width:62px;height:40px;flex:none}
+.vsep{display:inline-block;width:1px;height:30px;background:linear-gradient(transparent,rgba(182,155,255,.5),transparent);flex:none}
+.wordmark{font-size:27px;font-weight:800;letter-spacing:-.6px;background:linear-gradient(180deg,#fff 30%,#cfd2ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ver{margin-left:auto;display:flex;padding:3px;border-radius:99px;background:rgba(255,255,255,.035);border:1px solid rgba(182,155,255,.35)}
+.ver button{white-space:nowrap;font:650 13px var(--ff);color:var(--mut);background:none;border:0;padding:7px 12px;border-radius:99px;cursor:pointer;transition:.25s}
+.ver button.on{color:#fff;background:linear-gradient(180deg,rgba(139,92,246,.75),rgba(99,102,241,.5));box-shadow:0 0 18px rgba(139,92,246,.55),inset 0 1px 0 rgba(255,255,255,.3)}
+.arow{display:flex;align-items:center;gap:10px;margin:16px 0 6px}
+.arow .assets{flex:1;margin:0}
+.assets button{display:flex;align-items:center;justify-content:center;gap:7px}
+.assets .ci{width:22px;height:22px;display:none}.assets button.on .ci{display:block}
+.pxwrap{position:relative;padding:6px 0 2px}
+#wave{position:absolute;right:-16px;top:-26px;width:62%;height:120px;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%);mask-image:linear-gradient(90deg,transparent,#000 35%)}
+.pxrow{position:relative}
+.px{font-size:50px}
+.meta .conn{margin:0}
+.gcard{background:linear-gradient(180deg,rgba(28,24,52,.55),rgba(14,12,28,.55));border:1px solid rgba(182,155,255,.28);border-radius:20px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px rgba(99,102,241,.06),0 16px 40px rgba(0,0,0,.45),0 0 40px rgba(139,92,246,.08)}
+.s1{margin-top:14px}
+.gcard .struct{border:0}
+.struct button{padding:13px 12px}
+.struct button+button{border-left:1px solid rgba(182,155,255,.18)}
+.struct button{border-right:0}
+.chips{margin-top:10px}
+.chartbox{margin-top:0}
+.chartbox.fs{position:fixed;inset:0;z-index:60;border-radius:0;display:flex;align-items:center;padding:env(safe-area-inset-top) 8px 8px}
+.fsx{display:none;position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(20,18,38,.8);color:#fff;font-size:16px;cursor:pointer;z-index:2}
+.chartbox.fs .fsx{display:block}
+.tfrow{display:flex;gap:8px;margin-top:12px}
+.tfrow #tfs{flex:1;gap:8px}
+#tfs button{padding:9px 0;border-radius:12px;font-size:14px;border-color:rgba(255,255,255,.08)}
+.fsb{width:48px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);color:var(--ice);cursor:pointer}
+.fsb svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8}
+.rpill{width:100%;display:flex;align-items:center;gap:14px;margin-top:16px;padding:16px 18px;border-radius:20px;cursor:pointer;color:var(--ice);font:650 17px var(--ff);text-align:left;
+  background:linear-gradient(90deg,rgba(99,102,241,.16),rgba(139,92,246,.1));border:1px solid rgba(182,155,255,.45);box-shadow:0 0 26px rgba(139,92,246,.18),inset 0 1px 0 rgba(255,255,255,.07);position:relative;overflow:hidden}
+.rpill::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--vi2),transparent);opacity:.8}
+.rpill svg{width:30px;height:30px;stroke:var(--ice);fill:none;stroke-width:1.8;flex:none}
+.rpill span{flex:1}.rpill span small{font-weight:500;color:#c9cbe6}
+.rpill b{font-size:22px;color:var(--ice)}
+nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:8px 6px;border-radius:26px;border:1px solid rgba(182,155,255,.3);background:linear-gradient(180deg,rgba(28,24,52,.78),rgba(12,10,24,.9));box-shadow:0 18px 40px rgba(0,0,0,.55),0 0 30px rgba(139,92,246,.15),inset 0 1px 0 rgba(255,255,255,.08)}
+nav .glow{top:-9px;height:3px;border-radius:3px}
+.app{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+.tools{display:flex;justify-content:center;gap:10px;margin-top:28px}
+.tools button{font:600 12.5px var(--ff);color:var(--mut);background:rgba(255,255,255,.03);border:1px solid var(--line2);border-radius:99px;padding:7px 13px;cursor:pointer}
+textarea#diagTxt{width:100%;height:46vh;margin:10px 0;background:#0b0a16;color:#cfd2ff;border:1px solid var(--line);border-radius:12px;padding:10px;font:12px/1.4 ui-monospace,Menlo,monospace}
+.cbtn{width:100%;padding:13px;border-radius:14px;border:0;font:700 15px var(--ff);color:#fff;background:linear-gradient(90deg,var(--in),var(--vi));cursor:pointer}
+body.noanim *,body.noanim *::before,body.noanim *::after{animation:none!important;transition:none!important}
+body.noanim #wave{display:none}
+.page.on{animation:pg .4s cubic-bezier(.2,.9,.2,1)}
+@keyframes pg{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:none}}
+</style>
+<style>
+/* ===== live έκδοση ===== */
+.livePill{font:800 12.5px var(--ff);letter-spacing:.6px;border-radius:99px;padding:7px 13px;cursor:pointer;display:flex;align-items:center;gap:6px;background:rgba(52,245,164,.06);border:1.5px solid rgba(52,245,164,.6);color:var(--mint)}
+.livePill.st{color:var(--amb);border-color:rgba(255,194,71,.7);background:rgba(255,194,71,.06)}.livePill.off{color:var(--coral);border-color:rgba(255,107,107,.7);background:rgba(255,107,107,.06)}
+.livePill i{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 2.4s infinite}
+.livePill.st i,.livePill.off i{animation:none}
+.dev{padding:26px 18px;text-align:center;border-radius:20px;border:1px dashed rgba(182,155,255,.35);background:rgba(139,92,246,.04)}
+.dev h3{font-size:19px;margin-bottom:6px}.dev p{color:var(--mut);font-size:14px}
+.dev .tag2{display:inline-block;margin-bottom:12px;font:800 11px var(--ff);letter-spacing:1px;color:var(--amb);border:1px solid rgba(255,194,71,.5);border-radius:99px;padding:3px 10px}
+.load{color:var(--mut);font-size:13px;padding:10px 0}
+.na{color:var(--mut2)}
+.lrow .flag{font-size:10px}
+.wrn{font-size:12.5px;color:var(--amb);margin-top:6px}
+.skel{height:14px;border-radius:7px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.09),rgba(255,255,255,.04));background-size:200% 100%;animation:sk 1.4s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="top">
+      <svg class="tglogo" viewBox="0 0 64 40" aria-label="TG"><defs>
+        <linearGradient id="mt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f1ff"/><stop offset=".38" stop-color="#b9a6ff"/><stop offset=".55" stop-color="#5b3fd6"/><stop offset=".72" stop-color="#9d86ff"/><stop offset="1" stop-color="#3b2a8f"/></linearGradient>
+        <linearGradient id="mt2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+        <filter id="lgw" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+        <g filter="url(#lgw)" transform="skewX(-14) translate(8 0)">
+          <path d="M2 4h26l-2.6 6.4h-8.6L11 36H3l6.8-25.6H0z" fill="url(#mt)" stroke="#2a1d70" stroke-width=".8"/>
+          <path d="M33 4h22l-2.6 6.4H39.6l-4.4 18.8h8.4l1.6-6.4h-5l2-6.2h13L50 36H25.6z" fill="url(#mt)" stroke="#2a1d70" stroke-width=".8"/>
+          <path d="M2 4h26l-1 2.4H1z M33 4h22l-1 2.4H32z" fill="url(#mt2)"/></g></svg>
+      <i class="vsep"></i><b class="wordmark">TradingGym</b>
+      <div class="ver"><button id="toClassic">Classic</button><button class="on">V2 Beta</button></div>
+    </div>
+    <div class="arow"><div class="assets" id="assets"><span class="pill" id="apill"></span></div><i class="vsep"></i><button class="livePill" id="livePill" title="Κατάσταση σύνδεσης"><i></i><span id="liveTxt">…</span></button></div>
+    <div class="pxwrap"><canvas id="wave" aria-hidden="true"></canvas><div class="pxrow"><div class="px n" id="px">—</div><div class="chg n" id="chg"></div></div></div>
+    <div class="meta"><span id="upd">φόρτωση…</span><span id="src"></span></div>
+    <div class="stale" id="stale"></div>
+    <div class="event" id="event" style="display:none"></div>
+  </header>
+
+  <!-- ===================== INTEL ===================== -->
+  <section class="page on" id="p-intel"><div class="cols"><div>
+    <div class="sec s1">
+      <div class="gcard"><div class="struct" id="struct"><div class="load" style="grid-column:1/-1;padding:16px">Φόρτωση δομής…</div></div>
+      <div class="detail" id="sdet"><div><dl class="dl" id="sdl" style="padding:4px 14px 12px"></dl></div></div></div>
+      <div class="chips" id="state"></div>
+    </div>
+
+    <div class="sec">
+      <div class="chartbox gcard" id="cbox"><svg id="chart" viewBox="0 0 400 330"></svg><div class="ohlc n" id="ohlc"></div><button class="fsx" id="fsClose">✕</button></div>
+      <div class="tfrow"><div class="seg" id="tfs"></div><button class="fsb" id="fsBtn" title="Πλήρης οθόνη"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+      <div class="ovl" id="ovl"></div><div class="cap" id="ccap"></div>
+    </div>
+
+    <div class="sec">
+      <div class="h"><h2>Ροή αγοράς</h2><button class="more" id="flowMore" style="margin:0">+ 2H · 30m</button></div>
+      <table id="flow"><thead><tr><th>Χρόνος</th><th>Τιμή</th><th>Δ OI</th><th>Delta</th></tr></thead><tbody></tbody></table>
+      <div class="cap" id="flowCap"></div>
+      <div class="detail" id="fdet"><div><dl class="dl" id="fdl"></dl></div></div>
+      <button class="rpill" id="readMore"><svg viewBox="0 0 24 24"><path d="M2 12h4l3-7 4 14 3-7h6"/></svg><i class="vsep"></i><span id="rpt">—</span><b>›</b></button>
+    </div>
+  </div><div>
+
+    <div class="sec">
+      <div class="h"><h2>Open Interest</h2><div class="seg" id="oiN"></div></div>
+      <small class="mu" id="oisub"></small>
+      <svg id="oispark" viewBox="0 0 400 74" width="100%" style="display:block;margin:10px 0 4px"></svg>
+      <table id="oit"><thead><tr><th>Ώρα</th><th>Δ OI</th><th>Delta</th><th>Τιμή</th></tr></thead><tbody></tbody></table>
+      <div class="cap" id="oicap"></div>
+    </div>
+
+    <div class="sec">
+      <div class="h"><h2>Επίπεδα αντίδρασης</h2><small>3 πάνω · 3 κάτω · πάτα</small></div>
+      <div id="ladder"></div>
+      <div class="legend">
+        <span><i class="kind" style="background:var(--coral)"></i>Εκτιμ. stops (ίσα υψ./χαμ.)</span>
+        <span><i class="kind" style="background:var(--amb)"></i>Volume Profile</span>
+        <span><i class="kind" style="background:var(--in)"></i>Τεχνικό</span>
+        <span><i class="kind" style="background:var(--mint)"></i>Order book (ορατό τώρα)</span>
+      </div>
+      <div class="cap">Βαθμός = βάρος πηγών (PDH/PDL/PWH/PWL 3 · POC 2,5 · VAH/VAL & Equal 2 · συνεδρίες/ζώνες 1,5 · swings 1) + 0,75 ανά αντίδραση 3 ημερών (έως 3) + 0,5 αν συγκλίνουν πηγές. Liquidation clusters: δεν εμφανίζονται — δεν υπάρχει δωρεάν πηγή.</div>
+    </div>
+
+    <div class="sec">
+      <div class="h"><h2>Τι άλλαξε</h2><small>τελευταίες 8 ώρες · ώρα γεγονότος</small></div>
+      <ul class="chg-list" id="changes"></ul>
+    </div>
+
+    <div class="sec">
+      <div class="h"><h2>Τι παρακολουθώ</h2><small>δεν είναι σήματα εισόδου</small></div>
+      <div class="wl" id="watch"></div>
+    </div>
+  </div></div></section>
+
+  <section class="page" id="p-sess"><div class="sec"><div class="dev"><span class="tag2">ΥΠΟ ΑΝΑΠΤΥΞΗ</span><h3>Sessions</h3><p>Asia → London → New York με OI, delta, IB, sweeps και παράδοση. Έρχεται στο PHASE 3C. Μέχρι τότε: Classic → «Άνοιγμα».</p></div></div></section>
+  <section class="page" id="p-radar"><div class="sec"><div class="dev"><span class="tag2">ΥΠΟ ΑΝΑΠΤΥΞΗ</span><h3>Radar</h3><p>Setups, SM-1/SM-2, Φόρτωμα, triggers. Έρχεται στο PHASE 3D. Τα setups και οι ειδοποιήσεις τρέχουν <b>μόνο</b> στην Classic — η V2 δεν δημιουργεί δεύτερη καταγραφή.</p></div></div></section>
+  <section class="page" id="p-an"><div class="sec"><div class="dev"><span class="tag2">ΥΠΟ ΑΝΑΠΤΥΞΗ</span><h3>Analytics</h3><p>Μοντέλα, ιστορικό, R, ανά asset/session. Έρχεται στο PHASE 3E. Μέχρι τότε: Classic → «Μοντέλο».</p></div></div></section>
+
+  <div class="tools"><button id="diagBtn">⚑ Αναφορά προβλήματος</button><button id="animBtn">Κίνηση: ναι</button></div>
+  <div class="legacy">TradingGym V2 Beta · <span id="verTxt"></span><br><span class="wa">Το Radar SM-1/SM-2 καταγράφει και ειδοποιεί μόνο όσο είναι ανοιχτή η Classic.</span><br>Πηγή: Binance futures · VA = προσέγγιση από κεριά 1′ (ημέρα UTC, από 02:00 ώρα Ελλάδας)</div>
+</div>
+
+<nav><div class="in" id="nav"><span class="glow" id="nglow"></span></div></nav>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="rsheet"><div class="grab"></div><div class="evr" id="evr"></div><div id="rfull" style="padding:6px 2px 4px;font-size:14.5px;color:#d6d8ef"></div></div>
+<div class="sheet" id="dsheet"><div class="grab"></div><h3>Διαγνωστικό snapshot</h3><div class="cap">Χωρίς κωδικούς, keys ή προσωπικά στοιχεία. Αντέγραψέ το και στείλ' το μου.</div><textarea id="diagTxt" readonly></textarea><button class="cbtn" id="diagCopy">Αντιγραφή</button></div>
+
+<script src="tg2calc.js?v=1"></script>
+<script src="tg2core.js?v=1"></script>
+<script>
+"use strict";
+window.__tg2boot = 1;
+const $ = id => document.getElementById(id), fin = Number.isFinite, C2 = window.TG2C, CORE = window.TG2;
+const ICON = { intel: '<svg viewBox="0 0 24 24"><path d="M2 12h4l3-7 4 14 3-7h6"/></svg>', sess: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', radar: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>', an: '<svg viewBox="0 0 24 24"><path d="M5 20v-7M10 20V6M15 20v-9M20 20V3"/></svg>' };
+const PAGES = [["intel", "Intel", "p-intel"], ["sess", "Sessions", "p-sess"], ["radar", "Radar", "p-radar"], ["an", "Analytics", "p-an"]];
+const CI = { BTC: '<svg class="ci" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#f7931a"/><path d="M9 6.5v11M11 5.5v2M11 16.5v2M8 7.5h5a2.2 2.2 0 010 4.4H8m0 0h5.6a2.3 2.3 0 010 4.6H8" stroke="#fff" stroke-width="1.7" fill="none"/></svg>', ETH: '<svg class="ci" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#627eea"/><path d="M12 4l-5 8.2 5 3 5-3zM7 13.3l5 6.7 5-6.7-5 3z" fill="#fff" opacity=".9"/></svg>', SOL: '<svg class="ci" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#111"/><path d="M7 8h9.5l-1.5 1.6H5.5zM7 14.4h9.5L15 16H5.5zM8.5 11.2H18l-1.5 1.6H7z" fill="#14f195"/></svg>', GOLD: '<svg class="ci" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#d4a017"/><path d="M6 16l2-5h8l2 5zM9 10l1.5-3.5h3L15 10" fill="#fff3c4"/></svg>' };
+const SRC = { BTC: "Binance BTCUSDT perp", ETH: "Binance ETHUSDT perp", SOL: "Binance SOLUSDT perp", GOLD: "Binance XAUUSDT perp · όχι COMEX / όχι spot" };
+const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v) } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
+
+// asset: δικό μας κλειδί tg2.asset · αρχική τιμή από την Classic (tg.in.sym — μόνο ανάγνωση)
+const fromClassic = { BTCUSDT: "BTC", ETHUSDT: "ETH", SOLUSDT: "SOL", XAUUSDT: "GOLD" }[ls.get("tg.in.sym", "")];
+let A = ls.get("tg2.asset", null) || fromClassic || "BTC"; if (!CORE.ASSETS[A]) A = "BTC";
+let TF = ls.get("tg2.tf", "15m"), OIN = 6, OV = Object.assign({ va: 1, pd: 0, eq: 0, bos: 0, ses: 0, zn: 1 }, ls.get("tg2.ov", {})), selTF = null, FLOWSEL = null, FLOWALL = 0, X = null, LASTPX = null, CH = null;
+const dec = () => CORE.ASSETS[A].dec, P = v => fin(v) ? v.toLocaleString("en-US", { minimumFractionDigits: dec(), maximumFractionDigits: dec() }) : "—";
+const pct = (v, d = 2) => fin(v) ? (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d) + "%" : "—";
+const usd = v => fin(v) ? C2.usdS(v) : "—", cls = v => !fin(v) ? "na" : v > 0 ? "up" : v < 0 ? "dn" : "mu";
+const hm = t => new Date(t).toLocaleTimeString("el-GR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Athens" });
+const agoTxt = ms => !fin(ms) ? "—" : ms < 9e4 ? Math.round(ms / 1e3) + "″" : ms < 54e5 ? Math.round(ms / 6e4) + "′" : Math.round(ms / 36e5) + "ω";
+C2.setFmt(v => P(v));
+
+/* ---------------- header ---------------- */
+let TWID = 0;
+function tween(el, from, to, ms = 500) { const id = ++TWID, t0 = performance.now(); const f = t => { if (id !== TWID) return; const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = "$" + P(from + (to - from) * e); if (k < 1) requestAnimationFrame(f) }; requestAnimationFrame(f) }
+function header() {
+  const cn = CORE.conn(), el = $("px"), r = CORE.raw(), m1 = r.m1 || [], px = m1.length ? +m1[m1.length - 1][4] : NaN;
+  if (fin(px)) { if (LASTPX && LASTPX.a === A && LASTPX.p !== px && !document.body.classList.contains("noanim")) { tween(el, LASTPX.p, px); el.classList.remove("tick-up", "tick-dn"); void el.offsetWidth; el.classList.add(px > LASTPX.p ? "tick-up" : "tick-dn"); setTimeout(() => el.classList.remove("tick-up", "tick-dn"), 600) } else { TWID++; el.textContent = "$" + P(px) } LASTPX = { a: A, p: px } }
+  const t24 = r.t24 ? +r.t24.priceChangePercent : NaN;
+  $("chg").innerHTML = fin(t24) ? `<span class="${cls(t24)}">${pct(t24)}</span> <span class="mu" style="font-size:15px">24ω</span>` : "";
+  const lp = $("livePill"); lp.className = "livePill " + (cn.k === "live" ? "" : cn.k === "stale" ? "st" : "off"); $("liveTxt").textContent = cn.k === "live" ? "LIVE" : cn.k === "stale" ? "ΚΑΘΥΣΤ." : "OFF";
+  $("upd").textContent = `${cn.lab} · τιμή πριν ${agoTxt(cn.age)}${X && X.flow ? ` · ροή έως ${hm(X.flow.end)}` : ""}`;
+  $("src").textContent = SRC[A];
+  const st = $("stale"); st.style.display = cn.k === "live" ? "none" : "block";
+  st.innerHTML = cn.k === "stale" ? `⏸ Η τελευταία τιμή είναι ${agoTxt(cn.age)} παλιά — <b>δεν είναι live</b>. Επανασύνδεση σε εξέλιξη…` : `⛔ ${cn.lab}. Οι αριθμοί είναι <b>παλιοί</b> (${agoTxt(cn.age)}) και δεν ενημερώνονται. Αυτόματη επανασύνδεση + πλήρης επαναφόρτωση μόλις επανέλθει.`;
+  document.querySelectorAll("#p-intel .n,#p-intel table").forEach(x => x.style.opacity = cn.k === "off" ? .5 : 1);
+}
+
+/* ---------------- οικονομικό ημερολόγιο (υπάρχον events.json, μόνο ανάγνωση) ---------------- */
+let EVS = [];
+fetch("events.json?x=" + Math.floor(Date.now() / 36e5), { cache: "no-store" }).then(r => r.json()).then(j => { EVS = (j.events || []).map(e => ({ ...e, t: Date.parse(e.date) })).filter(e => fin(e.t)); eventBar() }).catch(() => { });
+function eventBar() {
+  const now = Date.now(), rel = A === "GOLD" ? /USD|EUR|CNY/ : /USD/, e = EVS.filter(e => rel.test(e.country) && e.t > now - 30 * 6e4 && e.t < now + 180 * 6e4).sort((a, b) => a.t - b.t)[0], el = $("event");
+  if (!e) { el.style.display = "none"; return }
+  const mins = Math.round((e.t - now) / 6e4), inWin = mins <= 60 && mins >= -30;
+  el.style.display = "flex"; el.innerHTML = `⚑ ${mins > 0 ? `Σε ${mins}′` : `Πριν ${-mins}′`} (${hm(e.t)}): ${e.country} ${e.title}${inWin ? " · <b>μέσα στο παράθυρο αποχής −1ω/+30′</b>" : " · παράθυρο αποχής −1ω/+30′"}`;
+}
+
+/* ---------------- δομή & κατάσταση ---------------- */
+const SC = c => ({ up: "up", dn: "dn", corr: "wa", choch: "wa", conf: "vi", range: "wa" })[c] || "mu";
+const AR = s => !s.ok ? "" : s.code === "range" ? "→" : (s.dir || s.trend) > 0 ? "↗" : "↘";
+function struct() {
+  const T = ["1D", "4H", "1H", "15m"];
+  $("struct").innerHTML = T.map((k, i) => { const s = X.st[k]; if (!s || !s.ok) return `<button data-i="${i}"><div class="tf">${k}</div><div class="st na">—</div><div class="sub">${s ? s.why : ""}</div></button>`;
+    return `<button data-i="${i}" class="${selTF === i ? "sel" : ""}"><div class="tf">${k} <span class="${SC(s.code)}">${AR(s)}</span></div><div class="st ${SC(s.code)}">${s.lab}</div><div class="sub">${s.sub}</div></button>` }).join("");
+  const det = $("sdet"); if (selTF === null) { det.classList.remove("open"); return }
+  const k = T[selTF], s = X.st[k]; if (!s || !s.ok) { det.classList.remove("open"); return }
+  const ty = e => e.type === "CHOCH" ? "CHoCH (1ο σπάσιμο)" : e.type === "CONF" ? "2ο BOS — επιβεβαιωμένη αλλαγή" : "BOS";
+  $("sdl").innerHTML = `<dt>Timeframe</dt><dd><b>${k}</b> · <span class="${SC(s.code)}">${s.lab}</span></dd><dt>Swings</dt><dd>${s.sub}</dd>
+   <dt>Τελευταίο BOS</dt><dd>${s.bos ? `${s.bos.dir > 0 ? "↑" : "↓"} ${P(s.bos.p)} · ${new Date(s.bos.t).toLocaleString("el-GR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}` : "—"}</dd>
+   <dt>CHoCH</dt><dd>${s.choch ? `<span class="wa">πιθανό ${s.choch.dir > 0 ? "↑" : "↓"} ${P(s.choch.p)} · θέλει 2ο BOS</span>` : "—"}</dd>
+   <dt>Τελευταίο swing</dt><dd>${s.lastSw.k} ${P(s.lastSw.p)}</dd><dt>Ακύρωση δομής</dt><dd class="wa">${s.inv ? `κλείσιμο ${k} ${s.inv.side} ${P(s.inv.p)}` : "—"}</dd>
+   <dt>Τελευταίο γεγονός</dt><dd>${s.lastEv ? ty(s.lastEv) : "—"}</dd>
+   <dt style="grid-column:1/-1;font-size:12px">${s.n} κλεισμένα κεριά${k === "1D" ? " (απαίτηση ≥200)" : ""} · swings επιβεβαιωμένα μετά από ${k === "1D" ? 2 : 3} κεριά · χωρίς look-ahead</dt>`;
+  det.classList.add("open");
+}
+function chips() {
+  const m = X.mom, cs = X.state.chips || [];
+  $("state").innerHTML = (m ? `<span class="chip" style="color:var(--${m.c === "up" ? "mint" : m.c === "dn" ? "coral" : "mut"});border-color:currentColor">Momentum 5m: ${m.lab}</span>` : "") +
+    cs.map(c => `<span class="chip ${c.c}" ${c.d ? `title="${c.d}"` : ""}>${c.t}</span>`).join("");
+}
+
+/* ---------------- γράφημα (πραγματικά κεριά) ---------------- */
+const TFK = { "1m": "b1", "5m": "b5", "15m": "b15", "1H": "b1h", "4H": "b4", "1D": "bd" };
+function chart() {
+  const all = X[TFK[TF]] || [], C = all.slice(TF === "1D" ? -90 : -96); if (C.length < 5) { $("chart").innerHTML = `<text x="20" y="40" fill="#8b90b2" font-size="13">Ανεπαρκή δεδομένα για ${TF}</text>`; return }
+  const W = 400, H = 330, pr = 74, top = 14, vh = 40, bot = 8, cs = W - pr - 4, L = X, A1 = X.A;
+  const hi = Math.max(...C.map(c => c.h)), lo = Math.min(...C.map(c => c.l)), pad = (hi - lo) * .1, mx = hi + pad, mn = lo - pad, ph = H - top - bot - vh - 6;
+  const y = v => top + (mx - v) / (mx - mn) * ph, cw = (cs - 4) / C.length, X0 = i => 4 + i * cw + cw / 2, inR = v => fin(v) && v > mn && v < mx, xt = t => { const i = C.findIndex(c => c.t >= t); return i < 0 ? null : X0(i) - cw / 2 };
+  let s = `<defs><linearGradient id="dzm" x1="0" x2="1"><stop offset="0" stop-color="#34f5a4" stop-opacity=".06"/><stop offset="1" stop-color="#34f5a4" stop-opacity=".22"/></linearGradient><linearGradient id="szm" x1="0" x2="1"><stop offset="0" stop-color="#ff6b6b" stop-opacity=".05"/><stop offset="1" stop-color="#ff6b6b" stop-opacity=".18"/></linearGradient><linearGradient id="pb" x1="0" x2="1"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".05"/><stop offset=".15" stop-color="#8b5cf6" stop-opacity=".28"/><stop offset="1" stop-color="#8b5cf6" stop-opacity=".34"/></linearGradient><filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>`;
+  for (let i = 1; i < 6; i++) { const yy = top + ph * i / 6; s += `<line x1="0" x2="${cs}" y1="${yy}" y2="${yy}" stroke="rgba(255,255,255,.04)"/><text x="6" y="${yy - 3}" font-size="9.5" fill="#5f6487">${P(mx - (mx - mn) * i / 6)}</text>` }
+  const pills = [], pill = (v, t, c) => { if (inR(v)) pills.push({ y: y(v), t, c }) };
+  const dl = (v, c, w = 1.1, da = "6 5", op = .85) => inR(v) ? `<line x1="0" x2="${cs}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${da}" opacity="${op}"/>` : "";
+  const tag = (v, t, c) => inR(v) ? `<text x="${cs - 4}" y="${y(v) - 5}" font-size="10.5" fill="${c}" text-anchor="end" font-weight="650">${t}</text>` : "";
+  if (OV.zn) for (const z of X.sd || []) { if (!inR(z.lo) && !inR(z.hi)) continue; const x0 = Math.max(0, xt(z.t) ?? 0), t = Math.min(z.hi, mx), b = Math.max(z.lo, mn);
+    s += `<rect x="${x0}" width="${cs - x0}" y="${y(t)}" height="${Math.max(3, y(b) - y(t))}" fill="url(#${z.dir > 0 ? "dzm" : "szm"})"/><text x="${x0 + 4}" y="${y(t) - 3}" font-size="9.5" fill="${z.dir > 0 ? "#34f5a4" : "#ff6b6b"}">${z.dir > 0 ? "Demand" : "Supply"}${z.tested ? " · δοκιμάστηκε" : ""}</text>` }
+  const vp = X.vpY;
+  if (OV.va && vp) { if (inR(vp.poc)) { const b = (A1 || 0) * .1; s += `<rect x="${cs * .06}" width="${cs * .94}" y="${y(vp.poc + b)}" height="${Math.max(3, y(vp.poc - b) - y(vp.poc + b))}" fill="url(#pb)" rx="2"/>` }
+    s += dl(vp.poc, "#d9ccff", 1.2) + dl(vp.vah, "#6366f1", 1, "3 4", .7) + tag(vp.vah, "VAH χθες", "#8b8ff5") + dl(vp.val, "#34f5a4", 1.1, "6 5", .75); pill(vp.poc, "POC " + P(vp.poc), "#b69bff"); pill(vp.val, "VAL " + P(vp.val), "#34f5a4") }
+  if (OV.pd && X.pd) s += dl(X.pd.h, "#9aa0c8", 1, "2 3") + tag(X.pd.h, "PDH", "#9aa0c8") + dl(X.pd.l, "#9aa0c8", 1, "2 3") + tag(X.pd.l, "PDL", "#9aa0c8");
+  if (OV.eq) for (const e of X.eq || []) s += dl(e.p, e.kind === "eqh" ? "#ff6b6b" : "#34f5a4", 1, "2 3") + tag(e.p, (e.kind === "eqh" ? "EQH" : "EQL") + (e.swept ? " · swept" : ""), e.kind === "eqh" ? "#ff8a8a" : "#5ff7b8");
+  if (OV.ses) for (const z of X.ses || []) if (z.started && fin(z.hi)) s += dl(z.hi, "#ffc247", 1, "2 3") + tag(z.hi, z.n + " H", "#ffc247") + dl(z.lo, "#ffc247", 1, "2 3") + tag(z.lo, z.n + " L", "#ffc247");
+  if (OV.bos) { const sk = { "1m": "15m", "5m": "15m", "15m": "15m", "1H": "1H", "4H": "4H", "1D": "1D" }[TF], st = X.st[sk];
+    if (st && st.ok) for (const e of st.ev.slice(-3)) { if (!inR(e.p)) continue; const x0 = xt(e.t - 1) ?? 0, cc = e.dir > 0 ? "#34f5a4" : "#ff6b6b";
+      s += `<line x1="${Math.max(0, x0 - 30)}" x2="${cs}" y1="${y(e.p)}" y2="${y(e.p)}" stroke="${cc}" stroke-dasharray="2 3"/><text x="${Math.max(2, x0 - 28)}" y="${y(e.p) + (e.dir > 0 ? -4 : 12)}" font-size="10" fill="${cc}" font-weight="750">${e.type === "CHOCH" ? "CHoCH" : "BOS"} ${sk}</text>` } }
+  const vmx = Math.max(...C.map(c => c.v)), vb = H - bot;
+  C.forEach((c, i) => { const hh = c.v / vmx * vh; s += `<rect x="${X0(i) - cw * .34}" y="${vb - hh}" width="${cw * .68}" height="${hh}" fill="${c.c >= c.o ? "#34f5a4" : "#ff6b6b"}" opacity=".45"/>` });
+  C.forEach((c, i) => { const col = c.c >= c.o ? "#34f5a4" : "#ff6b6b", live = c.ct >= Date.now(); s += `<g${live ? ' opacity=".85"' : ""}><line x1="${X0(i)}" x2="${X0(i)}" y1="${y(c.h)}" y2="${y(c.l)}" stroke="${col}" stroke-width="1.1"/><rect x="${X0(i) - cw * .34}" width="${cw * .68}" y="${y(Math.max(c.o, c.c))}" height="${Math.max(1.4, Math.abs(y(c.o) - y(c.c)))}" fill="${col}" rx=".8"/></g>` });
+  const last = C[C.length - 1].c, yy = y(last);
+  s += `<line x1="0" x2="${cs}" y1="${yy}" y2="${yy}" stroke="#a78bfa" stroke-width="1.2" stroke-dasharray="1.5 3"/><circle cx="${X0(C.length - 1)}" cy="${yy}" r="3" fill="#c4b0ff"><animate attributeName="r" values="3;8;3" dur="2.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.15;1" dur="2.2s" repeatCount="indefinite"/></circle>`;
+  pills.push({ y: yy, t: P(last), now: 1 }); pills.sort((a, b) => a.y - b.y); for (let i = 1; i < pills.length; i++) if (pills[i].y - pills[i - 1].y < 22) pills[i].y = pills[i - 1].y + 22;
+  for (const q of pills) { const w = q.now ? Math.max(66, q.t.length * 8 + 14) : Math.max(56, q.t.length * 6.2 + 14), x0 = W - w - 2;
+    s += q.now ? `<rect x="${x0}" y="${q.y - 12}" width="${w}" height="24" rx="8" fill="#8b5cf6" filter="url(#gl)" opacity=".85"/><rect x="${x0}" y="${q.y - 12}" width="${w}" height="24" rx="8" fill="#5b3fd6" stroke="#d6c9ff"/><text x="${x0 + w / 2}" y="${q.y + 4.5}" font-size="13" fill="#fff" font-weight="800" text-anchor="middle">${q.t}</text>`
+      : `<rect x="${x0}" y="${q.y - 10}" width="${w}" height="20" rx="7" fill="rgba(10,8,22,.85)" stroke="${q.c}" stroke-opacity=".8"/><text x="${x0 + w / 2}" y="${q.y + 4}" font-size="10.5" fill="#eef2ff" font-weight="650" text-anchor="middle">${q.t}</text>` }
+  s += `<g id="xh" style="display:none"><line id="xv" y1="${top}" y2="${H - bot}" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 3"/><line id="xhh" x1="0" x2="${cs}" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 3"/></g>`;
+  $("chart").innerHTML = s; CH = { C, X0, y, cw };
+  const lc = C[C.length - 1]; $("ccap").textContent = `${TF} · ${C.length} κεριά · τελευταίο ${lc.ct >= Date.now() ? "σε εξέλιξη" : "κλεισμένο"} · VA/POC = χθες (UTC)`;
+  if (!CROSS) showOHLC(C.length - 1, false);
+}
+let CROSS = false;
+function showOHLC(i, cross) { if (!CH) return; const c = CH.C[i]; if (!c) return; $("ohlc").innerHTML = `${cross ? hm(c.t) + " · " : ""}O <b>${P(c.o)}</b> H <b>${P(c.h)}</b> L <b>${P(c.l)}</b> C <b class="${c.c >= c.o ? "up" : "dn"}">${P(c.c)}</b>`;
+  const g = document.getElementById("xh"); if (!g) return; g.style.display = cross ? "" : "none"; if (!cross) return;
+  const x = CH.X0(i), yy = CH.y(c.c); document.getElementById("xv").setAttribute("x1", x); document.getElementById("xv").setAttribute("x2", x); document.getElementById("xhh").setAttribute("y1", yy); document.getElementById("xhh").setAttribute("y2", yy) }
+function onPtr(e) { if (!CH) return; CROSS = true; const r = $("chart").getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 400, i = Math.max(0, Math.min(CH.C.length - 1, Math.round((x - 4 - CH.cw / 2) / CH.cw))); showOHLC(i, true) }
+$("chart").addEventListener("pointermove", onPtr); $("chart").addEventListener("pointerdown", onPtr);
+$("chart").addEventListener("pointerleave", () => { CROSS = false; CH && showOHLC(CH.C.length - 1, false) });
+
+/* ---------------- ροή ---------------- */
+function flow() {
+  const f = X.flow; if (!f) { $("flow").tBodies[0].innerHTML = `<tr><td colspan="4" class="mu">Αναμονή δεδομένων OI/κεριών…</td></tr>`; return }
+  $("flow").tBodies[0].innerHTML = f.rows.map((r, i) => (!FLOWALL && (i === 1 || i === 3)) ? "" : `<tr class="click n ${FLOWSEL === i ? "sel" : ""}" data-i="${i}"><td>${r.k}${r.full ? "" : ' <span class="wa" title="ελλιπές παράθυρο">◌</span>'}</td><td class="${cls(r.pr)}">${pct(r.pr)}</td><td class="${cls(r.doi)}">${pct(r.doi)}</td><td class="${cls(r.d)}">${usd(r.d)}</td></tr>`).join("");
+  $("flowCap").textContent = `Κλεισμένα παράθυρα με κοινό τέλος ${hm(f.end)} · ΔOI σε ποσότητα (νομίσματα) · Delta = επιθετικές αγορές − πωλήσεις (USDT)`;
+  const e = X.ev, rd = X.read; $("rpt").innerHTML = `${rd.title} <small>· 1ω</small>`;
+  const g = (v, c1, c2) => !fin(v) ? "" : `<i style="${v >= 0 ? `left:50%;width:${v * 50}%` : `left:${50 + v * 50}%;width:${-v * 50}%`};background:${v >= 0 ? c1 : c2};box-shadow:0 0 10px ${v >= 0 ? c1 : c2}"></i>`;
+  $("evr").innerHTML = `<div class="t">${rd.title}</div><div class="s">${rd.short}</div>${e ? `
+   <div class="gauge"><span>Επιθετικότητα</span><div class="gtrack">${g(e.agg, "#34f5a4", "#ff6b6b")}</div><b class="${cls(e.agg)}" style="text-align:right">${Math.abs(e.agg) < .25 ? "—" : e.agg > 0 ? "αγορ." : "πωλ."}</b></div>
+   <div class="gauge"><span>Αποτέλεσμα</span><div class="gtrack">${g(e.res, "#34f5a4", "#ff6b6b")}</div><b class="${cls(e.res)}" style="text-align:right">${Math.abs(e.res) < .15 ? "μηδέν" : e.res > 0 ? "άνοδος" : "πτώση"}</b></div>
+   <div class="cap" style="margin-top:8px">1ω κλεισμένη · κλίμακα = 2× μέσου όρου 24ω (${e.nH} ωρών)</div>` : ""}`;
+  $("rfull").innerHTML = `<div class="lbl">Μέτρηση</div>${rd.m.join(" ") || "—"}<div class="lbl">Ερμηνεία</div>${rd.e.join(" ")}<div class="lbl">Επιβεβαίωση</div>${rd.conf || "—"}<div class="lbl">Ακύρωση</div>${rd.inv || "—"}`;
+}
+function flowDetail(i) {
+  const det = $("fdet"); if (FLOWSEL === i) { FLOWSEL = null; det.classList.remove("open"); flow(); return }
+  FLOWSEL = i; flow(); fdetail(); det.classList.add("open");
+}
+function fdetail() {
+  if (FLOWSEL === null || !X.flow) return; const r = X.flow.rows[FLOWSEL], z = X.b5c.filter(b => b.t >= r.st && b.t < r.end), qv = z.reduce((s, b) => s + b.qv, 0), tb = z.reduce((s, b) => s + (b.d + b.qv) / 2, 0);
+  const H1 = X.b5c.filter(b => b.t >= r.end - 864e5 && b.t < r.end), avgQ = H1.length ? H1.reduce((s, b) => s + b.qv, 0) / H1.length * (r.mins / 5) : NaN;
+  const cvd = X.b5c.filter(b => b.t >= Math.floor(X.now / 864e5) * 864e5 && b.t < r.end).reduce((s, b) => s + b.d, 0);
+  const eff = fin(r.pr) && fin(r.d) && r.d !== 0 ? (r.pr / Math.abs(r.d / 1e8)) : NaN;
+  $("fdl").innerHTML = `<dt>Παράθυρο</dt><dd><b>${r.k}</b> · ${hm(r.st)}–${hm(r.end)} · ${r.n}/${r.need} κεριά 5′</dd>
+   <dt>Spot delta</dt><dd class="${A === "GOLD" ? "na" : cls(r.sd)}">${A === "GOLD" ? "δεν υπάρχει (μόνο perp)" : usd(r.sd)}</dd>
+   <dt>CVD ημέρας (έως ${hm(r.end)})</dt><dd class="${cls(cvd)}">${usd(cvd)}</dd><dt>Volume · σχετικός</dt><dd>${usd(qv).replace("+", "")} · ${fin(avgQ) ? (qv / avgQ).toFixed(2) + "×" : "—"}</dd>
+   <dt>Επιθετ. αγορές / πωλήσεις</dt><dd>${qv ? (tb / (qv - tb)).toFixed(2) : "—"}</dd><dt>Funding (τρέχον)</dt><dd>${fin(X.funding) ? X.funding.toFixed(4) + "%" : "—"}</dd>
+   <dt>Αποτελεσματικότητα</dt><dd>${fin(eff) ? `${pct(eff, 3)} ανά 100M delta` : "—"}</dd><dt>Εύρος</dt><dd>${P(r.lo)} – ${P(r.hi)}</dd>`;
+}
+
+/* ---------------- OI 5′ ---------------- */
+function oi() {
+  if (!X.oiRows) { $("oit").tBodies[0].innerHTML = `<tr><td colspan="4" class="mu">Αναμονή OI…</td></tr>`; return }
+  const rows = X.oiRows.slice(-OIN), base = X.oiBase, mx = Math.max(...rows.map(r => Math.abs(r.doi)).filter(fin), 1e-6);
+  $("oisub").textContent = `${OIN} κλεισμένα 5λεπτα · μεταβολή ποσότητας OI (νομίσματα), όχι $`;
+  const end = X.flow.end, cur = X.b1.filter(b => b.t >= end), cpr = cur.length ? (cur[cur.length - 1].c / cur[0].o - 1) * 100 : NaN, cd = cur.reduce((s, b) => s + b.d, 0), coi = fin(X.oiNow) && fin(X.oiLastHist) ? (X.oiNow / X.oiLastHist - 1) * 100 : NaN;
+  $("oit").tBodies[0].innerHTML = rows.map(r => { const un = fin(base) && Math.abs(r.doi) > 2.2 * base; return `<tr class="n"><td>${hm(r.t)}${un ? ' <span class="wa" title="ασυνήθιστο">◆</span>' : ""}</td><td class="${cls(r.doi)}">${pct(r.doi, 3)}<span class="bar"><i style="width:${fin(r.doi) ? Math.abs(r.doi) / mx * 100 : 0}%;background:${r.doi >= 0 ? "var(--mint)" : "var(--coral)"}"></i></span></td><td class="${cls(r.d)}">${usd(r.d)}</td><td class="${cls(r.pr)}">${pct(r.pr)}</td></tr>` }).join("")
+    + `<tr class="cur n"><td>${hm(end)} ⋯ τρέχον</td><td>${pct(coi, 3)}</td><td>${cur.length ? usd(cd) : "—"}</td><td>${pct(cpr)}</td></tr>`;
+  let a = 0, b = 0; const ok = rows.filter(r => r.ok), po = ok.map(r => (a += r.doi)), pp = ok.map(r => (b += r.pr));
+  const sp = (arr, c) => { if (arr.length < 2) return ""; const mn = Math.min(...arr, 0), m2 = Math.max(...arr, 0), w = 396 / (arr.length - 1); const pts = arr.map((v, i) => [2 + i * w, 66 - (v - mn) / ((m2 - mn) || 1) * 52]);
+    return `<path d="M${pts.map(p => p.join(",")).join(" L")} L${pts[pts.length - 1][0]},70 L2,70Z" fill="${c}" opacity=".08"/><polyline fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round" points="${pts.map(p => p.join(",")).join(" ")}"/><circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1]}" r="3.2" fill="${c}"/>` };
+  $("oispark").innerHTML = sp(po, "#34f5a4") + sp(pp, "#b69bff") + `<text x="4" y="11" font-size="11" fill="#34f5a4" font-weight="700">OI</text><text x="26" y="11" font-size="11" fill="#b69bff" font-weight="700">Τιμή</text><text x="396" y="11" font-size="10.5" fill="#8b90b2" text-anchor="end">σωρευτικά % · ${OIN * 5}′</text>`;
+  const n3 = Math.min(3, Math.floor(OIN / 2)), s1 = rows.slice(-n3).reduce((s, r) => s + (r.doi || 0), 0), s0 = rows.slice(-2 * n3, -n3).reduce((s, r) => s + (r.doi || 0), 0);
+  $("oicap").innerHTML = `OI ${Math.abs(s1) > Math.abs(s0) ? '<b class="up">επιταχύνεται</b>' : '<b class="wa">επιβραδύνεται</b>'} (τελ. ${n3 * 5}′ ${pct(s1, 3)} vs προηγ. ${pct(s0, 3)}) · ◆ ασυνήθιστο = >2,2× μέσου |ΔOI| 4ω (${fin(base) ? base.toFixed(3) + "%" : "—"}) · Η αύξηση OI <u>δεν</u> δείχνει αν ανοίγουν longs ή shorts — αυτό είναι ερμηνεία.`;
+}
+
+/* ---------------- επίπεδα ---------------- */
+function ladder() {
+  if (!X.top) { $("ladder").innerHTML = `<div class="load">Αναμονή δεδομένων…</div>`; return }
+  const col = { liq: "var(--coral)", vp: "var(--amb)", tech: "var(--in)", book: "var(--mint)" }, all = [...X.top.up, ...X.top.dn], mxs = Math.max(...all.map(m => m.score), 1);
+  const st = m => m.acc && (!m.sweep || m.acc.t > m.sweep.t) ? `<span class="flag ${m.side > 0 ? "up" : "dn"}">acceptance ${hm(m.acc.t)}</span>` : m.sweep ? `<span class="flag vi">sweep ${hm(m.sweep.t)}</span>` : "";
+  const row = m => `<div class="lrow"><div class="p n">${P(m.p)}</div><div class="meter"><i style="width:${Math.max(8, m.score / mxs * 100)}%;background:${col[m.kind]}"></i></div><div class="why" style="color:${col[m.kind]}">${m.labs[0]}${st(m)}</div>
+    <div class="sm">${pct(m.pct)} · ${m.dist > 0 ? "+" : ""}${m.dist.toFixed(2)} ATR(1H) · ${m.labs.join(" + ")}${m.kind === "book" ? ` · ${usd(m.q * m.p).replace("+", "")} ορατά τώρα — δυναμικό, μπορεί να αποσυρθεί` : ` · αντιδράσεις 3 ημ.: ${m.react || 0} · ${m.sweep ? `sweep ${hm(m.sweep.t)} (φιτίλι ${P(m.sweep.x)})` : "χωρίς sweep 24ω"} · ${m.acc ? `acceptance ${hm(m.acc.t)}` : "χωρίς acceptance 24ω"}`}<br>Βαθμός ${m.score.toFixed(1)} · πηγές: ${[...m.kinds].join(", ")}</div></div>`;
+  $("ladder").innerHTML = X.top.up.map(row).join("") + `<div class="lrow now"><div class="p n">${P(X.last)}</div><div class="meter"><i style="width:44%;background:linear-gradient(90deg,var(--in),var(--vi2))"></i></div><div class="why vi">Τώρα</div></div>` + X.top.dn.map(row).join("");
+}
+function changes() { const e = X.chg || []; $("changes").innerHTML = e.length ? e.map(x => `<li><time class="n">${hm(x.t)}</time><span class="${x.c}">${x.x}</span></li>`).join("") : `<li><time>—</time><span class="mu">Τίποτα ουσιαστικό τις τελευταίες 8 ώρες</span></li>` }
+function watch() {
+  const w = X.watch; if (!w) { $("watch").innerHTML = ""; return } const lead = X.read.lead;
+  const card = (k, t, c, ic, r) => `<div class="card sc ${lead === (k === "bull" ? 1 : -1) ? "lead" : ""}"><h3 class="${c}">${ic} ${t}${lead === (k === "bull" ? 1 : -1) ? '<span class="chip a" style="margin-left:auto">ευνοεί η ροή 1ω</span>' : ""}</h3><div class="k"><span>Χρειάζεται</span><b style="font-weight:600">${r.need}</b><span>Επιβεβαίωση</span><b style="font-weight:600">${r.conf}</b><span>Επόμενο εμπόδιο</span><b style="font-weight:600">${r.next}</b><span>Ακύρωση</span><b style="font-weight:600">${r.inv}</b></div></div>`;
+  const B = card("bull", "Ανοδικό σενάριο", "up", "↗", w.bull), S = card("bear", "Καθοδικό σενάριο", "dn", "↘", w.bear);
+  $("watch").innerHTML = lead < 0 ? S + B : B + S;
+}
+
+/* ---------------- κύκλος ---------------- */
+let busy = false, pend = false, lastAsm = 0;
+function rebuild(force) {
+  const now = Date.now(); if (!force && now - lastAsm < 4000) { if (!pend) { pend = true; setTimeout(() => { pend = false; rebuild(true) }, 4000 - (now - lastAsm)) } return }
+  lastAsm = now; const r = CORE.raw(); if (!r.m5 || !r.m1) return;
+  try { X = C2.assemble({ ...r, price: r.m1.length ? +r.m1[r.m1.length - 1][4] : NaN }, now); X.asset = A }
+  catch (e) { CORE.C.err.push({ t: now, m: "assemble: " + e.message }); return }
+  const sy = scrollY; struct(); chips(); chart(); flow(); fdetail(); oi(); ladder(); changes(); watch(); eventBar(); header();
+  if (Math.abs(scrollY - sy) > 2) scrollTo(0, sy);   // καμία αναπήδηση
+}
+CORE.on(t => { if (t === "tick") { header(); if (X) rebuild(false) } else if (t === "conn") header(); else if (t === "data") rebuild(true); else if (t === "loading") { $("upd").textContent = "φόρτωση " + A + "…" } });
+
+/* ---------------- χειριστήρια ---------------- */
+function movePill() { const i = Object.keys(CORE.ASSETS).indexOf(A); $("apill").style.transform = `translateX(calc(${i * 100}% + ${i * 2.6}px))` }
+$("assets").insertAdjacentHTML("beforeend", Object.keys(CORE.ASSETS).map(k => `<button data-k="${k}" class="${k === A ? "on" : ""}">${CI[k]}${k}</button>`).join(""));
+$("assets").onclick = e => { const b = e.target.closest("button"); if (!b || b.dataset.k === A) return; A = b.dataset.k; ls.set("tg2.asset", A); [...$("assets").querySelectorAll("button")].forEach(x => x.classList.toggle("on", x === b)); movePill();
+  selTF = null; FLOWSEL = null; $("fdet").classList.remove("open"); X = null; LASTPX = null; $("px").textContent = "—"; C2.setFmt(v => P(v));
+  ["struct", "ladder", "changes", "watch"].forEach(id => $(id).innerHTML = `<div class="load" style="grid-column:1/-1">Φόρτωση ${A}…</div>`); $("chart").innerHTML = ""; CORE.start(A) };
+$("tfs").innerHTML = ["1m", "5m", "15m", "1H", "4H", "1D"].map(t => `<button class="${t === TF ? "on" : ""}" data-t="${t}">${t}</button>`).join("");
+$("tfs").onclick = e => { const b = e.target.closest("button"); if (!b) return; TF = b.dataset.t; ls.set("tg2.tf", TF); [...$("tfs").children].forEach(x => x.classList.toggle("on", x === b)); if (X) chart() };
+const OVL = [["va", "POC / VA"], ["pd", "PDH / PDL"], ["eq", "Equal H/L"], ["bos", "BOS / CHoCH"], ["ses", "Sessions"], ["zn", "Supply / Demand"]];
+$("ovl").innerHTML = OVL.map(([k, t]) => `<button data-k="${k}" class="${OV[k] ? "on" : ""}">${t}</button>`).join("");
+$("ovl").onclick = e => { const b = e.target.closest("button"); if (!b) return; OV[b.dataset.k] ^= 1; ls.set("tg2.ov", OV); b.classList.toggle("on"); if (X) chart() };
+$("struct").onclick = e => { const b = e.target.closest("button[data-i]"); if (!b || !X) return; const i = +b.dataset.i; selTF = selTF === i ? null : i; struct() };
+$("flow").onclick = e => { const r = e.target.closest("tr.click"); if (r) flowDetail(+r.dataset.i) };
+$("flowMore").onclick = () => { FLOWALL ^= 1; $("flowMore").textContent = FLOWALL ? "− λιγότερα" : "+ 2H · 30m"; if (X) flow() };
+$("oiN").innerHTML = [6, 12, 24, 48].map(n => `<button data-n="${n}" class="${n === OIN ? "on" : ""}">${n}</button>`).join("");
+$("oiN").onclick = e => { const b = e.target.closest("button"); if (!b) return; OIN = +b.dataset.n; [...$("oiN").children].forEach(x => x.classList.toggle("on", x === b)); if (X) oi() };
+$("ladder").onclick = e => { const r = e.target.closest(".lrow:not(.now)"); if (r) r.classList.toggle("open") };
+$("nav").insertAdjacentHTML("beforeend", PAGES.map(([k, t], i) => `<button data-k="${k}" class="${i ? "" : "on"}">${ICON[k]}${t}</button>`).join(""));
+$("nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; const bs = [...$("nav").querySelectorAll("button")]; bs.forEach(x => x.classList.toggle("on", x === b)); $("nglow").style.transform = `translateX(${bs.indexOf(b) * 100}%)`; PAGES.forEach(([k, , id]) => $(id).classList.toggle("on", k === b.dataset.k)); scrollTo({ top: 0, behavior: "smooth" }) };
+let OPEN = null; const openS = (v, id) => { if (OPEN) $(OPEN).classList.remove("on"); OPEN = v ? id : null; if (v) $(id).classList.add("on"); $("scrim").classList.toggle("on", !!v) };
+$("scrim").onclick = () => openS(false); document.querySelectorAll(".sheet .grab").forEach(g => g.onclick = () => openS(false));
+$("readMore").onclick = () => { if (X) openS(true, "rsheet") };
+$("fsBtn").onclick = () => { $("cbox").classList.add("fs"); document.body.style.overflow = "hidden" };
+$("fsClose").onclick = () => { $("cbox").classList.remove("fs"); document.body.style.overflow = "" };
+const PROD_URL = "https://roomsam.github.io/lab-q7/";
+// Εκτός κανονικής διεύθυνσης το «Classic» ανοίγει την ΚΑΝΟΝΙΚΗ Classic (εκεί είναι ήδη ξεκλείδωτη) — ποτέ την οθόνη κωδικού του δοκιμαστικού domain
+$("toClassic").onclick = () => { if (!window.__tg2prod) { location.href = PROD_URL + "?classic"; return } try { localStorage.setItem("tg.ver", "classic") } catch (e) { } location.href = "index.html" };
+let ANIM = ls.get("tg2.anim", true);
+function setAnim() { document.body.classList.toggle("noanim", !ANIM); $("animBtn").textContent = "Κίνηση: " + (ANIM ? "ναι" : "όχι"); ls.set("tg2.anim", ANIM) }
+$("animBtn").onclick = () => { ANIM = !ANIM; setAnim() };
+addEventListener("error", e => CORE.C.err.push({ t: Date.now(), m: String(e.message).slice(0, 160) }));
+function diag() {
+  const cn = CORE.conn(), now = Date.now(), ag = k => { const a = CORE.ageOf(k); return fin(a) ? Math.round(a / 1e3) + "s" : "ποτέ" };
+  const snap = { app: "TradingGym V2 Beta", ver: CORE.version, time: new Date(now).toISOString(), local: new Date(now).toLocaleString("el-GR", { hour12: false, timeZone: "Europe/Athens" }), asset: A, source: SRC[A], tf: TF,
+    connection: { state: cn.k, label: cn.lab, priceAge_s: Math.round(cn.age / 1e3), ws: CORE.C.wsState, online: navigator.onLine, requests: CORE.C.reqs, failures: CORE.C.fails, paused: now < CORE.C.pauseUntil },
+    dataAge: Object.fromEntries(["m1", "m5", "m15", "h1", "h4", "d1", "oih", "oi", "prem", "depth", "m1y", "s5"].map(k => [k, ag(k)])),
+    integrity: X ? X.H : null };
+  if (X) Object.assign(snap, { price: X.last, chg24: X.chg24, funding: X.funding, atr1h: X.A && +X.A.toFixed(4),
+    structure: Object.fromEntries(Object.entries(X.st).map(([k, s]) => [k, s.ok ? `${s.lab} · ${s.sub} · BOS ${s.bos ? (s.bos.dir > 0 ? "↑" : "↓") + s.bos.p : "—"} · inv ${s.inv ? s.inv.side + s.inv.p : "—"} · n=${s.n}` : s.why])),
+    momentum: X.mom && X.mom.lab, state: (X.state.chips || []).map(c => c.t + (c.d ? " (" + c.d + ")" : "")),
+    flow: X.flow && { end: new Date(X.flow.end).toISOString(), rows: X.flow.rows.map(r => ({ w: r.k, n: `${r.n}/${r.need}`, price: r.pr && +r.pr.toFixed(3), dOI: r.doi && +r.doi.toFixed(3), delta: r.d && Math.round(r.d) })) },
+    oiLast6: X.oiRows && X.oiRows.slice(-6).map(r => ({ t: hm(r.t), dOI: r.doi && +r.doi.toFixed(4), delta: Math.round(r.d), pr: r.pr && +r.pr.toFixed(3) })),
+    vpYesterday: X.vpY && { val: X.vpY.val, poc: X.vpY.poc, vah: X.vpY.vah, bars: X.vpYn }, pdh: X.pd && X.pd.h, pdl: X.pd && X.pd.l,
+    levelsUp: X.top && X.top.up.map(m => `${m.p.toFixed(dec())} ${m.labs.join("+")} s${m.score.toFixed(1)}`), levelsDown: X.top && X.top.dn.map(m => `${m.p.toFixed(dec())} ${m.labs.join("+")} s${m.score.toFixed(1)}`),
+    reading: X.read && X.read.title, effort: X.ev && { agg: +X.ev.agg.toFixed(2), res: +X.ev.res.toFixed(2), z: +X.ev.z.toFixed(2), rv: +X.ev.rv.toFixed(2) }, changes: (X.chg || []).map(e => hm(e.t) + " " + e.x) });
+  Object.assign(snap, { screen: innerWidth + "x" + innerHeight, standalone: !!(navigator.standalone || matchMedia("(display-mode: standalone)").matches), errors: CORE.C.err.slice(-12).map(e => hm(e.t) + " " + e.m) });
+  return snap;
+}
+$("diagBtn").onclick = () => { $("diagTxt").value = JSON.stringify(diag(), null, 2); openS(true, "dsheet") };
+$("livePill").onclick = $("diagBtn").onclick;
+$("diagCopy").onclick = async () => { try { await navigator.clipboard.writeText($("diagTxt").value) } catch (e) { $("diagTxt").select(); document.execCommand("copy") } $("diagCopy").textContent = "Αντιγράφηκε ✓"; setTimeout(() => $("diagCopy").textContent = "Αντιγραφή", 1800) };
+(() => { const c = $("wave"), x = c.getContext("2d"); let w, h, t = 0, last = 0; const fit = () => { const r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); w = r.width; h = r.height; c.width = w * d; c.height = h * d; x.setTransform(d, 0, 0, d, 0, 0) }; fit(); addEventListener("resize", fit);
+  const f = ts => { requestAnimationFrame(f); if (document.hidden || !ANIM || ts - last < 40) return; last = ts; t += .012; x.clearRect(0, 0, w, h);
+    for (let L = 0; L < 12; L++) for (let i = 0; i < 40; i++) { const u = i / 39, px = u * w, amp = h * (.12 + .18 * u), ph = t * 1.4 + L * .22, yy = h * .62 - u * h * .28 + Math.sin(u * 5.2 + ph) * amp * .55 + Math.sin(u * 2.1 - ph * .6 + L * .4) * amp * .35 + (L - 6) * 2.4 * u;
+      const a = (.15 + .55 * u) * (1 - Math.abs(L - 6) / 8), r = .6 + u * 1.3; x.fillStyle = L % 3 === 0 ? `rgba(96,165,250,${a})` : `rgba(${170 - L * 4},${110 + L * 3},255,${a})`; x.beginPath(); x.arc(px, yy, r, 0, 6.283); x.fill() } }; requestAnimationFrame(f) })();
+$("verTxt").textContent = CORE.version + (window.__tg2prod ? "" : " · ΔΟΚΙΜΑΣΤΙΚΟ περιβάλλον (χωρίς κωδικό)");
+movePill(); setAnim(); $("src").textContent = SRC[A];
+setInterval(() => { header(); eventBar() }, 5000);
+CORE.start(A);
+window.__tg2ready = 1;
+</script>
+</body>
+</html>

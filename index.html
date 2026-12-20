@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="TG Πρόβλεψη"><meta name="theme-color" content="#070b14"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png"><link rel="manifest" href="manifest.json">
+<script>/* Classic | V2 Beta: αν ο χρήστης διάλεξε V2 σε αυτή τη συσκευή → index2.html. Προεπιλογή Classic. V2_ENABLED=false απενεργοποιεί τη V2 για όλους (rollback). */
+(function(){var V2_ENABLED=true;try{var q=location.search;if(/from=v2fail/.test(q))return;if(/[?&]classic\b/.test(q)){localStorage.setItem("tg.ver","classic");return}if(V2_ENABLED&&localStorage.getItem("tg.ver")==="v2"&&!sessionStorage.getItem("tg2.fail"))location.replace("index2.html")}catch(e){}})();</script>
 <title>TG Πρόβλεψη</title><meta name="robots" content="noindex,nofollow">
 <style>
 :root{--bg:#070b14;--card:#0f1522;--line:#1c2535;--tx:#e8eef7;--mut:#8592a6;--up:#22c55e;--dn:#ef4444;--acc:#3b82f6;--warn:#f5b301}
@@ -73,7 +75,7 @@ table.ldTb tr.ldSep td{position:static;background:#0a0f1a;color:#9fb0c9;font:700
 <div id="gate" class="card"><div class="logo">Trading<b>Gym</b> · Πρόβλεψη</div><p class="mut">Γράψε τον κωδικό για να ξεκλειδώσει το μοντέλο σε αυτή τη συσκευή.</p>
 <input id="pw" type="password" autocomplete="current-password" placeholder="Κωδικός"><button class="go" id="unlock">Άνοιγμα</button><p id="gmsg" class="sm mut"></p></div>
 <div id="app" style="display:none">
-<header><div class="logo">Trading<b>Gym</b> · Πρόβλεψη</div><select id="sym" class="btn"></select><div id="tabs" style="display:flex;gap:6px"></div><div class="btn" id="cd">⏱ —</div><div class="badge" id="badge">ΠΕΙΡΑΜΑΤΙΚΟ · σε σκιώδη έλεγχο</div></header>
+<header><div class="logo">Trading<b>Gym</b> · Πρόβλεψη <a id="toV2" href="index2.html" title="Δοκιμαστική νέα έκδοση" style="font-size:12px;font-weight:700;margin-left:8px;padding:4px 10px;border-radius:99px;border:1px solid rgba(139,92,246,.6);color:#c4b0ff;text-decoration:none;vertical-align:middle;white-space:nowrap">V2 Beta ›</a></div><select id="sym" class="btn"></select><div id="tabs" style="display:flex;gap:6px"></div><div class="btn" id="cd">⏱ —</div><div class="badge" id="badge">ΠΕΙΡΑΜΑΤΙΚΟ · σε σκιώδη έλεγχο</div></header>
 <div class="sm mut" id="status" style="margin:-6px 0 12px">—</div>
 <div id="notes"></div>
 <div class="card" id="ldCard"><div class="ldTop"><div class="ldTitle">⚡ Φόρτωμα <b>αγοράς</b></div><span class="ldLive"><i></i>ΖΩΝΤΑΝΟ 5′ <span id="ldAt"></span></span><span class="ldVer">v3.2 · 10/11</span></div>
@@ -510,4 +512,10 @@ boot();
 <script src="tgintel.js?v=14"></script>
 <script src="tgmtf.js?v=2"></script>
 <script src="tgrt.js?v=6"></script>
-<script src="tgof.js?v=1"></script></body></html>
+<script src="tgof.js?v=1"></script><script>/* Classic | V2 Beta επιλογέας — δεν αγγίζει τίποτα άλλο της Classic */
+(function(){/* Προστασία κωδικού: σε δοκιμαστικό/κοινόχρηστο domain (όχι *.github.io, όχι localhost) το πεδίο κωδικού κλειδώνει — ο κωδικός δεν γράφεται ποτέ εκεί */
+var h=location.hostname;if(/(^|\.)github\.io$/.test(h)||h==="localhost"||h==="127.0.0.1")return;var pw=document.getElementById("pw"),u=document.getElementById("unlock"),m=document.getElementById("gmsg");
+if(pw){pw.disabled=true;pw.value="";pw.placeholder="Κλειδωμένο σε δοκιμαστικό domain"}if(u)u.disabled=true;if(m)m.innerHTML='⚠ Δοκιμαστική διεύθυνση: <b>μην γράφεις τον κωδικό εδώ</b>. Για τη V2 Beta άνοιξε <a href="index2.html" style="color:#c4b0ff">index2.html</a> (δεν θέλει κωδικό).'})();
+(function(){var a=document.getElementById("toV2");if(!a)return;var f=null;try{f=sessionStorage.getItem("tg2.fail")}catch(e){}if(f&&/from=v2fail/.test(location.search)){a.title="Η V2 δεν φόρτωσε ("+f+") — επιστροφή στην Classic";a.style.borderColor="#f5b301";a.style.color="#f5b301";a.textContent="V2 Beta ⚠"}
+a.onclick=function(e){e.preventDefault();try{localStorage.setItem("tg.ver","v2");sessionStorage.removeItem("tg2.fail")}catch(x){}location.href="index2.html"}})();</script>
+</body></html>
