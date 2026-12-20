@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06060c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>TradingGym · Πρόβλεψη v2 — prototype</title>
+<style>
+:root{
+  --bg:#06060c;--glass:rgba(20,18,38,.52);--line:rgba(150,140,255,.13);--line2:rgba(255,255,255,.055);
+  --vi:#8b5cf6;--vi2:#b69bff;--in:#6366f1;--mint:#34f5a4;--coral:#ff6b6b;--amb:#ffc247;--ice:#eef2ff;--mut:#8b90b2;--mut2:#575b7c;
+  --r:20px;--ff:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--ice);font:15px/1.42 var(--ff);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:-20%;z-index:-2;pointer-events:none;background:
+  radial-gradient(42% 32% at 88% 4%,rgba(139,92,246,.24),transparent 70%),
+  radial-gradient(40% 34% at 0% 38%,rgba(99,102,241,.14),transparent 70%),
+  radial-gradient(36% 30% at 100% 82%,rgba(52,245,164,.06),transparent 70%);animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(-3%,2%,0) scale(1.05)}}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:44px 44px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 10%,transparent 70%);-webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 10%,transparent 70%)}
+.n{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.up{color:var(--mint)}.dn{color:var(--coral)}.wa{color:var(--amb)}.mu{color:var(--mut)}.vi{color:var(--vi2)}
+.app{max-width:560px;margin:0 auto;padding:0 16px calc(100px + env(safe-area-inset-bottom))}
+@media(min-width:960px){.app{max-width:1200px;padding:0 28px 110px}.cols{display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:start}}
+/* demo bar */
+.demo{position:sticky;top:0;z-index:30;margin:0 -16px;padding:7px 16px;background:linear-gradient(90deg,rgba(255,194,71,.17),rgba(255,194,71,.05));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,194,71,.25);font-size:12px;color:var(--amb);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.demo button{font:700 12px var(--ff);color:#1a1300;background:var(--amb);border:0;border-radius:99px;padding:5px 11px;cursor:pointer;box-shadow:0 0 16px rgba(255,194,71,.35)}
+@media(min-width:960px){.demo{margin:0 -28px;padding:7px 28px}}
+/* header */
+header{padding:14px 0 4px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{font-size:23px;letter-spacing:-.4px;font-weight:800}
+.tag{font-size:11px;font-weight:800;border:1px solid var(--vi);color:var(--vi2);border-radius:99px;padding:2px 10px;box-shadow:inset 0 0 12px rgba(139,92,246,.25)}
+.conn{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mint);animation:pulse 2.4s infinite}
+.dot.st{background:var(--amb);animation:none}.dot.off{background:var(--coral);animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,245,164,.55)}70%{box-shadow:0 0 0 9px rgba(52,245,164,0)}100%{box-shadow:0 0 0 0 rgba(52,245,164,0)}}
+.assets{position:relative;display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0 12px;padding:4px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid var(--line2)}
+.assets .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(25% - 2px);border-radius:12px;background:linear-gradient(180deg,rgba(139,92,246,.6),rgba(99,102,241,.38));border:1px solid rgba(182,155,255,.7);box-shadow:0 0 24px rgba(139,92,246,.4),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .45s cubic-bezier(.2,.9,.2,1)}
+.assets button{position:relative;background:none;border:0;color:var(--mut);font:650 15px var(--ff);padding:9px 0;cursor:pointer;transition:color .3s}
+.assets button.on{color:#fff}
+.pxrow{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.px{font-size:46px;font-weight:800;letter-spacing:-1.4px;background:linear-gradient(180deg,#fff,#c9ccff);-webkit-background-clip:text;background-clip:text;color:transparent;transition:filter .3s}
+.px.tick-up{filter:drop-shadow(0 0 14px rgba(52,245,164,.55))}.px.tick-dn{filter:drop-shadow(0 0 14px rgba(255,107,107,.55))}
+.chg{font-size:19px;font-weight:650}
+.meta{font-size:12px;color:var(--mut);margin-top:3px;display:flex;gap:6px 12px;flex-wrap:wrap}
+.stale{display:none;margin-top:10px;font-size:13px;padding:9px 12px;border-radius:12px;background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.35);color:#ffb3b3}
+.event{margin-top:10px;display:flex;align-items:center;gap:8px;font-size:13px;padding:9px 12px;border-radius:12px;background:rgba(255,194,71,.07);border:1px solid rgba(255,194,71,.26);color:var(--amb)}
+/* sections */
+.sec{margin-top:22px}
+.h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
+.h h2{font-size:22px;font-weight:800;letter-spacing:-.45px}
+.h small{font-size:12px;color:var(--mut)}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 34px rgba(0,0,0,.38)}
+/* bias */
+.bias{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.bias div{position:relative;padding:10px 11px;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid var(--line2);overflow:hidden}
+.bias div::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:currentColor;opacity:.7;color:var(--c,var(--mut))}
+.bias span{display:block;font-size:11px;color:var(--mut);letter-spacing:.2px}
+.bias b{font-size:15px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.chip{font-size:12px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mut);background:rgba(255,255,255,.02)}
+.chip.a{color:var(--vi2);border-color:rgba(182,155,255,.5);background:rgba(139,92,246,.08)}
+.chip.w{color:var(--amb);border-color:rgba(255,194,71,.45)}
+/* structure */
+.struct{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.struct button{background:none;border:0;border-right:1px solid var(--line);color:var(--ice);text-align:left;padding:12px 10px;cursor:pointer;font-family:var(--ff);transition:background .25s}
+.struct button:last-child{border-right:0}
+.struct .tf{font-size:15px;font-weight:650;display:flex;gap:6px;align-items:center}
+.struct .st{font-size:15.5px;font-weight:750;margin-top:2px}
+.struct .sub{font-size:11px;color:var(--mut);margin-top:2px}
+.struct button.sel{background:linear-gradient(180deg,rgba(139,92,246,.14),transparent)}
+.detail{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.2,.9,.2,1)}
+.detail>div{overflow:hidden}.detail.open{grid-template-rows:1fr}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;padding:12px 4px;font-size:13.5px}
+.dl dt{color:var(--mut)}.dl dd{text-align:right}
+/* chart */
+.ctl{margin-bottom:8px}#tfs{display:grid;grid-template-columns:repeat(6,1fr)}#tfs button{padding:7px 0}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button,.ovl button{background:rgba(255,255,255,.03);border:1px solid var(--line2);color:var(--mut);font:650 12.5px var(--ff);padding:6px 10px;border-radius:10px;cursor:pointer;transition:.2s}
+.seg button.on{color:#fff;border-color:rgba(182,155,255,.6);background:rgba(139,92,246,.24);box-shadow:0 0 14px rgba(139,92,246,.25)}
+.ovl{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
+.ovl button.on{color:var(--ice);border-color:rgba(99,102,241,.6);background:rgba(99,102,241,.16)}
+.chartbox{position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.02),transparent);border:1px solid var(--line2);touch-action:pan-y}
+#chart{display:block;width:100%}
+.ohlc{position:absolute;left:10px;top:8px;font-size:11.5px;color:var(--mut);pointer-events:none}
+.ohlc b{color:var(--ice);font-weight:600}
+svg text{font-family:var(--ff)}
+.cap{font-size:12px;color:var(--mut);margin-top:5px}
+/* tables */
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;color:var(--mut);font-weight:600;text-align:right;padding:8px 4px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td{padding:9px 4px;text-align:right;border-bottom:1px solid var(--line2);font-size:16.5px;transition:background .3s}
+tr.click{cursor:pointer}tr.click:hover td{background:rgba(139,92,246,.05)}
+tr.sel td{background:rgba(139,92,246,.10)}
+tr.cur td{color:var(--mut);font-style:italic;font-size:14.5px}
+td{white-space:nowrap}.bar{display:inline-block;height:6px;border-radius:4px;background:rgba(255,255,255,.07);width:40px;vertical-align:middle;margin-left:8px;position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;transition:width .6s cubic-bezier(.2,.9,.2,1)}
+/* effort vs result */
+.evr{margin-top:14px;padding:14px;border-radius:16px;background:linear-gradient(135deg,rgba(139,92,246,.12),rgba(99,102,241,.04));border:1px solid rgba(182,155,255,.22);position:relative;overflow:hidden}
+.evr::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(var(--vi),var(--in))}
+.evr .t{font-size:17px;font-weight:750;margin-bottom:2px}
+.evr .s{font-size:14px;color:#c9cbe6}
+.gauge{display:grid;grid-template-columns:100px 1fr 54px;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--mut)}
+.gtrack{position:relative;height:8px;border-radius:6px;background:rgba(255,255,255,.06)}
+.gtrack::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:rgba(255,255,255,.25)}
+.gtrack i{position:absolute;top:0;bottom:0;border-radius:6px;transition:all .7s cubic-bezier(.2,.9,.2,1)}
+.lbl{font-size:10.5px;font-weight:800;letter-spacing:.9px;color:var(--mut2);text-transform:uppercase;margin:9px 0 2px}
+.more{margin-top:8px;font-size:13.5px;color:var(--vi2);background:none;border:0;cursor:pointer;font-family:var(--ff);padding:4px 0}
+/* ladder */
+.lrow{display:grid;grid-template-columns:82px 1fr auto;gap:10px;align-items:center;padding:11px 8px;border-bottom:1px solid var(--line2);cursor:pointer;transition:background .25s}
+.lrow:hover{background:rgba(255,255,255,.02)}
+.lrow .p{font-size:17.5px;font-weight:650}
+.lrow .meter{height:9px;border-radius:6px;background:rgba(255,255,255,.06);position:relative;overflow:hidden}
+.lrow .meter i{position:absolute;inset:0 auto 0 0;border-radius:6px;transition:width .8s cubic-bezier(.2,.9,.2,1)}
+.lrow .meter i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);transform:translateX(-100%);animation:sh 4s ease-in-out infinite}
+@keyframes sh{55%,100%{transform:translateX(100%)}}
+.lrow .why{font-size:14px;font-weight:650;text-align:right;white-space:nowrap}
+.lrow .flag{font-size:10.5px;padding:1px 6px;border-radius:6px;margin-left:6px;border:1px solid currentColor;font-weight:700}
+.lrow .sm{grid-column:1/-1;font-size:12.5px;color:var(--mut);display:none;padding-top:3px}
+.lrow.open .sm{display:block}
+.lrow.now{border:1px solid rgba(182,155,255,.8);border-radius:14px;background:rgba(139,92,246,.12);box-shadow:0 0 26px rgba(139,92,246,.3),inset 0 0 20px rgba(139,92,246,.12);margin:4px 0}
+.kind{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.legend{display:flex;gap:6px 12px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);margin-top:9px}
+/* change / watch */
+.chg-list li{list-style:none;display:grid;grid-template-columns:54px 1fr;gap:8px;padding:10px 2px;border-bottom:1px solid var(--line2);font-size:14px;animation:in .5s both}
+.chg-list li:nth-child(2){animation-delay:.06s}.chg-list li:nth-child(3){animation-delay:.12s}.chg-list li:nth-child(4){animation-delay:.18s}
+@keyframes in{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.chg-list time{color:var(--mut);font-size:13px}
+.wl{display:grid;gap:10px}
+.sc{padding:14px 15px}
+.sc h3{font-size:16.5px;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sc .k{display:grid;grid-template-columns:116px 1fr;gap:5px 10px;font-size:13.5px}
+.sc .k span{color:var(--mut)}
+.sc.lead{border-color:rgba(182,155,255,.45);box-shadow:0 0 30px rgba(139,92,246,.16)}
+/* sessions */
+.tl{display:grid;grid-template-columns:repeat(3,1fr);position:relative;margin:4px 0 16px}
+.tl::before{content:"";position:absolute;left:16%;right:16%;top:18px;height:2px;background:linear-gradient(90deg,var(--in),var(--vi),var(--mint));opacity:.55}
+.tl button{background:none;border:0;color:var(--mut);font:650 13.5px var(--ff);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer}
+.tl i{width:15px;height:15px;border-radius:50%;background:var(--bg);border:2px solid var(--mut2);margin-top:11px;transition:.3s}
+.tl button.on{color:var(--ice)}.tl button.on i{border-color:var(--vi2);background:var(--vi);box-shadow:0 0 18px var(--vi)}
+.tl button.live i{border-color:var(--mint);animation:pulse 2.4s infinite}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv div{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid var(--line2)}
+.kv span{display:block;font-size:11.5px;color:var(--mut)}.kv b{font-size:16px}
+.handoff{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:14px}
+.handoff .arrow{color:var(--vi2);font-size:20px}
+/* radar */
+.setup{padding:15px;margin-bottom:12px;position:relative;overflow:hidden}
+.setup::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px}
+.setup.L::before{background:var(--mint);box-shadow:0 0 14px var(--mint)}.setup.S::before{background:var(--coral);box-shadow:0 0 14px var(--coral)}
+.st-pill{font-size:11.5px;font-weight:800;letter-spacing:.6px;padding:3px 10px;border-radius:99px;border:1px solid}
+.prog{display:flex;gap:3px;margin:12px 0 4px}
+.prog span{flex:1;height:4px;border-radius:3px;background:rgba(255,255,255,.07)}
+.prog span.on{background:linear-gradient(90deg,var(--in),var(--vi2));box-shadow:0 0 8px rgba(139,92,246,.6)}
+.prog.bad span.on{background:var(--coral);box-shadow:none}
+.plab{display:flex;justify-content:space-between;font-size:10px;color:var(--mut2);letter-spacing:.5px}
+.rrline{position:relative;height:30px;margin:12px 0 2px}
+.rrline .tr{position:absolute;left:0;right:0;top:13px;height:4px;border-radius:3px;background:linear-gradient(90deg,var(--coral) 0 var(--sl),var(--mint) var(--sl) 100%);opacity:.55}
+.rrline b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap}
+.rrline em{position:absolute;top:9px;width:2px;height:12px;background:#fff;transform:translateX(-50%)}
+.note{font-size:13px;padding:11px 13px;border-radius:14px;background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.28);color:#c8cbff;margin-bottom:12px}
+.rrsel{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;color:var(--mut)}
+/* analytics */
+.empty{padding:18px;text-align:center;color:var(--mut);font-size:13.5px;border:1px dashed var(--line);border-radius:14px}
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(6,6,12,.55),rgba(6,6,12,.96));backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-top:1px solid var(--line)}
+nav .in{position:relative;max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav .glow{position:absolute;top:-9px;height:2px;width:25%;background:linear-gradient(90deg,transparent,var(--vi2),transparent);transition:transform .45s cubic-bezier(.2,.9,.2,1);box-shadow:0 0 12px var(--vi)}
+nav button{background:none;border:0;color:var(--mut);font:650 12.5px var(--ff);display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;cursor:pointer;transition:color .25s}
+nav button svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--vi2)}nav button.on svg{filter:drop-shadow(0 0 8px rgba(182,155,255,.85))}
+.page{display:none}.page.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.legacy{display:block;text-align:center;font-size:12.5px;color:var(--mut);margin:30px 0 6px}
+.legacy a{color:var(--vi2)}
+/* sheet */
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;max-width:560px;margin:0 auto;padding:10px 16px calc(20px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:rgba(16,14,30,.96);border:1px solid var(--line);border-bottom:0;transform:translateY(105%);transition:transform .45s cubic-bezier(.2,.9,.2,1);max-height:82vh;overflow:auto}
+.sheet.on{transform:none}
+.sheet .grab{width:42px;height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin:0 auto 12px}
+.sheet h3{font-size:18px;margin-bottom:4px}
+.opts{display:grid;gap:7px;margin:10px 0 16px}
+.opts button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:rgba(255,255,255,.03);border:1px solid var(--line2);color:var(--ice);font:600 14.5px var(--ff);padding:12px 14px;border-radius:14px;cursor:pointer}
+.opts button small{color:var(--mut);font-weight:500;font-size:12px}
+.opts button.on{border-color:rgba(182,155,255,.7);background:rgba(139,92,246,.16);box-shadow:0 0 18px rgba(139,92,246,.2)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="demo"><span>⚠ PROTOTYPE · <b id="scnName">DEMO</b> — όχι πραγματικά δεδομένα</span><button id="openSheet">Σενάριο ▾</button></div>
+
+  <header>
+    <div class="brand">
+      <svg width="36" height="30" viewBox="0 0 36 30" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#c4b0ff"/></linearGradient><filter id="lgg"><feGaussianBlur stdDeviation="1.6"/></filter></defs><g filter="url(#lgg)" opacity=".7"><path d="M3 4h21l-3 5h-6.5L8 26H2l6.3-17H1z" fill="#8b5cf6"/></g><path d="M3 4h21l-3 5h-6.5L8 26H2l6.3-17H1z" fill="url(#lg)"/><path d="M20 13h14l-2.7 4.6h-3.4L23 26h-6.2l5.4-12.4z" fill="url(#lg)" opacity=".85"/></svg>
+      <b>TradingGym</b><span class="tag">DEMO</span>
+      <span class="conn"><span class="dot" id="cdot"></span><span id="conn">Live</span></span>
+    </div>
+    <div class="assets" id="assets"><span class="pill" id="apill"></span></div>
+    <div class="pxrow"><div class="px n" id="px">—</div><div class="chg n" id="chg"></div></div>
+    <div class="meta"><span id="upd">—</span><span id="src"></span></div>
+    <div class="stale" id="stale"></div>
+    <div class="event" id="event"></div>
+  </header>
+
+  <!-- ===================== INTEL ===================== -->
+  <section class="page on" id="p-intel"><div class="cols"><div>
+    <div class="bias" id="bias"></div>
+    <div class="chips" id="state"></div>
+
+    <div class="sec">
+      <div class="h"><h2>Δομή αγοράς</h2><small>πάτα για λεπτομέρειες</small></div>
+      <div class="struct" id="struct"></div>
+      <div class="detail" id="sdet"><div><dl class="dl" id="sdl"></dl></div></div>
+    </div>
+
+    <div class="sec">
+      <div class="ctl"><div class="seg" id="tfs"></div></div>
+      <div class="chartbox"><svg id="chart" viewBox="0 0 400 290"></svg><div class="ohlc n" id="ohlc"></div></div>
+      <div class="ovl" id="ovl"></div><div class="cap" id="ccap"></div>
+    </div>
+
+    <div class="sec">
+      <div class="h"><h2>Ροή αγοράς</h2><small>κλεισμένα παράθυρα · κοινά όρια</small></div>
+      <table id="flow"><thead><tr><th>Χρόνος</th><th>Τιμή</th><th>Δ OI</th><th>Delta</th></tr></thead><tbody></tbody></table>
+      <div class="detail" id="fdet"><div><dl class="dl" id="fdl"></dl></div></div>
+      <div class="evr" id="evr"></div>
+      <button class="more" id="readMore">Πλήρης ανάγνωση ›</button>
+      <div class="detail" id="rdet"><div><div id="rfull" style="padding:4px 2px 6px;font-size:14px;color:#d6d8ef"></div></div></div>
+    </div>
+  </div><div>
+
+    <div class="sec">
+      <div class="h"><h2>Open Interest</h2><div class="seg" id="oiN"></div></div>
+      <small class="mu" id="oisub"></small>
+      <svg id="oispark" viewBox="0 0 400 74" width="100%" style="display:block;margin:10px 0 4px"></svg>
+      <table id="oit"><thead><tr><th>Ώρα</th><th>Δ OI</th><th>Delta</th><th>Τιμή</th></tr></thead><tbody></tbody></table>
+      <div class="cap" id="oicap"></div>
+    </div>
+
+    <div class="sec">
+      <div class="h"><h2>Επίπεδα αντίδρασης</h2><small>3 πάνω · 3 κάτω · πάτα</small></div>
+      <div id="ladder"></div>
+      <div class="legend">
+        <span><i class="kind" style="background:var(--coral)"></i>Εκτιμ. stops</span>
+        <span><i class="kind" style="background:var(--amb)"></i>Volume Profile</span>
+        <span><i class="kind" style="background:var(--in)"></i>Τεχνικό</span>
+        <span><i class="kind" style="background:var(--mint)"></i>Order book (ορατό)</span>
+      </div>
+      <div class="cap">Liquidation clusters: δεν εμφανίζονται — δεν υπάρχει δωρεάν πηγή. Δεν κατασκευάζουμε heatmap.</div>
+    </div>
+
+    <div class="sec">
+      <div class="h"><h2>Τι άλλαξε</h2><small>μόνο ουσιαστικά · μία φορά</small></div>
+      <ul class="chg-list" id="changes"></ul>
+    </div>
+
+    <div class="sec">
+      <div class="h"><h2>Τι παρακολουθώ</h2><small>δεν είναι σήματα εισόδου</small></div>
+      <div class="wl" id="watch"></div>
+    </div>
+  </div></div></section>
+
+  <!-- ===================== SESSIONS ===================== -->
+  <section class="page" id="p-sess">
+    <div class="sec"><div class="h"><h2>Συνεδριάσεις</h2><small>ώρα Ελλάδας · αυτόματη θερινή</small></div>
+      <div class="tl" id="tl"></div>
+      <div id="sbody"></div>
+    </div>
+  </section>
+
+  <!-- ===================== RADAR ===================== -->
+  <section class="page" id="p-radar">
+    <div class="sec"><div class="h"><h2>Radar</h2><small>ARMED ≠ εντολή εισόδου</small></div>
+      <div class="rrsel">Προσωπικό φίλτρο R/R <span class="seg" id="rrSeg"></span></div>
+      <div class="note" id="rrnote"></div>
+      <div id="setups"></div>
+      <div class="sec"><div class="h"><h2 style="font-size:19px">Φόρτωμα</h2><small>συσσώρευση πριν την κίνηση</small></div><div class="card" style="padding:14px" id="load"></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== ANALYTICS ===================== -->
+  <section class="page" id="p-an">
+    <div class="sec"><div class="h"><h2>Analytics</h2><small>τίποτα μη διαθέσιμο ως πραγματικό</small></div>
+      <div class="seg" id="anSeg" style="margin-bottom:12px"></div>
+      <div id="anBody"></div>
+    </div>
+  </section>
+
+  <div class="legacy">Παλιά εφαρμογή: <a href="index.html">Legacy · 7 καρτέλες</a><br>παραμένει διαθέσιμη, χωρίς αυτόματη διαγραφή</div>
+</div>
+
+<nav><div class="in" id="nav"><span class="glow" id="nglow"></span></div></nav>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><h3>Κατάσταση αγοράς (demo)</h3><div class="cap">Αλλάζει όλα τα δεδομένα της οθόνης για να δούμε πώς αντιδρά το interface.</div><div class="opts" id="scnOpts"></div><h3>Σύνδεση</h3><div class="opts" id="connOpts"></div></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const ICON={
+ intel:'<svg viewBox="0 0 24 24"><path d="M2 12h4l3-7 4 14 3-7h6"/></svg>',
+ sess:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ radar:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>',
+ an:'<svg viewBox="0 0 24 24"><path d="M5 20v-7M10 20V6M15 20v-9M20 20V3"/></svg>'};
+const PAGES=[["intel","Intel","p-intel"],["sess","Sessions","p-sess"],["radar","Radar","p-radar"],["an","Analytics","p-an"]];
+const AS={BTC:{p:43520,dec:0,atr:180,src:"Binance BTCUSDT perp"},ETH:{p:2284.6,dec:1,atr:14,src:"Binance ETHUSDT perp"},SOL:{p:98.42,dec:2,atr:.9,src:"Binance SOLUSDT perp"},GOLD:{p:2651.8,dec:1,atr:6.5,src:"Binance XAUUSDT perp · όχι COMEX / spot"}};
+let A="BTC",TF="15m",OIN=6,OV={va:1,pd:1,eq:1,bos:1,ses:0,zn:0},selTF=null,SES=2,AN="all",SC="htf",CONN="live",USER_RR=1.5,FLOWSEL=null,LAST=null;
+
+/* ======================================================================
+   ΣΕΝΑΡΙΑ (DEMO) — το καθένα αλλάζει τιμή, δομή, ροή, OI, ανάγνωση, επίπεδα
+   ====================================================================== */
+const SCN={
+ htf:{n:"Ανοδική HTF · πτώση intraday",d:"η μακέτα",drift:[.15,-1.15,0,.55],chg:-1.2,
+  bias:[["Ανοδική","up"],["Καθοδική","dn"],["Ανάκαμψη","up"]],state:[["Ranging","a"],["Μέσα στο VA","a"],["Discount","" ],["Κοντά σε POC","w"]],
+  st:[["Ανοδική","up","↗","HH · HL"],["Ανοδική","up","↗","HH · HL"],["Διόρθωση","dn","↘","LH · LL"],["Range","wa","→","ίσα υψ./χαμ."]],
+  flow:[[-1.20,3.20,-85],[-.55,1.4,-36],[-.30,.90,-21],[-.06,.55,-12],[.02,.40,-8],[.08,.15,2]],oi:[.12,-1.2,.0],
+  ev:{t:"Πιθανή απορρόφηση",s:"Οι πωλήσεις συνεχίζονται, αλλά η τιμή κρατάει.",agg:-.62,res:.05,
+   m:"4ω: τιμή −1,20%, OI +3,20%, delta −85M. 15′: τιμή +0,02%, delta −8M.",
+   e:"Η πτώση των 4 ωρών έγινε με νέες θέσεις. Στα τελευταία 15′ οι πωλητές πιέζουν χωρίς αποτέλεσμα κοντά στο VAL → πιθανή απορρόφηση. Επιθετικότητα: πωλητές. Αποτέλεσμα: κανείς καθαρά."},
+  lead:"bull",chg2:[["18:55","Reclaim VAL με κλείσιμο 15m","up"],["18:20","Delta 5m γύρισε θετικό — 1η φορά από 16:00","up"],["17:40","Πτωτική αποτελεσματικότητα ↓ (−21M, τιμή −0,30%)","wa"],["16:10","Sweep Equal Lows → reclaim σε 25′","vi"]],
+  swept:{eql:1}},
+ bull:{n:"Ισχυρή άνοδος",d:"trend + νέα OI",drift:[.2,.9,1.1,.8],chg:2.85,
+  bias:[["Ανοδική","up"],["Ανοδική","up"],["Ισχυρό ↑","up"]],state:[["Trending","a"],["Expansion","a"],["Πάνω από VAH","a"],["Premium","w"]],
+  st:[["Ανοδική","up","↗","HH · HL"],["Ανοδική","up","↗","HH · HL"],["Ανοδική","up","↗","BOS ↑"],["Ανοδική","up","↗","HH · HL"]],
+  flow:[[2.85,4.1,140],[1.6,2.2,78],[.9,1.3,44],[.5,.7,20],[.28,.35,11],[.1,.12,4]],oi:[.18,1.3,.08],
+  ev:{t:"Η άνοδος έχει αποτέλεσμα",s:"Αγοραστές επιθετικοί και η τιμή ανεβαίνει με νέα OI.",agg:.7,res:.78,
+   m:"4ω: τιμή +2,85%, OI +4,1%, delta +140M. 15′: +0,28%, delta +11M.",e:"Ευθυγραμμισμένα: επιθετικότητα και αποτέλεσμα στους αγοραστές, με νέες θέσεις. Δεν εντοπίζεται εξάντληση. Ρίσκο: premium, μακριά από αξία."},
+  lead:"bull",chg2:[["18:40","Acceptance πάνω από VAH χθες","up"],["18:05","BOS 1H ↑ — επιβεβαιωμένο","up"],["17:20","OI επιταχύνεται (+0,4%/15′)","up"]],swept:{eqh:1}},
+ bear:{n:"Ισχυρή πτώση",d:"trend + νέα OI",drift:[-.1,-.9,-1.2,-.7],chg:-3.1,
+  bias:[["Ανοδική","up"],["Καθοδική","dn"],["Ισχυρό ↓","dn"]],state:[["Trending","a"],["Expansion","a"],["Κάτω από VAL","a"],["Discount","w"]],
+  st:[["Ανοδική","up","↗","HL σε κίνδυνο"],["Πιθανή αλλαγή","wa","↘","CHoCH ↓"],["Καθοδική","dn","↘","LH · LL"],["Καθοδική","dn","↘","LH · LL"]],
+  flow:[[-3.1,3.8,-160],[-1.9,2.4,-90],[-1.1,1.6,-55],[-.55,.8,-24],[-.3,.4,-12],[-.12,.15,-5]],oi:[.16,-1.4,-.09],
+  ev:{t:"Η πτώση έχει αποτέλεσμα",s:"Πωλητές επιθετικοί, η τιμή πέφτει με νέα OI.",agg:-.75,res:-.8,
+   m:"4ω: τιμή −3,1%, OI +3,8%, delta −160M.",e:"Νέα shorts οδηγούν την πτώση (ερμηνεία). Η ημερήσια τάση είναι ανοδική, αλλά ενδοημερήσια η πτώση είναι ισχυρή — δεν την κρύβουμε. 4H: πιθανή αλλαγή δομής (CHoCH), όχι επιβεβαιωμένη."},
+  lead:"bear",chg2:[["18:50","Αποδοχή κάτω από VAL (2 κλεισίματα 15m)","dn"],["18:10","CHoCH 4H ↓ — πιθανό, όχι επιβεβαιωμένο","wa"],["17:30","Sweep Asia Low χωρίς reclaim","dn"]],swept:{eql:1}},
+ range:{n:"Πλάγια αγορά",d:"χαμηλή συμμετοχή",drift:[.1,-.1,.12,-.08],chg:.12,
+  bias:[["Ανοδική","up"],["Range","wa"],["Ουδέτερο","mu"]],state:[["Ranging","a"],["Compression","w"],["Μέσα στο VA","a"],["Χωρίς πλεονέκτημα","w"]],
+  st:[["Ανοδική","up","↗","HH · HL"],["Range","wa","→","εσωτερικό"],["Range","wa","→","ίσα υψ./χαμ."],["Range","wa","→","—"]],
+  flow:[[.12,-.2,6],[.05,-.1,-4],[-.04,.05,3],[.02,0,-2],[.01,.02,1],[0,0,0]],oi:[.02,0,0],
+  ev:{t:"Ασαφής εικόνα",s:"Καμία πλευρά δεν έχει πλεονέκτημα — η τιμή γυρνά γύρω από το POC.",agg:.02,res:.01,
+   m:"4ω: τιμή +0,12%, OI −0,2%, delta +6M.",e:"Δεν υπάρχει επαρκής ένδειξη. Η τιμή είναι στη μέση της αξίας: περιοχή χωρίς σαφές πλεονέκτημα. Περιμένουμε έξοδο προς τα άκρα."},
+  lead:null,chg2:[["18:30","Τίποτα ουσιαστικό την τελευταία ώρα","mu"]],swept:{}},
+ oiflat:{n:"OI ↑ χωρίς κίνηση τιμής",d:"συσσώρευση θέσεων",drift:[.05,-.05,.04,.02],chg:-.08,
+  bias:[["Ανοδική","up"],["Range","wa"],["Ουδέτερο","mu"]],state:[["Compression","a"],["Φόρτωμα","w"],["Μέσα στο VA","a"]],
+  st:[["Ανοδική","up","↗","HH · HL"],["Ανοδική","up","↗","HH · HL"],["Range","wa","→","στενό"],["Range","wa","→","στενό"]],
+  flow:[[-.08,4.6,-12],[-.03,2.8,-8],[.02,1.7,-5],[.01,.9,3],[0,.5,-2],[.01,.2,1]],oi:[.22,-.1,0],
+  ev:{t:"Χτίζονται θέσεις",s:"Το OI ανεβαίνει έντονα, η τιμή δεν κινείται.",agg:-.12,res:0,
+   m:"4ω: OI +4,6% με τιμή −0,08%. Εύρος 0,5× του μέσου.",e:"Ανοίγουν θέσεις και από τις δύο πλευρές ή απορροφώνται — η κατεύθυνση ΔΕΝ είναι γνωστή. Συμπίεση + φόρτωμα συχνά προηγούνται έντονης κίνησης. Δεν λέμε προς τα πού."},
+  lead:null,chg2:[["18:45","OI ασυνήθιστα υψηλό (>2,2× μέσου)","wa"],["18:00","Εύρος συμπιέζεται (0,5×)","wa"]],swept:{}},
+ absorb:{n:"Μεγάλο delta, τιμή σταθερή",d:"απορρόφηση",drift:[.1,-.6,-.05,.05],chg:-.6,
+  bias:[["Ανοδική","up"],["Καθοδική","dn"],["Σταθερό","wa"]],state:[["Πιθανή αντιστροφή","w"],["Σε VAL","a"],["Discount","" ]],
+  st:[["Ανοδική","up","↗","HH · HL"],["Ανοδική","up","↗","HL δοκιμάζεται"],["Διόρθωση","dn","↘","LH · LL"],["Range","wa","→","στήριξη"]],
+  flow:[[-.6,1.1,-120],[-.3,.8,-95],[-.08,.6,-80],[-.02,.4,-55],[.01,.25,-38],[.02,.1,-14]],oi:[.08,-3.5,.01],
+  ev:{t:"Απορρόφηση πωλήσεων",s:"−80M delta σε 1 ώρα, η τιμή μόλις −0,08%.",agg:-.85,res:-.04,
+   m:"1ω: delta −80M, τιμή −0,08%, όγκος 1,9× σχετικός, στο VAL.",e:"Μεγάλη επιθετικότητα πωλητών χωρίς αποτέλεσμα, σε σημαντικό επίπεδο, με αυξημένο όγκο, για 60′. Αξιολογείται ως πιθανή απορρόφηση — όχι βεβαιότητα αντιστροφής."},
+  lead:"bull",chg2:[["18:52","Απώλεια αποτελεσματικότητας πωλητών (3ο 15′ στη σειρά)","wa"],["18:15","Delta −55M στο VAL, τιμή αμετάβλητη","vi"]],swept:{}},
+ flush:{n:"Απότομη πτώση OI",d:"καθάρισμα θέσεων",drift:[.1,.05,-1.8,.6],chg:-1.9,
+  bias:[["Ανοδική","up"],["Καθοδική","dn"],["Ανάκαμψη","up"]],state:[["Expansion","a"],["Πιθανή αντιστροφή","w"],["Κάτω από VAL","a"]],
+  st:[["Ανοδική","up","↗","HH · HL"],["Ανοδική","up","↗","HL δοκιμάστηκε"],["Καθοδική","dn","↘","BOS ↓"],["Ανάκαμψη","up","↗","reclaim"]],
+  flow:[[-1.9,-6.8,-70],[-1.7,-6.1,-60],[-1.2,-5.2,-48],[.3,-.8,9],[.4,-.2,12],[.1,.05,3]],oi:[-.35,-.2,.05],
+  ev:{t:"Καθάρισμα longs",s:"Το OI έπεσε 6,8% σε λίγα λεπτά — κλείσιμο θέσεων, όχι νέες πωλήσεις.",agg:-.4,res:-.7,
+   m:"OI −6,8% σε 25′, τιμή −1,9%, μακρύ φιτίλι, ανάκτηση 40% σε 30′.",e:"Απότομη πτώση OI + φιτίλι + γρήγορη ανάκτηση = καθάρισμα (ερμηνεία). Διαφέρει από ντόμινο: εκεί το OI ανεβαίνει. Συχνά τοπικός πάτος, όχι πάντα."},
+  lead:"bull",chg2:[["18:35","Reclaim PDL μετά το καθάρισμα","up"],["18:12","OI −6,8% σε 25′ — ασυνήθιστο","dn"],["18:10","Sweep PDL","vi"]],swept:{eql:1,pdl:1}},
+ sweep:{n:"Sweep & reclaim",d:"ψεύτικο σπάσιμο",drift:[.1,-.25,-.9,1.1],chg:.35,
+  bias:[["Ανοδική","up"],["Ανάκαμψη","up"],["Ισχυρό ↑","up"]],state:[["Πιθανή αντιστροφή","w"],["Μέσα στο VA","a"]],
+  st:[["Ανοδική","up","↗","HH · HL"],["Ανοδική","up","↗","HL κράτησε"],["Πιθανή αλλαγή","wa","↗","CHoCH ↑"],["Ανοδική","up","↗","BOS ↑"]],
+  flow:[[.35,.4,22],[.6,.2,35],[.9,-.6,48],[.55,.1,26],[.3,.2,12],[.1,.1,4]],oi:[.04,.9,.05],
+  ev:{t:"Ψεύτικο σπάσιμο",s:"Πήρε τα Equal Lows και ξαναμπήκε πάνω σε 20′.",agg:.55,res:.6,
+   m:"Sweep Equal Lows 17:45, reclaim 18:05, delta 15′ +26M.",e:"Τα stops κάτω από τα ίσα χαμηλά καθαρίστηκαν και η τιμή επέστρεψε μέσα — οι πωλητές δεν βρήκαν συνέχεια. Επιβεβαίωση: κλείσιμο 1H πάνω από το LH."},
+  lead:"bull",chg2:[["18:05","Reclaim Equal Lows — κλείσιμο 15m πάνω","up"],["17:45","Sweep Equal Lows (−0,4 ATR)","vi"],["17:50","Delta γύρισε θετικό","up"]],swept:{eql:1}}
+};
+const CONNS={live:["Live","dot","ηλικία 2″"],stale:["Καθυστέρηση","dot st","ηλικία 3′ 12″"],off:["Αποσύνδεση","dot off","τελευταία επιτυχία 14:02"]};
+
+/* ---------- βοηθητικά ---------- */
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+const hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+const fx=(v,d)=>v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const P=v=>fx(v,AS[A].dec);
+const pct=v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(2)+"%";
+const M=v=>(v>0?"+":v<0?"−":"")+Math.abs(v)+"M";
+const cls=v=>v>0?"up":v<0?"dn":"mu";
+const S=()=>SCN[SC];
+const lv=()=>{const a=AS[A],k=a.atr,p=price(),o=SC==="bull"?[-.5,-1.2,-1.9]:SC==="bear"?[1.9,1.2,.5]:[1.1,.72,-.67];return{p,k,vah:p+k*o[0],poc:p+k*o[1],val:p+k*o[2],eqh:p+k*(SC==="bull"?.9:1.8),eql:p-k*(SC==="bear"?.9:2.1),pdh:p+k*3.2,pdl:p-k*2.6}};
+let PX={};
+function price(){const a=AS[A],s=S();return PX[A+SC]??a.p*(1+s.chg/100*.0)}
+
+/* ---------- κεριά DEMO ---------- */
+function candles(tf){
+  const r=rng(hash(A+tf+SC)),a=AS[A],s=S(),n=66,mult={"1m":.18,"5m":.35,"15m":.6,"1H":1.1,"4H":2.2,"1D":4.5}[tf],step=mult*a.atr/2,out=[];
+  let c=0;
+  for(let i=0;i<n;i++){const ph=Math.min(3,Math.floor(i/n*4)),o=c;c=o+(s.drift[ph]+(r()-.5)*1.7)*step;
+    const h=Math.max(o,c)+r()*step*.9,l=Math.min(o,c)-r()*step*.9,v=.4+r()*.8+(Math.abs(c-o)/step)*.35;out.push({o,h,l,c,v})}
+  const sh=price()-out[n-1].c;out.forEach(x=>{x.o+=sh;x.h+=sh;x.l+=sh;x.c+=sh});
+  if(SC==="sweep"){const i=Math.floor(n*.74);out[i].l=lv().eql-a.atr*.4}
+  if(SC==="flush"){const i=Math.floor(n*.74);out[i].l-=a.atr*1.6*mult}
+  return out}
+
+/* ---------- header ---------- */
+let TWID=0;function tween(el,from,to,fmt,ms=650){const id=++TWID,t0=performance.now();const f=t=>{if(id!==TWID)return;const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=fmt(from+(to-from)*e);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function header(){
+  const a=AS[A],s=S(),p=price(),el=$("px");
+  if(LAST&&LAST.a===A)tween(el,LAST.p,p,v=>"$"+P(v));else{TWID++;el.textContent="$"+P(p)}
+  if(LAST&&LAST.a===A&&LAST.p!==p){el.classList.remove("tick-up","tick-dn");void el.offsetWidth;el.classList.add(p>LAST.p?"tick-up":"tick-dn");setTimeout(()=>el.classList.remove("tick-up","tick-dn"),700)}
+  LAST={a:A,p};
+  $("chg").innerHTML=`<span class="${cls(s.chg)}">${pct(s.chg)}</span> <span class="mu" style="font-size:15px">4H</span>`;
+  const c=CONNS[CONN];$("cdot").className=c[1];$("conn").textContent=c[0];
+  $("upd").textContent=`ενημέρωση ${new Date().toLocaleTimeString("el-GR",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false})} · ${c[2]}`;
+  $("src").textContent=a.src;
+  const st=$("stale");st.style.display=CONN==="live"?"none":"block";
+  st.innerHTML=CONN==="stale"?"⏸ Τα δεδομένα είναι 3′ παλιά — <b>δεν είναι live</b>. Επανασύνδεση σε εξέλιξη…":"⛔ Χωρίς σύνδεση από 14:02. Οι αριθμοί είναι <b>παλιοί</b> και δεν ενημερώνονται. Αυτόματη επανασύνδεση + έλεγχος κενών μόλις επανέλθει.";
+  $("event").innerHTML=`⚑ Σε 42′ (20:30): US Jobless Claims${A==="GOLD"?" — επηρεάζει χρυσό":""} · παράθυρο αποχής −1ω/+30′`;
+  $("scnName").textContent=s.n;
+  document.querySelectorAll(".app .n:not(#px)").forEach(x=>x.style.opacity=CONN==="off"?.55:1)}
+
+function bias(){const s=S(),L=["HTF · 1D/4H","Intraday · 1H–15m","Momentum · 5m/1m"],C={up:"var(--mint)",dn:"var(--coral)",wa:"var(--amb)",mu:"var(--mut)"};
+  $("bias").innerHTML=s.bias.map(([v,c],i)=>`<div style="--c:${C[c]}"><span>${L[i]}</span><b class="${c}">${v}</b></div>`).join("");
+  $("state").innerHTML=s.state.map(([t,a])=>`<span class="chip ${a}">${t}</span>`).join("")}
+
+function struct(){
+  const s=S(),L=lv(),T=["1D","4H","1H","15m"];
+  $("struct").innerHTML=s.st.map((x,i)=>`<button data-i="${i}" class="${selTF===i?"sel":""}"><div class="tf">${T[i]} <span class="${x[1]}">${x[2]}</span></div><div class="st ${x[1]}">${x[0]}</div><div class="sub">${x[3]}</div></button>`).join("");
+  const det=$("sdet");if(selTF===null){det.classList.remove("open");return}
+  const x=s.st[selTF],u=x[1]==="up",k=L.k*[6,3,1.7,.8][selTF];
+  $("sdl").innerHTML=`<dt>Timeframe</dt><dd><b>${T[selTF]}</b> · <span class="${x[1]}">${x[0]}</span></dd><dt>Swings</dt><dd>${x[3]}</dd>
+  <dt>Τελευταίο BOS</dt><dd>${u?"BOS ↑ ":"BOS ↓ "}${P(L.p+(u?k:-k)*.9)} · ${["12/12","19/12 08:00","16:00","18:30"][selTF]}</dd>
+  <dt>CHoCH</dt><dd>${/αλλαγή|CHoCH/.test(x[0]+x[3])?'<span class="wa">πιθανό (1ο σπάσιμο) · θέλει 2ο BOS</span>':"—"}</dd>
+  <dt>Σημαντικό swing</dt><dd>${u?"HL ":"LH "}${P(L.p+(u?-k:k))}</dd><dt>Ακύρωση δομής</dt><dd class="wa">κλείσιμο ${T[selTF]} ${u?"<":">"} ${P(L.p+(u?-k:k))}</dd>
+  <dt style="grid-column:1/-1;font-size:12px">Μόνο επιβεβαιωμένα swings & κλεισμένα κεριά · χωρίς look-ahead · 1D από 200 ημερήσια κεριά</dt>`;
+  det.classList.add("open")}
+
+/* ---------- chart με crosshair ---------- */
+let CH=null;
+function chart(){
+  const C=candles(TF),W=400,H=290,pr=56,top=12,vh=34,bot=20,L=lv();
+  const hi=Math.max(...C.map(c=>c.h)),lo=Math.min(...C.map(c=>c.l)),pad=(hi-lo)*.08,mx=hi+pad,mn=lo-pad,ph=H-top-bot-vh;
+  const y=v=>top+(mx-v)/(mx-mn)*ph,cw=(W-pr-6)/C.length,X=i=>3+i*cw+cw/2;
+  let s=`<defs><linearGradient id="vz" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#34f5a4" stop-opacity=".22"/><stop offset="1" stop-color="#34f5a4" stop-opacity=".03"/></linearGradient><linearGradient id="dz" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff6b6b" stop-opacity=".03"/><stop offset="1" stop-color="#ff6b6b" stop-opacity=".22"/></linearGradient><linearGradient id="va" x1="0" x2="1"><stop offset="0" stop-color="#8b5cf6" stop-opacity="0"/><stop offset="1" stop-color="#8b5cf6" stop-opacity=".12"/></linearGradient><filter id="gl"><feGaussianBlur stdDeviation="2.4"/></filter><linearGradient id="cl" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".25"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient></defs>`;
+  for(let i=0;i<=5;i++){const v=mn+(mx-mn)*i/5,yy=y(v);s+=`<line x1="0" x2="${W-pr}" y1="${yy}" y2="${yy}" stroke="rgba(255,255,255,.045)"/><text x="${W-pr+6}" y="${yy+4}" font-size="10" fill="#7d82a6">${P(v)}</text>`}
+  const line=(v,c,t,dash,w=1.2)=>{if(v<mn||v>mx)return"";const yy=y(v);return`<line x1="0" x2="${W-pr}" y1="${yy}" y2="${yy}" stroke="${c}" stroke-width="${w}" ${dash?'stroke-dasharray="5 4"':""} opacity=".9"/><text x="${W-pr-4}" y="${yy-4}" font-size="10.5" fill="${c}" text-anchor="end" font-weight="650">${t}</text>`};
+  if(OV.zn){const d1=L.val-L.k*.2,d2=L.val-L.k*.85,s1=L.eqh-L.k*.15,s2=L.eqh+L.k*.5;
+    s+=`<rect x="0" width="${W-pr}" y="${y(d1)}" height="${Math.max(2,y(d2)-y(d1))}" fill="url(#vz)"><animate attributeName="opacity" values=".7;1;.7" dur="4s" repeatCount="indefinite"/></rect><text x="6" y="${y(d2)-4}" font-size="10" fill="#34f5a4">Demand · αρχική αντίδραση +1,5 ATR</text>`;
+    s+=`<rect x="0" width="${W-pr}" y="${y(s2)}" height="${Math.max(2,y(s1)-y(s2))}" fill="url(#dz)"><animate attributeName="opacity" values=".7;1;.7" dur="4s" repeatCount="indefinite"/></rect><text x="6" y="${y(s2)+12}" font-size="10" fill="#ff6b6b">Supply · μη δοκιμασμένη</text>`}
+  if(OV.va){const t=Math.min(L.vah,mx),b=Math.max(L.val,mn);if(t>b)s+=`<rect x="0" width="${W-pr}" y="${y(t)}" height="${y(b)-y(t)}" fill="url(#va)"/>`;s+=line(L.poc,"#b69bff","POC "+P(L.poc),1,1.5)+line(L.vah,"#6366f1","VAH",1)+line(L.val,"#6366f1","VAL",1)}
+  if(OV.pd)s+=line(L.pdh,"#9aa0c8","PDH "+P(L.pdh))+line(L.pdl,"#9aa0c8","PDL "+P(L.pdl));
+  if(OV.eq)s+=line(L.eqh,"#ff6b6b","EQH"+(S().swept.eqh?" ✓swept":""),1)+line(L.eql,"#34f5a4","EQL"+(S().swept.eql?" ✓swept":""),1);
+  if(OV.ses)s+=line(L.p+L.k*2.6,"#ffc247","London H")+line(L.p-L.k*1.5,"#ffc247","Asia L");
+  // volume
+  const vmx=Math.max(...C.map(c=>c.v));
+  C.forEach((c,i)=>{const hh=c.v/vmx*vh;s+=`<rect x="${X(i)-cw*.32}" y="${H-bot-hh}" width="${cw*.64}" height="${hh}" fill="${c.c>=c.o?"#34f5a4":"#ff6b6b"}" opacity=".28" rx="1"/>`});
+  // area glow behind closes
+  s+=`<path d="M${X(0)},${y(C[0].c)} ${C.map((c,i)=>`L${X(i)},${y(c.c)}`).join(" ")} L${X(C.length-1)},${H-bot-vh} L${X(0)},${H-bot-vh}Z" fill="url(#cl)" opacity=".55"/>`;
+  C.forEach((c,i)=>{const u=c.c>=c.o,col=u?"#34f5a4":"#ff6b6b";s+=`<g style="animation:in .4s ${i*6}ms both"><line x1="${X(i)}" x2="${X(i)}" y1="${y(c.h)}" y2="${y(c.l)}" stroke="${col}" stroke-width="1"/><rect x="${X(i)-cw*.33}" width="${cw*.66}" y="${y(Math.max(c.o,c.c))}" height="${Math.max(1.3,Math.abs(y(c.o)-y(c.c)))}" fill="${col}" rx="1"/></g>`});
+  if(OV.bos){const i1=Math.floor(C.length*.52),dn=S().drift[2]<0,lvp=dn?C[i1].l:C[i1].h;
+    s+=`<line x1="${X(i1)}" x2="${W-pr}" y1="${y(lvp)}" y2="${y(lvp)}" stroke="${dn?"#ff6b6b":"#34f5a4"}" stroke-dasharray="2 3"/><text x="${X(i1)+4}" y="${y(lvp)+(dn?13:-5)}" font-size="10" fill="${dn?"#ff6b6b":"#34f5a4"}" font-weight="750">${dn?"BOS ↓":"BOS ↑"}</text>`}
+  const yy=y(L.p);
+  s+=`<line x1="0" x2="${W-pr}" y1="${yy}" y2="${yy}" stroke="#b69bff" stroke-dasharray="1 3"/><circle cx="${X(C.length-1)}" cy="${yy}" r="3" fill="#b69bff"><animate attributeName="r" values="3;7;3" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.2;1" dur="2s" repeatCount="indefinite"/></circle>
+  <rect x="${W-pr+1}" y="${yy-10}" width="${pr-2}" height="20" rx="6" fill="#8b5cf6" filter="url(#gl)" opacity=".7"/><rect x="${W-pr+1}" y="${yy-10}" width="${pr-2}" height="20" rx="6" fill="#2a1f58" stroke="#b69bff"/><text x="${W-pr+5}" y="${yy+4}" font-size="10.5" fill="#fff" font-weight="750">${P(L.p)}</text>
+  <g id="xh" style="display:none"><line id="xv" y1="${top}" y2="${H-bot}" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 3"/><line id="xhh" x1="0" x2="${W-pr}" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 3"/><rect id="xr" x="${W-pr+1}" width="${pr-2}" height="18" rx="5" fill="#eef2ff"/><text id="xt" x="${W-pr+5}" font-size="10.5" fill="#06060c" font-weight="700"></text></g>`;
+  $("chart").innerHTML=s;CH={C,X,y,cw,W,pr,mn,mx,top,ph};
+  $("ccap").textContent=`${TF} · ${C.length} κεριά · DEMO`;showOHLC(C.length-1,false)}
+function showOHLC(i,cross){const c=CH.C[i];if(!c)return;$("ohlc").innerHTML=`O <b>${P(c.o)}</b> H <b>${P(c.h)}</b> L <b>${P(c.l)}</b> C <b class="${c.c>=c.o?"up":"dn"}">${P(c.c)}</b>`;
+  const g=document.getElementById("xh");if(!g)return;g.style.display=cross?"":"none";if(!cross)return;
+  const x=CH.X(i),yy=CH.y(c.c);const set=(id,a)=>{const e=document.getElementById(id);for(const k in a)e.setAttribute(k,a[k])};
+  set("xv",{x1:x,x2:x});set("xhh",{y1:yy,y2:yy});set("xr",{y:yy-9});set("xt",{y:yy+4});document.getElementById("xt").textContent=P(c.c)}
+function onPtr(e){if(!CH)return;const r=$("chart").getBoundingClientRect(),x=(e.clientX-r.left)/r.width*400;const i=Math.max(0,Math.min(CH.C.length-1,Math.round((x-3-CH.cw/2)/CH.cw)));showOHLC(i,true)}
+$("chart").addEventListener("pointermove",onPtr);$("chart").addEventListener("pointerdown",onPtr);
+$("chart").addEventListener("pointerleave",()=>CH&&showOHLC(CH.C.length-1,false));
+
+/* ---------- ροή + effort vs result ---------- */
+function flow(){
+  const s=S(),T=["4H","2H","1H","30m","15m","5m"];
+  $("flow").tBodies[0].innerHTML=s.flow.map((r,i)=>`<tr class="click n ${FLOWSEL===i?"sel":""}" data-i="${i}"><td>${T[i]}</td><td class="${cls(r[0])}">${pct(r[0])}</td><td class="${cls(r[1])}">${pct(r[1])}</td><td class="${cls(r[2])}">${M(r[2])}</td></tr>`).join("");
+  const e=s.ev,g=(v,c1,c2)=>`<i style="${v>=0?`left:50%;width:${v*50}%`:`left:${50+v*50}%;width:${-v*50}%`};background:${v>=0?c1:c2};box-shadow:0 0 10px ${v>=0?c1:c2}"></i>`;
+  const verdict=Math.abs(e.agg)>.4&&Math.abs(e.res)<.15?["επιθετικότητα χωρίς αποτέλεσμα","wa"]:Math.abs(e.agg)<.15&&Math.abs(e.res)<.15?["κανείς δεν κυριαρχεί","mu"]:Math.sign(e.agg)===Math.sign(e.res)?["ευθυγραμμισμένα","vi"]:["αποτέλεσμα κόντρα στην πίεση","wa"];
+  $("evr").innerHTML=`<div class="t">${e.t}</div><div class="s">${e.s}</div>
+   <div class="gauge"><span>Επιθετικότητα</span><div class="gtrack">${g(e.agg,"#34f5a4","#ff6b6b")}</div><b class="${cls(e.agg)}" style="text-align:right">${e.agg>0?"αγορ.":e.agg<0?"πωλ.":"—"}</b></div>
+   <div class="gauge"><span>Αποτέλεσμα</span><div class="gtrack">${g(e.res,"#34f5a4","#ff6b6b")}</div><b class="${cls(e.res)}" style="text-align:right">${Math.abs(e.res)<.1?"μηδέν":e.res>0?"άνοδος":"πτώση"}</b></div>
+   <div class="cap" style="margin-top:8px">Effort vs Result: <b class="${verdict[1]}">${verdict[0]}</b></div>`;
+  const L=lv();
+  $("rfull").innerHTML=`<div class="lbl">Μέτρηση</div>${e.m}<div class="lbl">Ερμηνεία</div>${e.e}
+   <div class="lbl">Επιβεβαίωση</div>${s.lead==="bear"?`2 κλεισίματα 15m κάτω από ${P(L.val)} με OI ↑`:s.lead==="bull"?`κλείσιμο 15m πάνω από POC ${P(L.poc)} με OI ↑ και θετικό delta`:"έξοδος από το εύρος με κλείσιμο 15m και αύξηση όγκου"}
+   <div class="lbl">Ακύρωση</div>${s.lead==="bear"?`ανάκτηση POC ${P(L.poc)}`:s.lead==="bull"?`κλείσιμο 15m κάτω από VAL ${P(L.val)}`:"—"}`}
+function flowDetail(i){
+  const r=S().flow[i],det=$("fdet"),T=["4H","2H","1H","30m","15m","5m"];
+  if(FLOWSEL===i){FLOWSEL=null;det.classList.remove("open");flow();return}
+  FLOWSEL=i;flow();
+  const now=new Date(),mins=[240,120,60,30,15,5][i],end=new Date(Math.floor(now/(mins*6e4))*mins*6e4),st=new Date(end-mins*6e4),hm=d=>d.toLocaleTimeString("el-GR",{hour:"2-digit",minute:"2-digit",hour12:false});
+  $("fdl").innerHTML=`<dt>Παράθυρο</dt><dd><b>${T[i]}</b> · κλεισμένο ${hm(st)}–${hm(end)}</dd><dt>Spot delta</dt><dd class="${A==="GOLD"?"mu":cls(r[2])}">${A==="GOLD"?"δεν υπάρχει (μόνο perp)":M(Math.round(r[2]*.3))}</dd><dt>CVD / μεταβολή</dt><dd>−412M / <span class="${cls(r[2])}">${M(r[2])}</span></dd><dt>Volume · relative</dt><dd>1,8B · ${(1+Math.abs(r[2])/120).toFixed(1)}×</dd><dt>Aggressive buy/sell</dt><dd>${(1+r[2]/400).toFixed(2)}</dd><dt>Funding</dt><dd>+0,0061%</dd><dt>Αποτελεσματικότητα</dt><dd>${r[2]?`${Math.abs(r[0]/r[2]*100).toFixed(2)}% ανά 100M`:"—"}</dd>`;
+  det.classList.add("open")}
+
+/* ---------- OI ---------- */
+function oiRows(){const s=S(),r=rng(hash(A+SC+"oi")),out=[];for(let i=0;i<48;i++){const sp=i>=45&&SC==="flush"?-2.4:i>=44&&SC==="oiflat"?.5:0;out.push({d:+(s.oi[0]+(r()-.5)*.18+sp).toFixed(2),dl:Math.round(s.oi[1]*3+(r()-.5)*10),pr:+(s.oi[2]+(r()-.5)*.14).toFixed(2)})}return out}
+function oi(){
+  const all=oiRows(),rows=all.slice(-OIN),t0=new Date();t0.setMinutes(Math.floor(t0.getMinutes()/5)*5,0,0);
+  const mx=Math.max(...rows.map(r=>Math.abs(r.d)),.01),avg=all.reduce((s,r)=>s+Math.abs(r.d),0)/all.length;
+  $("oisub").textContent=`${OIN} κλεισμένα 5λεπτα · μεταβολή ποσότητας OI (νομίσματα), όχι $`;
+  const hm=d=>d.toLocaleTimeString("el-GR",{hour:"2-digit",minute:"2-digit",hour12:false});
+  $("oit").tBodies[0].innerHTML=rows.map((r,i)=>{const t=new Date(t0-(OIN-i)*3e5),un=Math.abs(r.d)>2.2*avg;return`<tr class="n"><td>${hm(t)}${un?' <span class="wa" title="ασυνήθιστο">◆</span>':""}</td><td class="${cls(r.d)}">${pct(r.d)}<span class="bar"><i style="width:${Math.abs(r.d)/mx*100}%;background:${r.d>=0?"var(--mint)":"var(--coral)"}"></i></span></td><td class="${cls(r.dl)}">${M(r.dl)}</td><td class="${cls(r.pr)}">${pct(r.pr)}</td></tr>`}).join("")+`<tr class="cur n"><td>${hm(t0)} ⋯ τρέχον</td><td>${pct(all[47].d/3)}</td><td>${M(Math.round(all[47].dl/3))}</td><td>${pct(all[47].pr/3)}</td></tr>`;
+  let a=0,b=0;const po=rows.map(r=>(a+=r.d)),pp=rows.map(r=>(b+=r.pr));
+  const sp=(arr,c,id)=>{const mn=Math.min(...arr,0),m2=Math.max(...arr,0),w=396/(arr.length-1||1);const pts=arr.map((v,i)=>[2+i*w,66-(v-mn)/((m2-mn)||1)*52]);
+    return`<path d="M${pts.map(p=>p.join(",")).join(" L")} L${pts[pts.length-1][0]},70 L2,70Z" fill="${c}" opacity=".08"/><polyline fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round" points="${pts.map(p=>p.join(",")).join(" ")}" style="stroke-dasharray:900;stroke-dashoffset:900;animation:draw 1.1s ease forwards"/><circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="3.2" fill="${c}"/>`};
+  $("oispark").innerHTML=`<style>@keyframes draw{to{stroke-dashoffset:0}}</style>`+sp(po,"#34f5a4")+sp(pp,"#b69bff")+`<text x="4" y="11" font-size="11" fill="#34f5a4" font-weight="700">OI</text><text x="26" y="11" font-size="11" fill="#b69bff" font-weight="700">Τιμή</text><text x="396" y="11" font-size="10.5" fill="#8b90b2" text-anchor="end">σωρευτικά</text>`;
+  const n3=Math.min(3,Math.floor(OIN/2)),acc=rows.slice(-n3).reduce((s,r)=>s+r.d,0),prev=rows.slice(-2*n3,-n3).reduce((s,r)=>s+r.d,0);
+  $("oicap").innerHTML=`OI ${Math.abs(acc)>Math.abs(prev)?'<b class="up">επιταχύνεται</b>':'<b class="wa">επιβραδύνεται</b>'} (τελ. ${n3*5}′ vs προηγ.) · ◆ ασυνήθιστο (>2,2× μέσου 4ω) · Η αύξηση OI <u>δεν</u> δείχνει αν ανοίγουν longs ή shorts — αυτό είναι ερμηνεία.`}
+
+/* ---------- ladder ---------- */
+function ladder(){
+  const L=lv(),s=S(),a=AS[A],col={liq:"var(--coral)",vp:"var(--amb)",tech:"var(--in)",book:"var(--mint)"};
+  const lvls=[{p:L.eqh,w:.72,why:"Equal Highs",k:"liq",n:`${s.swept.eqh?"<b class='vi'>swept</b> → acceptance":"3 αγγίγματα · όχι sweep"} · πιθανά stops shorts`,sw:s.swept.eqh},
+   {p:L.vah,w:.46,why:"VAH χθες",k:"vp",n:"1 rejection σήμερα 14:20"},{p:L.poc,w:.5,why:"POC",k:"vp",n:"acceptance χθες · σήμερα όχι ακόμα"},
+   {p:L.val,w:.4,why:"VAL",k:"vp",n:"2 αντιδράσεις"},{p:L.p-L.k*.9,w:.3,why:"Τοίχος αγορών",k:"book",n:"ορατός 6′ · δυναμικός — μπορεί να φύγει"},
+   {p:L.eql,w:.64,why:"Equal Lows",k:"liq",n:`${s.swept.eql?"<b class='vi'>swept</b> → reclaim":"όχι sweep"} · πιθανά stops longs`,sw:s.swept.eql},
+   {p:L.pdh,w:.55,why:"PDH",k:"tech",n:"δεν δοκιμάστηκε σήμερα"},{p:L.pdl,w:.55,why:"PDL",k:"tech",n:s.swept.pdl?"<b class='vi'>swept</b> → reclaim":"δεν δοκιμάστηκε"}];
+  const up=lvls.filter(x=>x.p>L.p).sort((a,b)=>a.p-b.p).slice(0,3).reverse(),dn=lvls.filter(x=>x.p<=L.p).sort((a,b)=>b.p-a.p).slice(0,3);
+  const row=l=>`<div class="lrow"><div class="p n">${P(l.p)}</div><div class="meter"><i style="width:${l.w*100}%;background:${col[l.k]}"></i></div><div class="why" style="color:${col[l.k]}">${l.why}${l.sw?'<span class="flag vi">swept</span>':""}</div><div class="sm">${((l.p/L.p-1)*100).toFixed(2)}% · ${((l.p-L.p)/a.atr).toFixed(1)} ATR · ${l.n}<br>Βαθμός: σύγκλιση πηγών + αντιδράσεις + πόσο πρόσφατο (διαφανές)</div></div>`;
+  $("ladder").innerHTML=up.map(row).join("")+`<div class="lrow now"><div class="p n">${P(L.p)}</div><div class="meter"><i style="width:44%;background:linear-gradient(90deg,var(--in),var(--vi2))"></i></div><div class="why vi">Τώρα</div></div>`+dn.map(row).join("")}
+
+function changes(){$("changes").innerHTML=S().chg2.map(([t,x,c])=>`<li><time class="n">${t}</time><span class="${c}">${x}</span></li>`).join("")}
+function watch(){const L=lv(),s=S();
+  const W=[{t:"Ανοδικό σενάριο",c:"up",ic:"↗",k:"bull",r:[["Χρειάζεται",`ανάκτηση POC ${P(L.poc)}`],["Επιβεβαίωση","κλείσιμο 15m πάνω + OI ↑ + delta θετικό"],["Επόμενο εμπόδιο",`${L.eqh>L.poc?"Equal Highs "+P(L.eqh):"PDH "+P(L.pdh)}`],["Ακύρωση",`κλείσιμο 15m < ${P(L.val)} (VAL)`]]},
+           {t:"Καθοδικό σενάριο",c:"dn",ic:"↘",k:"bear",r:[["Χρειάζεται",`αποδοχή κάτω από VAL ${P(L.val)}`],["Επιβεβαίωση","2 κλεισίματα 15m κάτω + OI ↑ + delta αρνητικό"],["Επόμενο εμπόδιο",`Equal Lows ${P(L.eql)}`],["Ακύρωση",`ανάκτηση POC ${P(L.poc)}`]]}];
+  if(s.lead==="bear")W.reverse();
+  $("watch").innerHTML=W.map(w=>`<div class="card sc ${s.lead===w.k?"lead":""}"><h3 class="${w.c}">${w.ic} ${w.t}${s.lead===w.k?'<span class="chip a" style="margin-left:auto">ευνοεί η ροή</span>':""}</h3><div class="k">${w.r.map(([a,b])=>`<span>${a}</span><b style="font-weight:600">${b}</b>`).join("")}</div></div>`).join("")}
+
+/* ---------- Sessions ---------- */
+function sessData(){const s=S(),f=s.chg/1.2;return[
+ {n:"Asia",t:"02:00–10:00",o:-.6*f,h:.3,l:-.9*Math.abs(f),c:.18*f,oi:.4,d:Math.round(-6*f),sd:-2,v:"0,9B",ib:"εύρος 0,6 ATR",sw:"όχι",ar:"Acceptance μέσα στο VA",bh:"ήσυχο άνοιγμα, πλάγια",cmp:"70% του εύρους της χθεσινής"},
+ {n:"London",t:"10:00–18:30",o:.18*f,h:.9,l:-1.4*Math.abs(f),c:-.95*f,oi:s.oi[0]*12,d:Math.round(-58*f),sd:Math.round(-14*f),v:"2,4B",ib:"εύρος 1,4 ATR",sw:"Sweep Asia High → απόρριψη",ar:"Rejection πάνω από VAH",bh:"ψεύτικη άνοδος, μετά κίνηση με νέα OI",cmp:"1,6× όγκος χθεσινού"},
+ {n:"New York",t:"16:30–23:00",o:-.95*f,h:-.4,l:-2.1*Math.abs(f),c:-1.2*f,oi:s.oi[0]*5,d:s.flow[2][2],sd:Math.round(s.flow[2][2]*.4),v:"1,1B",ib:"IB 16:30–17:30 · 1,1 ATR",sw:s.swept.eql?"Sweep Equal Lows → reclaim":"όχι ακόμα",ar:s.ev.t,bh:s.ev.s,cmp:"σε εξέλιξη"}]}
+function sessions(){
+  const SS=sessData();
+  $("tl").innerHTML=SS.map((s,i)=>`<button class="${i===SES?"on":""} ${i===2?"live":""}" data-i="${i}"><i></i>${s.n}<span class="mu" style="font-size:11px">${s.t}</span></button>`).join("");
+  const s=SS[SES],p0=price(),pp=v=>P(p0*(1+v/100)),ch=s.c-s.o;
+  $("sbody").innerHTML=`<div class="card" style="padding:15px"><div class="h" style="margin-bottom:10px"><h2 style="font-size:20px">${s.n}${SES===2?' <span class="up" style="font-size:12px;font-weight:600">● ζωντανά</span>':""}</h2><small>${s.t}</small></div>
+  <div class="kv n"><div><span>Open → Close</span><b>${pp(s.o)} → ${pp(s.c)}</b></div><div><span>High / Low</span><b>${pp(s.h)} / ${pp(s.l)}</b></div>
+  <div><span>Μεταβολή τιμής</span><b class="${cls(ch)}">${pct(ch)}</b></div><div><span>Δ OI</span><b class="${cls(s.oi)}">${pct(s.oi)}</b></div>
+  <div><span>Futures delta</span><b class="${cls(s.d)}">${M(s.d)}</b></div><div><span>Spot delta</span><b class="${A==="GOLD"?"mu":cls(s.sd)}">${A==="GOLD"?"— (perp μόνο)":M(s.sd)}</b></div>
+  <div><span>CVD συνεδρίας</span><b class="${cls(s.d)}">${M(s.d)}</b></div><div><span>Volume</span><b>${s.v}</b></div></div>
+  <dl class="dl" style="margin-top:6px"><dt>Initial Balance</dt><dd>${s.ib}</dd><dt>Liquidity sweeps</dt><dd>${s.sw}</dd><dt>Acceptance / Rejection</dt><dd>${s.ar}</dd><dt>Μετά το άνοιγμα</dt><dd>${s.bh}</dd><dt>vs προηγούμενη</dt><dd>${s.cmp}</dd></dl></div>
+  <div class="sec"><div class="h"><h2 style="font-size:18px">Παράδοση</h2><small>τι πέρασε στην επόμενη</small></div>
+  <div class="card" style="padding:14px"><div class="handoff"><div><span class="mu" style="font-size:12px">Ασία → Λονδίνο</span><div>Ισορροπία μέσα στο VA, χωρίς sweep</div></div><div class="arrow">›</div><div><span class="mu" style="font-size:12px">Λονδίνο → Ν. Υόρκη</span><div>${S().chg<0?"Απόρριψη υψηλών, κίνηση με νέα OI":"Αποδοχή υψηλών, συνέχεια"}</div></div></div></div></div>`}
+
+/* ---------- Radar ---------- */
+const STS=["WATCH","APPROACHING","ARMED","TRIGGERED","ACTIVE","COMPLETED"],BAD=["INVALIDATED","EXPIRED","TOO LATE"];
+function radar(){
+  const L=lv();
+  $("rrSeg").innerHTML=[1.5,2,3].map(v=>`<button class="${USER_RR===v?"on":""}" data-v="${v}">≥${String(v).replace(".",",")}</button>`).join("");
+  $("rrnote").innerHTML=`Το <b>προσωπικό φίλτρο</b> (<code>tg.rt.minrr</code>, ήδη υπάρχει) αλλάζει μόνο τι βλέπεις. Το <b>baseline</b> της στρατηγικής (1,5 προς TP1) μένει σταθερό για την αξιολόγηση και δεν αλλάζει χωρίς έγκριση.`;
+  const lead=S().lead,SU=[
+   {d:"L",s:lead==="bull"?"ARMED":"WATCH",lab:"VAL",z:`${P(L.val-L.k*.1)}–${P(L.val+L.k*.1)}`,e:L.val,sl:L.val-L.k*.45,t1:L.poc,t2:L.eqh,sm:"SM-1 · V2"},
+   {d:"S",s:lead==="bear"?"ARMED":"APPROACHING",lab:"Equal Highs",z:`${P(L.eqh-L.k*.1)}–${P(L.eqh+L.k*.1)}`,e:L.eqh,sl:L.eqh+L.k*.45,t1:L.poc,t2:L.val,sm:"SM-1 · V2"},
+   {d:"L",s:"COMPLETED",lab:"Equal Lows sweep",z:`${P(L.eql-L.k*.1)}–${P(L.eql+L.k*.1)}`,e:L.eql,sl:L.eql-L.k*.45,t1:L.val,t2:L.poc,sm:"SM-2 · σκιώδες",res:"TP1 +1,0R · 17:05"},
+   {d:"S",s:"TOO LATE",lab:"PDH",z:`${P(L.pdh-L.k*.1)}–${P(L.pdh+L.k*.1)}`,e:L.pdh-L.k*.6,sl:L.pdh+L.k*.45,t1:L.pdh-L.k*1.2,t2:L.poc,sm:"SM-1 · V2",res:"trigger, αλλά R/R 0,9 < 1,5"}];
+  $("setups").innerHTML=SU.map(x=>{{const t=[x.t1,x.t2].sort((u,v)=>Math.abs(u-x.e)-Math.abs(v-x.e));x.t1=t[0];x.t2=t[1]}const rr=Math.abs(x.t1-x.e)/Math.abs(x.e-x.sl),rr2=Math.abs(x.t2-x.e)/Math.abs(x.e-x.sl),hide=rr<USER_RR&&!["COMPLETED","TOO LATE"].includes(x.s),bad=BAD.includes(x.s),idx=STS.indexOf(x.s);
+   const span=[x.sl,x.e,x.t1,x.t2],lo=Math.min(...span),hi=Math.max(...span),pos=v=>((v-lo)/(hi-lo)*92+4).toFixed(1);
+   return`<div class="card setup ${x.d}" style="${hide?"opacity:.42":""}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px" class="${x.d==="L"?"up":"dn"}">${x.d==="L"?"LONG":"SHORT"} · ${x.lab}</b><span class="st-pill" style="color:${x.s==="ARMED"?"var(--amb)":bad?"var(--coral)":x.s==="COMPLETED"?"var(--mut)":"var(--vi2)"};border-color:currentColor">${x.s}</span></div>
+   <div class="prog ${bad?"bad":""}">${STS.map((s,i)=>`<span class="${bad||i<=idx?"on":""}"></span>`).join("")}</div><div class="plab"><span>WATCH</span><span>ARMED</span><span>ACTIVE</span><span>DONE</span></div>
+   <div class="rrline" style="--sl:${x.d==="L"?pos(x.e):100-pos(x.e)}%;${x.d==="S"?"transform:scaleX(-1)":""}"><div class="tr"></div>${[[x.sl,"SL","dn"],[x.e,"Είσοδος","vi"],[x.t1,"TP1","up"],[x.t2,"TP2","up"]].map(([v,t,c])=>`<em style="left:${pos(v)}%"></em><b class="${c}" style="left:${pos(v)}%;top:${t==="Είσοδος"?20:0}px;${x.d==="S"?"transform:translateX(-50%) scaleX(-1)":""}">${t}</b>`).join("")}</div>
+   <div class="kv n" style="margin-top:10px"><div><span>Ζώνη</span><b>${x.z}</b></div><div><span>Είσοδος / Stop</span><b>${P(x.e)} / <span class="dn">${P(x.sl)}</span></b></div><div><span>TP1 / TP2</span><b class="up">${P(x.t1)} / ${P(x.t2)}</b></div><div><span>R/R σχεδίου</span><b class="${rr>=1.5?"":"dn"}">${rr.toFixed(1).replace(".",",")} / ${rr2.toFixed(1).replace(".",",")}</b></div></div>
+   <div class="cap" style="margin-top:8px">${x.sm}${x.res?" · "+x.res:""}${x.s==="ARMED"?" · δεν είναι εντολή — θέλει το δικό σου trigger":""}${hide?` · <b class="wa">κάτω από το φίλτρο σου ≥${String(USER_RR).replace(".",",")}</b> — συνεχίζει να καταγράφεται στο baseline`:""}</div></div>`}).join("");
+  const s=S();$("load").innerHTML=`<div class="kv n"><div><span>Φόρτωμα ${A}</span><b class="${SC==="oiflat"?"wa":"mu"}">${SC==="oiflat"?"Υψηλό":"Μέτριο"}</b></div><div><span>OI 4ω / funding</span><b>${pct(s.flow[0][1])} / +0,006%</b></div><div><span>Συμπίεση εύρους</span><b>${SC==="oiflat"||SC==="range"?"0,5×":"1,0×"} μέσου</b></div><div><span>Πίεση</span><b class="${cls(s.ev.agg)}">${s.ev.agg>.15?"αγοραστές":s.ev.agg<-.15?"πωλητές":"ουδέτερη"}</b></div></div><div class="cap" style="margin-top:8px">Από το υπάρχον tgload.js — λογική και thresholds ίδια.</div>`}
+
+/* ---------- Analytics ---------- */
+const ANS=[["all","Όλα"],["bt","Backtest"],["oos","Out-of-sample"],["fw","Forward"],["live","Live"]];
+function analytics(){
+  $("anSeg").innerHTML=ANS.map(([k,t])=>`<button class="${AN===k?"on":""}" data-k="${k}">${t}</button>`).join("");
+  const rows=[["Μοντέλο 4H (v3)","oos","AUC 0,511 · audit 10/12","χωρίς πλεονέκτημα — δεν χρησιμοποιείται ως φίλτρο"],["SM-1 V2 (Radar)","live","καταγραφή από 08/12","αποτελέσματα από τα logs — PHASE 3"],["SM-2 (σκιώδες)","fw","καταγραφή από 12/12","αποτελέσματα από τα logs — PHASE 3"],["Παγίδα OI (20/12)","bt","23 σήματα · 22% vs 24% τυχαίο · 29 ημέρες","απορρίφθηκε — χωρίς edge"]].filter(r=>AN==="all"||r[1]===AN);
+  $("anBody").innerHTML=`<div class="card" style="padding:4px 14px">${rows.length?rows.map(r=>`<div style="padding:13px 0;border-bottom:1px solid var(--line2)"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${r[0]}</b><span class="chip a">${ANS.find(x=>x[0]===r[1])[1]}</span></div><div class="n" style="margin-top:4px">${r[2]}</div><div class="cap">${r[3]}</div></div>`).join(""):'<div class="empty" style="margin:12px 0">Καμία καταγραφή σε αυτή την κατηγορία.</div>'}</div>
+  <div class="sec"><div class="h"><h2 style="font-size:19px">Αποτελέσματα SM-1</h2><small>σε R · baseline</small></div>
+  <div class="kv n">${["Win rate","Expectancy (R)","Profit factor","Max drawdown (R)","Δείγμα","MAE / MFE"].map(t=>`<div><span>${t}</span><b class="mu">θα συνδεθεί</b></div>`).join("")}</div>
+  <div class="cap" style="margin-top:8px">Στο prototype δεν δείχνουμε αριθμούς — θα έρθουν από τα πραγματικά logs. Μικρά δείγματα θα σημειώνονται ως τέτοια.</div></div>
+  <div class="sec"><div class="h"><h2 style="font-size:19px">Ανά asset · session · timeframe</h2></div><div class="empty">Πίνακες με φίλτρα + CSV export — PHASE 3</div></div>
+  <div class="sec"><div class="h"><h2 style="font-size:19px">Market Memory</h2><small>φάσεις 3 ημερών</small></div><div class="empty">Μεταφέρεται από την κάρτα Α — PHASE 3</div></div>`}
+
+/* ---------- σύνδεση ---------- */
+function all(){header();bias();struct();chart();flow();oi();ladder();changes();watch();sessions();radar();analytics()}
+function movePill(){const i=Object.keys(AS).indexOf(A);$("apill").style.transform=`translateX(calc(${i*100}% + ${i*2.6}px))`}
+$("assets").insertAdjacentHTML("beforeend",Object.keys(AS).map(k=>`<button data-k="${k}" class="${k===A?"on":""}">${k}</button>`).join(""));
+$("assets").onclick=e=>{const b=e.target.closest("button");if(!b)return;A=b.dataset.k;[...$("assets").querySelectorAll("button")].forEach(x=>x.classList.toggle("on",x===b));movePill();selTF=null;FLOWSEL=null;$("fdet").classList.remove("open");all()};
+$("tfs").innerHTML=["1m","5m","15m","1H","4H","1D"].map(t=>`<button class="${t===TF?"on":""}" data-t="${t}">${t}</button>`).join("");
+$("tfs").onclick=e=>{const b=e.target.closest("button");if(!b)return;TF=b.dataset.t;[...$("tfs").children].forEach(x=>x.classList.toggle("on",x===b));chart()};
+const OVL=[["va","POC / VA"],["pd","PDH / PDL"],["eq","Equal H/L"],["bos","BOS / CHoCH"],["ses","Sessions"],["zn","Supply / Demand"]];
+$("ovl").innerHTML=OVL.map(([k,t])=>`<button data-k="${k}" class="${OV[k]?"on":""}">${t}</button>`).join("");
+$("ovl").onclick=e=>{const b=e.target.closest("button");if(!b)return;OV[b.dataset.k]^=1;b.classList.toggle("on");chart()};
+$("struct").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;selTF=selTF===i?null:i;struct()};
+$("flow").onclick=e=>{const r=e.target.closest("tr.click");if(r)flowDetail(+r.dataset.i)};
+$("readMore").onclick=()=>{const d=$("rdet");d.classList.toggle("open");$("readMore").textContent=d.classList.contains("open")?"Λιγότερα ‹":"Πλήρης ανάγνωση ›"};
+$("oiN").innerHTML=[6,12,24,48].map(n=>`<button data-n="${n}" class="${n===OIN?"on":""}">${n}</button>`).join("");
+$("oiN").onclick=e=>{const b=e.target.closest("button");if(!b)return;OIN=+b.dataset.n;[...$("oiN").children].forEach(x=>x.classList.toggle("on",x===b));oi()};
+$("ladder").onclick=e=>{const r=e.target.closest(".lrow:not(.now)");if(r)r.classList.toggle("open")};
+$("tl").onclick=e=>{const b=e.target.closest("button");if(!b)return;SES=+b.dataset.i;sessions()};
+$("anSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;AN=b.dataset.k;analytics()};
+$("rrSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;USER_RR=+b.dataset.v;radar()};
+$("nav").insertAdjacentHTML("beforeend",PAGES.map(([k,t],i)=>`<button data-k="${k}" class="${i?"":"on"}">${ICON[k]}${t}</button>`).join(""));
+$("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;const bs=[...$("nav").querySelectorAll("button")];bs.forEach(x=>x.classList.toggle("on",x===b));$("nglow").style.transform=`translateX(${bs.indexOf(b)*100}%)`;PAGES.forEach(([k,,id])=>$(id).classList.toggle("on",k===b.dataset.k));window.scrollTo({top:0,behavior:"smooth"})};
+// sheet
+const openS=v=>{$("sheet").classList.toggle("on",v);$("scrim").classList.toggle("on",v)};
+$("openSheet").onclick=()=>openS(true);$("scrim").onclick=()=>openS(false);
+function sheet(){$("scnOpts").innerHTML=Object.entries(SCN).map(([k,s])=>`<button data-k="${k}" class="${k===SC?"on":""}"><span>${s.n}</span><small>${s.d}</small></button>`).join("");
+  $("connOpts").innerHTML=Object.entries(CONNS).map(([k,c])=>`<button data-c="${k}" class="${k===CONN?"on":""}"><span>${c[0]}</span><small>${c[2]}</small></button>`).join("")}
+$("scnOpts").onclick=e=>{const b=e.target.closest("button");if(!b)return;SC=b.dataset.k;LAST=null;FLOWSEL=null;$("fdet").classList.remove("open");sheet();all();setTimeout(()=>openS(false),180)};
+$("connOpts").onclick=e=>{const b=e.target.closest("button");if(!b)return;CONN=b.dataset.c;sheet();header();setTimeout(()=>openS(false),180)};
+// demo live tick (σταματά όταν η σελίδα είναι στο background ή αποσυνδεδεμένη)
+setInterval(()=>{if(document.hidden||CONN!=="live")return;const a=AS[A],k=A+SC,r=Math.random();PX[k]=(PX[k]??a.p)+(r-.5)*a.atr*.06;header()},2600);
+movePill();sheet();all();
+</script>
+</body>
+</html>
