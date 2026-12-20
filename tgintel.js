@@ -219,13 +219,14 @@ function transition(X) {
   }
   // κίνηση χωρίς νέο OI (κάλυψη shorts / κλείσιμο longs) — ΜΟΝΟ περιγραφή στην κάρτα A, όχι σήμα· δεν αλλάζει phase/code/col
   // (η «παγίδα» που ακολουθεί ελέγχθηκε σε 29 ημέρες BTC/ETH/SOL και δεν έδωσε πλεονέκτημα — γι' αυτό καμία πρόβλεψη)
+  let cover = null;
   try { const bb = m5.filter(b => b.ct < X.now).slice(-24), A = X.A1;
     if (fin(A) && A > 0 && bb.length >= 6 && X.oiAgo) { let best = null;
       for (let j = 0; j < bb.length; j++) for (let k = 1; k <= 3 && j + k - 1 < bb.length; k++) { const e = j + k - 1, mv = bb[e].c - bb[j].o;
         if (Math.abs(mv) < A || (best && Math.abs(mv) <= Math.abs(best.mv))) continue;
         const o0 = X.oiAgo((X.now - bb[j].t) / 6e4), o1 = X.oiAgo((X.now - bb[e].ct - 1) / 6e4), doi = (o1 / o0 - 1) * 100;
         if (fin(doi) && doi <= 0.15) best = { mv, doi, t: bb[j].t } }
-      if (best) { const up = best.mv > 0;
+      if (best) { const up = best.mv > 0; cover = { up, t: best.t, atr: Math.abs(best.mv) / A, doi: best.doi };
         const txt = `${up ? "Άνοδος" : "Πτώση"} ${nn(Math.abs(best.mv) / A, 1)} ATR στις ${hA(best.t).slice(0, 5)} χωρίς νέο OI (${pc(best.doi)}) — ${up ? "κάλυψη shorts, όχι νέοι αγοραστές" : "κλείσιμο longs, όχι νέοι πωλητές"}. Περιγραφή, όχι σήμα.`;
         const sameAsHyp = trendHyp && trend !== 0 && (up ? trend > 0 : trend < 0);
         (sameAsHyp ? con : notes).push(txt);
@@ -240,7 +241,7 @@ function transition(X) {
     aPhase = phase.replace("Επιβεβαιωμένη αλλαγή δομής 1ω", "Αλλαγή δομής 1ω");
     const h4 = ms && ms.h4, same = h4 && h4.ok && h4.d === (col === "up" ? 1 : -1);
     aText = `Η δομή 1 ώρας άλλαξε (κλείσιμο 1ω πέρα από το τελευταίο swing). ${h4 && h4.ok ? (h4.st === "conf" && same ? "Το 4ω έχει επίσης επιβεβαιωμένη αλλαγή δομής (2ο BOS) προς την ίδια κατεύθυνση." : h4.st === "mid" && same ? "Στο 4ω: πιθανή αλλαγή 4H — υποστήριξη από μικρότερα timeframes (CHoCH 4ω με συμφωνία 2ω και 1ω, χωρίς 2ο BOS)." : h4.st === "choch" && same ? "Στο 4ω υπάρχει αλλαγή χαρακτήρα προς την ίδια κατεύθυνση, χωρίς ακόμα επιβεβαίωση." : `Το 4ω δεν έχει επιβεβαιώσει (δομή 4ω: ${h4.w}) — μια αλλαγή 1ω μέσα σε αμετάβλητο 4ω είναι συχνά βαθύτερη διόρθωση.`) : "Η δομή 4ω δεν είναι διαθέσιμη."}` }
-  return { phase, code, col, text, pro, con, d1, d2, dp1, dp2, effDrop, confT, aPhase, aCode, aCol, aText, notes, ms };
+  return { phase, code, col, text, pro, con, d1, d2, dp1, dp2, effDrop, confT, aPhase, aCode, aCol, aText, notes, ms, cover };
 }
 
 // Κατάσταση δομής 1ω / 4ω για την κάρτα A — διαβάζει ΜΟΝΟ τα αποτελέσματα του TGMTF.analyze (BOS / CHoCH), δεν υπολογίζει δομή.
@@ -505,6 +506,31 @@ function patch(el, html) {
   else el.replaceChildren(...nk);
   if (anc) { const now = [...el.children], i = now.findIndex((n, j) => keyOf(n, j) === anc.k); if (i >= 0) { const d = now[i].getBoundingClientRect().top - anc.top; if (Math.abs(d) > 1) { selfScroll = Date.now(); window.scrollBy(0, d) } } }
 }
+// Μία γραμμή-απόφαση στην κορυφή του Intel: ΣΥΝΔΥΑΖΕΙ ό,τι ήδη υπολογίζεται (Radar V2, κάρτα A, δομή) — κανένας νέος δείκτης,
+// καμία ειδοποίηση, καμία αλλαγή σε Radar/SM/triggers. Περίληψη, όχι σήμα εισόδου.
+function verdict(X, TR, RD2, act) {
+  const rank = { ARMED: 4, "ΣΤΗ ΖΩΝΗ": 3, APPROACHING: 2, WATCH: 1 };
+  const side = d => d > 0 ? "LONG" : "SHORT", invW = d => d > 0 ? "κάτω από" : "πάνω από";
+  const ctx = [];
+  if (TR.cover) ctx.push(`${TR.cover.up ? "η άνοδος" : "η πτώση"} των ${hA(TR.cover.t).slice(0, 5)} έγινε χωρίς νέο OI (${TR.cover.up ? "κάλυψη shorts" : "κλείσιμο longs"})`);
+  if (TR.ms && TR.ms.h4 && TR.ms.h4.ok) ctx.push(`4ω ${TR.ms.h4.w}`);
+  const tail = ctx.length ? ` · ${ctx.join(" · ")}` : "";
+  let cls = "bl", head = "", body = "";
+  if (act) { cls = act.dir > 0 ? "up" : "dn"; head = `ΣΕ TRADE: ${side(act.dir)}`; body = `από ${px(act.entry)} — δες τη Διαχείριση trade παρακάτω` }
+  else {
+    const ok = RD2.filter(r => rank[r.st] && r.rrPlan >= 1.5).sort((a, b) => rank[b.st] - rank[a.st] || Math.abs(a.distA) - Math.abs(b.distA));
+    const bad = RD2.filter(r => (r.st === "ΣΤΗ ΖΩΝΗ" || r.st === "ARMED") && !(r.rrPlan >= 1.5));
+    const r = ok[0], lab = r && r.z.labs && r.z.labs[0] ? ` (${r.z.labs[0]})` : "";
+    if (r && r.st === "ARMED") { cls = r.dir > 0 ? "up" : "dn"; head = `ΕΤΟΙΜΟ ${side(r.dir)}`; body = `ζώνη ${px(r.zoneA)}–${px(r.zoneB)}${lab} · ακύρωση ${invW(r.dir)} ${px(r.inv)} · στόχος ${r.t1 ? px(r.t1.p) : "—"} (R/R ${nn(r.rrPlan, 1)}) — θέλει το δικό σου trigger` }
+    else if (r && r.st === "ΣΤΗ ΖΩΝΗ") { cls = "wa"; head = `ΣΤΗ ΖΩΝΗ ${side(r.dir)}`; body = `${px(r.zoneA)}–${px(r.zoneB)}${lab} · περίμενε trigger · ακύρωση ${invW(r.dir)} ${px(r.inv)} (R/R ${nn(r.rrPlan, 1)})` }
+    else if (bad.length) { const b = bad[0]; cls = "bl"; head = "ΟΧΙ TRADE"; body = `η τιμή είναι σε ζώνη ${side(b.dir)} ${px(b.z.p)}, αλλά το R/R είναι ${nn(b.rrPlan, 2)} — δεν αξίζει το ρίσκο${r ? ` · επόμενη ευκαιρία: ${side(r.dir)} στο ${px(r.z.p)}${lab} (R/R ${nn(r.rrPlan, 1)})` : ""}` }
+    else if (r) { cls = "wa"; head = `ΠΕΡΙΜΕΝΕ ${side(r.dir)}`; body = `στο ${px(r.z.p)}${lab}, ${nn(Math.abs(r.distA), 1)} ATR μακριά · ακύρωση ${invW(r.dir)} ${px(r.inv)} (R/R ${nn(r.rrPlan, 1)}) — μην κυνηγάς την τιμή` }
+    else { cls = "bl"; head = "ΟΧΙ TRADE"; body = "καμία ζώνη με καλό R/R κοντά στην τιμή — περίμενε" }
+    if (r && r.warn && head !== "ΟΧΙ TRADE") body += ` · ⚠ ${r.warn.split(" — ")[0].replace(/\.$/, "")}`;
+  }
+  return `<div class="inBox b${cls}" id="inVerdict"><div class="inT"><span>Τώρα · ${nm(X.s)}</span><span>περίληψη, όχι σήμα</span></div><div class="inBig ${cls}" style="font-size:20px">${head}</div><div class="inTx">${body}${tail}</div></div>`;
+}
+
 function render() {
   if (busy()) { clearTimeout(E.defer); E.defer = setTimeout(render, 900); return }   // ο χρήστης κυλά/διαβάζει: ανανέωση μόλις σταματήσει
   const el = $("inBody"); if (!el) return; const s = E.sym, X = compute(s);
@@ -514,6 +540,7 @@ function render() {
   if (!X) { el.innerHTML = `<div class="inBox"><div class="inTx mut">Φόρτωση δεδομένων…</div></div>`; return }
   const TR = transition(X), LV = levels(X), RD = radar(X, LV, TR), RD2 = radar2(X, LV, TR), MEM = memoryPush(s, TR, X), gold = s === "XAUUSDT";
   let h = "";
+  try { const act = ((window.TGRT && window.TGRT.SM && window.TGRT.SM.list) || []).find(x => x.sym === s && (x.ver || "SM-1") === "SM-1" && x.rad !== "V1" && (x.st === "ACTIVE" || x.st === "TRIGGERED") && x.entry); h += verdict(X, TR, RD2, act) } catch (e) { }
   // A. Market Transition
   h += `<div class="inBox b${TR.aCol || TR.col}"><div class="inT"><span>A · Τι αλλάζει στην αγορά</span><span>πειραματικό</span></div><div class="inBig ${TR.aCol || TR.col}">${TR.aPhase || TR.phase}</div><div class="inTx">${TR.aText || TR.text}</div>${svgTransition(X)}
     <div class="row" style="align-items:flex-start;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:220px"><div class="inSm" style="margin-top:6px">Υπέρ της υπόθεσης</div><ul class="inEv p">${TR.pro.map(x => `<li>${x}</li>`).join("") || "<li>—</li>"}</ul></div><div style="flex:1;min-width:220px"><div class="inSm" style="margin-top:6px">Κατά της υπόθεσης</div><ul class="inEv c">${TR.con.map(x => `<li>${x}</li>`).join("") || '<li class="mut">Δεν εντοπίστηκε κάτι από τους ελέγχους της κάρτας — αυτό δεν αποδεικνύει ότι δεν υπάρχει εξάντληση</li>'}</ul></div></div>${(TR.notes || []).length ? `<div class="inSm" style="margin-top:8px">${TR.notes.map(x => `<div class="wa">⚠ ${x}</div>`).join("")}</div>` : ""}${structBox(TR.ms)}
