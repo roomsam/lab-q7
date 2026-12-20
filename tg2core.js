@@ -7,8 +7,8 @@
 "use strict";
 const FAPI = "https://fapi.binance.com", SAPI = "https://api.binance.com", WSB = "wss://fstream.binance.com/market/ws/";
 const ASSETS = { BTC: { s: "BTCUSDT", spot: "BTCUSDT", dec: 0 }, ETH: { s: "ETHUSDT", spot: "ETHUSDT", dec: 2 }, SOL: { s: "SOLUSDT", spot: "SOLUSDT", dec: 2 }, GOLD: { s: "XAUUSDT", spot: null, dec: 1 } };
-const D1 = 864e5;
-const C = { asset: "BTC", raw: {}, at: {}, err: [], ws: null, wsState: "init", wsLast: 0, priceAt: 0, pauseUntil: 0, timers: [], hiddenAt: 0, listeners: [], reqs: 0, fails: 0, version: "v2-3b.1-2026-12-20" };
+const D1 = 864e5, fin = Number.isFinite;
+const C = { asset: "BTC", raw: {}, at: {}, err: [], ws: null, wsState: "init", wsLast: 0, priceAt: 0, pauseUntil: 0, timers: [], hiddenAt: 0, listeners: [], reqs: 0, fails: 0, version: "v2-3c-2026-12-20" };
 const log = (m) => { C.err.push({ t: Date.now(), m: String(m).slice(0, 160) }); if (C.err.length > 30) C.err.shift() };
 
 async function get(url) {
@@ -25,10 +25,20 @@ async function get(url) {
 function R(a) { a = a || C.asset; return C.raw[a] = C.raw[a] || {} }
 function mergeK(key, rows, a) { const r = R(a), m = new Map((r[key] || []).map(x => [+x[0], x])); for (const x of rows) m.set(+x[0], x); const keep = { m1: 1500, m5: 700, m15: 450, h1: 520, h4: 520, d1: 320, s5: 700 }[key] || 800;
   r[key] = [...m.values()].sort((a, b) => a[0] - b[0]).slice(-keep) }
-function mergeOI(rows, a) { const r = R(a), m = new Map((r.oih || []).map(x => [+x.timestamp, x])); for (const x of rows) m.set(+x.timestamp, x); r.oih = [...m.values()].sort((a, b) => a.timestamp - b.timestamp).slice(-520) }
+function mergeOI(rows, a) { const r = R(a); r.oiSeen = r.oiSeen || {}; for (const x of rows) if (!r.oiSeen[+x.timestamp]) r.oiSeen[+x.timestamp] = (r.oih && r.oih.length) ? Date.now() : 0;   // πότε ΠΡΩΤΟΕΙΔΑΜΕ κάθε σημείο (0 = υπήρχε ήδη στην αρχική φόρτωση)
+  const m = new Map((r.oih || []).map(x => [+x.timestamp, x])); for (const x of rows) m.set(+x.timestamp, x); const ks = Object.keys(r.oiSeen); if (ks.length > 600) for (const k of ks.slice(0, ks.length - 600)) delete r.oiSeen[k]; r.oih = [...m.values()].sort((a, b) => a.timestamp - b.timestamp).slice(-520) }
 const mark = (k, a) => { C.at[(a || C.asset) + ":" + k] = Date.now() };
 const ageOf = (k) => { const t = C.at[C.asset + ":" + k]; return t ? Date.now() - t : Infinity };
 
+// ---- στιγμιότυπο OI στο όριο 5′: η Binance δημοσιεύει το ιστορικό OI 5′ με καθυστέρηση λεπτών· το ζωντανό /openInterest όχι.
+// Κρατάμε την τιμή του ζωντανού OI ακριβώς στο όριο ως ΠΡΟΣΩΡΙΝΟ σημείο, μέχρι να έρθει το επίσημο από την πηγή (που το αντικαθιστά).
+function snapOI(a, o) { if (!o || !fin(+o.openInterest)) return; const now = Date.now(), b = Math.floor(now / 3e5) * 3e5, off = now - b; if (off > 8e3) return;   // μόνο αν η απάντηση ήρθε ≤8″ μετά το όριο (ρολόι συσκευής)
+  const r = R(a); r.oiSnap = r.oiSnap || {}; if (!r.oiSnap[b] || off < r.oiSnap[b].off) r.oiSnap[b] = { v: +o.openInterest, off, srv: +o.time || null };
+  const ks = Object.keys(r.oiSnap).sort(); for (const k of ks.slice(0, Math.max(0, ks.length - 30))) delete r.oiSnap[k] }
+let snapTimer = null;
+function armSnap() { clearTimeout(snapTimer); const now = Date.now(), nb = Math.ceil((now + 500) / 3e5) * 3e5;
+  snapTimer = setTimeout(async () => { const a = C.asset; if (!document.hidden) { try { const o = await get(`${FAPI}/fapi/v1/openInterest?symbol=${ASSETS[a].s}`); R(a).oi = o; mark("oi", a); snapOI(a, o);
+      mergeK("m5", await get(`${FAPI}/fapi/v1/klines?symbol=${ASSETS[a].s}&interval=5m&limit=3`), a); mark("m5", a); emit("data") } catch (e) { log("snap: " + e.message) } } armSnap() }, nb - now + 900) }
 // ---- φόρτωση: full (αρχικά / μετά από background) και incremental ----
 async function job(k, fn, a) { a = a || C.asset; try { await fn(); mark(k, a) } catch (e) { C.fails++; log(k + ": " + e.message) } }
 async function full() {
@@ -58,8 +68,10 @@ async function incr() {
   const A = ASSETS[C.asset], s = A.s, kl = (i, l) => `${FAPI}/fapi/v1/klines?symbol=${s}&interval=${i}&limit=${l}`, now = Date.now(), day = Math.floor(now / D1) * D1;
   if (R(a).day !== day) return full();   // νέα ημέρα UTC: πλήρης επαναφόρτωση (VA χθες κ.λπ.)
   tick++;
-  const jobs = [J("m5", async () => mergeK("m5", await get(kl("5m", 30)), a)), J("oi", async () => { R(a).oi = await get(`${FAPI}/fapi/v1/openInterest?symbol=${s}`) })];
+  const jobs = [J("m5", async () => mergeK("m5", await get(kl("5m", 30)), a)), J("oi", async () => { const o = await get(`${FAPI}/fapi/v1/openInterest?symbol=${s}`); R(a).oi = o; snapOI(a, o) })];
   if (C.wsState !== "live") jobs.push(J("m1", async () => mergeK("m1", await get(kl("1m", 30)), a)));   // χωρίς WS: τιμή από REST
+  const lastB = Math.floor(now / 3e5) * 3e5, oh = R(a).oih || [], histLast = oh.length ? +oh[oh.length - 1].timestamp : 0;
+  if (histLast < lastB && tick % 4 !== 0) jobs.push(J("oih", async () => mergeOI(await get(`${FAPI}/futures/data/openInterestHist?symbol=${s}&period=5m&limit=${tick % 2 ? 6 : 12}`), a)));   // (εναλλαγή ερωτήματος: η Binance απαντά με διαφορετική φρεσκάδα ανά αίτημα) η πηγή δεν έβγαλε ακόμα το τελευταίο 5′: ρωτάμε κάθε 15″ ώστε η καθυστέρηση της εφαρμογής να είναι ≤15″
   if (tick % 4 === 0) jobs.push(J("m15", async () => mergeK("m15", await get(kl("15m", 20)), a)), J("h1", async () => mergeK("h1", await get(kl("1h", 6)), a)),
     J("oih", async () => mergeOI(await get(`${FAPI}/futures/data/openInterestHist?symbol=${s}&period=5m&limit=30`), a)),
     J("prem", async () => { R(a).prem = await get(`${FAPI}/fapi/v1/premiumIndex?symbol=${s}`) }), J("t24", async () => { R(a).t24 = await get(`${FAPI}/fapi/v1/ticker/24hr?symbol=${s}`) }),
@@ -102,7 +114,7 @@ async function start(asset) {
   C.asset = asset; for (const t of C.timers) clearInterval(t); C.timers = [];
   const r = R(); emit("loading");
   if (!r.loadedAt || Date.now() - r.loadedAt > 120e3) await full();
-  emit("data"); wsOpen();
+  emit("data"); wsOpen(); armSnap();
   C.timers.push(setInterval(incr, 15e3));
   C.timers.push(setInterval(() => { if (C.wsState === "live" && Date.now() - C.wsLast > 30e3) { log("ws σιωπηλό >30″ — επανασύνδεση"); wsOpen() } emit("conn") }, 5e3));
 }
@@ -110,7 +122,7 @@ document.addEventListener("visibilitychange", async () => {
   if (document.hidden) { C.hiddenAt = Date.now(); wsClose(); return }
   const away = Date.now() - (C.hiddenAt || Date.now());
   if (away > 60e3) { R().loadedAt = 0; await full() }   // επιστροφή μετά από ώρα: πλήρης επαναφόρτωση, όχι συρραφή με κενά
-  emit("data"); wsOpen();
+  emit("data"); wsOpen(); armSnap();
 });
 addEventListener("online", () => { wsOpen(); incr() });
 addEventListener("offline", () => emit("conn"));
