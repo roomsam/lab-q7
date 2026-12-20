@@ -508,7 +508,21 @@ function patch(el, html) {
 }
 // Μία γραμμή-απόφαση στην κορυφή του Intel: ΣΥΝΔΥΑΖΕΙ ό,τι ήδη υπολογίζεται (Radar V2, κάρτα A, δομή) — κανένας νέος δείκτης,
 // καμία ειδοποίηση, καμία αλλαγή σε Radar/SM/triggers. Περίληψη, όχι σήμα εισόδου.
-function verdict(X, TR, RD2, act) {
+// ακύρωση μέσα σε μαγνήτη: ισχυρό επίπεδο (VAL/POC/VAH/PDH/ίσα υψηλά κ.λπ.) ανάμεσα στη ζώνη και την ακύρωση ή λίγο πέρα από αυτήν
+function magnetInv(r, LV, X) {
+  const A = X.A1, d = r.dir; if (!LV || !LV.sAll || !fin(A)) return null;
+  const strong = z => z.w >= 3 || z.labs.some(l => /VAL|VAH|POC|PDH|PDL|Ίσα/.test(l));
+  const nameOf = z => (z.labs.find(l => /VAL|VAH|POC|PDH|PDL/.test(l)) || z.labs[0]).replace(/\s*\(.*\)/, "");
+  let inv = r.inv; const hit = [];
+  for (let k = 0; k < 2; k++) {   // το πολύ 2 βήματα: αλλιώς η ακύρωση «περπατά» σε πυκνές περιοχές
+    const m = LV.sAll.filter(z => strong(z) && Math.abs(z.p - r.z.p) > 0.12 * A && (z.p - r.z.p) * -d > 0 && (z.p - inv) * -d <= 0.3 * A && !hit.includes(z));
+    if (!m.length) break;
+    const far = m.sort((a, b) => (b.p - a.p) * -d)[0]; hit.push(far); inv = far.p - d * 0.15 * A }
+  if (!hit.length) return null;
+  const rr = r.t1 ? Math.abs(r.t1.p - r.z.p) / Math.abs(r.z.p - inv) : NaN, last = hit[hit.length - 1];
+  return { inv, rr, labs: hit.map(z => `${nameOf(z)} ${px(z.p)}`), alt: `${nameOf(last)} ${px(last.p)}` };
+}
+function verdict(X, TR, RD2, act, LV) {
   const rank = { ARMED: 4, "ΣΤΗ ΖΩΝΗ": 3, APPROACHING: 2, WATCH: 1 };
   const side = d => d > 0 ? "LONG" : "SHORT", invW = d => d > 0 ? "κάτω από" : "πάνω από";
   const ctx = [];
@@ -527,6 +541,8 @@ function verdict(X, TR, RD2, act) {
     else if (r) { cls = "wa"; head = `ΠΕΡΙΜΕΝΕ ${side(r.dir)}`; body = `στο ${px(r.z.p)}${lab}, ${nn(Math.abs(r.distA), 1)} ATR μακριά · ακύρωση ${invW(r.dir)} ${px(r.inv)} (R/R ${nn(r.rrPlan, 1)}) — μην κυνηγάς την τιμή` }
     else { cls = "bl"; head = "ΟΧΙ TRADE"; body = "καμία ζώνη με καλό R/R κοντά στην τιμή — περίμενε" }
     if (r && r.warn && head !== "ΟΧΙ TRADE") body += ` · ⚠ ${r.warn.split(" — ")[0].replace(/\.$/, "")}`;
+    if (r && head !== "ΟΧΙ TRADE") { const mg = magnetInv(r, LV, X);
+      if (mg) body += ` · ⚠ η ακύρωση ${px(r.inv)} πέφτει πάνω σε μαγνήτη (${mg.labs.join(", ")}) — ασφαλέστερη ακύρωση ${invW(r.dir)} ${px(mg.inv)}${fin(mg.rr) ? `, τότε R/R ${nn(mg.rr, 1)}${mg.rr < 1.5 ? ` — αδύναμο· πιο καθαρό σημείο για ${side(r.dir)}: ${mg.alt}` : ""}` : ""}` }
   }
   return `<div class="inBox b${cls}" id="inVerdict"><div class="inT"><span>Τώρα · ${nm(X.s)}</span><span>περίληψη, όχι σήμα</span></div><div class="inBig ${cls}" style="font-size:20px">${head}</div><div class="inTx">${body}${tail}</div></div>`;
 }
@@ -540,7 +556,7 @@ function render() {
   if (!X) { el.innerHTML = `<div class="inBox"><div class="inTx mut">Φόρτωση δεδομένων…</div></div>`; return }
   const TR = transition(X), LV = levels(X), RD = radar(X, LV, TR), RD2 = radar2(X, LV, TR), MEM = memoryPush(s, TR, X), gold = s === "XAUUSDT";
   let h = "";
-  try { const act = ((window.TGRT && window.TGRT.SM && window.TGRT.SM.list) || []).find(x => x.sym === s && (x.ver || "SM-1") === "SM-1" && x.rad !== "V1" && (x.st === "ACTIVE" || x.st === "TRIGGERED") && x.entry); h += verdict(X, TR, RD2, act) } catch (e) { }
+  try { const act = ((window.TGRT && window.TGRT.SM && window.TGRT.SM.list) || []).find(x => x.sym === s && (x.ver || "SM-1") === "SM-1" && x.rad !== "V1" && (x.st === "ACTIVE" || x.st === "TRIGGERED") && x.entry); h += verdict(X, TR, RD2, act, LV) } catch (e) { }
   // A. Market Transition
   h += `<div class="inBox b${TR.aCol || TR.col}"><div class="inT"><span>A · Τι αλλάζει στην αγορά</span><span>πειραματικό</span></div><div class="inBig ${TR.aCol || TR.col}">${TR.aPhase || TR.phase}</div><div class="inTx">${TR.aText || TR.text}</div>${svgTransition(X)}
     <div class="row" style="align-items:flex-start;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:220px"><div class="inSm" style="margin-top:6px">Υπέρ της υπόθεσης</div><ul class="inEv p">${TR.pro.map(x => `<li>${x}</li>`).join("") || "<li>—</li>"}</ul></div><div style="flex:1;min-width:220px"><div class="inSm" style="margin-top:6px">Κατά της υπόθεσης</div><ul class="inEv c">${TR.con.map(x => `<li>${x}</li>`).join("") || '<li class="mut">Δεν εντοπίστηκε κάτι από τους ελέγχους της κάρτας — αυτό δεν αποδεικνύει ότι δεν υπάρχει εξάντληση</li>'}</ul></div></div>${(TR.notes || []).length ? `<div class="inSm" style="margin-top:8px">${TR.notes.map(x => `<div class="wa">⚠ ${x}</div>`).join("")}</div>` : ""}${structBox(TR.ms)}
