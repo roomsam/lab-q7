@@ -8,7 +8,7 @@
 const FAPI = "https://fapi.binance.com", SAPI = "https://api.binance.com", WSB = "wss://fstream.binance.com/market/ws/";
 const ASSETS = { BTC: { s: "BTCUSDT", spot: "BTCUSDT", dec: 0 }, ETH: { s: "ETHUSDT", spot: "ETHUSDT", dec: 2 }, SOL: { s: "SOLUSDT", spot: "SOLUSDT", dec: 2 }, GOLD: { s: "XAUUSDT", spot: null, dec: 1 } };
 const D1 = 864e5, fin = Number.isFinite;
-const C = { asset: "BTC", raw: {}, at: {}, err: [], ws: null, wsState: "init", wsLast: 0, priceAt: 0, pauseUntil: 0, timers: [], hiddenAt: 0, listeners: [], reqs: 0, fails: 0, version: "v2-3c-2026-12-20" };
+const C = { asset: "BTC", raw: {}, at: {}, err: [], ws: null, wsState: "init", wsLast: 0, priceAt: 0, pauseUntil: 0, timers: [], hiddenAt: 0, listeners: [], reqs: 0, fails: 0, version: "v2-3d-dev-2026-12-20" };
 const log = (m) => { C.err.push({ t: Date.now(), m: String(m).slice(0, 160) }); if (C.err.length > 30) C.err.shift() };
 
 async function get(url) {
@@ -54,7 +54,7 @@ async function full() {
     J("h1", async () => mergeK("h1", await get(kl("1h", 500)), a)),
     J("h4", async () => mergeK("h4", await get(kl("4h", 500)), a)),
     J("d1", async () => mergeK("d1", await get(kl("1d", 300)), a)),
-    J("oih", async () => mergeOI(await get(`${FAPI}/futures/data/openInterestHist?symbol=${s}&period=5m&limit=500`), a)),
+    J("oih", async () => mergeOI(await get(`${FAPI}/futures/data/openInterestHist?symbol=${s}&period=5m&limit=500&endTime=${Date.now()}`), a)),
     J("oi", async () => { R(a).oi = await get(`${FAPI}/fapi/v1/openInterest?symbol=${s}`) }),
     J("prem", async () => { R(a).prem = await get(`${FAPI}/fapi/v1/premiumIndex?symbol=${s}`) }),
     J("t24", async () => { R(a).t24 = await get(`${FAPI}/fapi/v1/ticker/24hr?symbol=${s}`) }),

@@ -47,6 +47,19 @@ const p95 = a => { const b = a.filter(fin).slice().sort((x, y) => x - y); return
 const SM = { list: ls.get("tg.rt.setups", []), log: ls.get("tg.rt.log", []), alerts: ls.get("tg.rt.alerts", []), arch: ls.get("tg.rt.arch", []) };
 // Ρύθμιση χρήστη για ελάχιστο R/R (1,5 / 2 / 3 / 4 / 5). Η στρατηγική SM-1 καταγράφεται ΠΑΝΤΑ με το αρχικό 1,5 για σύγκριση·
 // η ρύθμιση του χρήστη αλλάζει μόνο το αν το trigger του προτείνεται ως είσοδος («περνά το φίλτρο σου»).
+// Κοινό κλείδωμα μηχανής (Classic & V2, όλες οι καρτέλες της ίδιας συσκευής): ΜΙΑ μόνο ορατή σελίδα τρέχει τη μηχανή SM κάθε στιγμή,
+// ώστε να μην υπάρχουν διπλές καταγραφές/ειδοποιήσεις. Δεν αλλάζει κανέναν κανόνα της στρατηγικής. Χωρίς Web Locks (παλιός browser): όπως πριν.
+const LEAD = { on: !(navigator.locks && navigator.locks.request), req: false, rel: null, want: false };
+function lead(want) {
+  if (!(navigator.locks && navigator.locks.request)) return; LEAD.want = !!want;
+  if (want && !LEAD.req) { LEAD.req = true;
+    navigator.locks.request("tg-rt-engine", () => new Promise(res => {
+      if (!LEAD.want) { LEAD.req = false; res(); return }
+      SM.list = ls.get("tg.rt.setups", SM.list); SM.log = ls.get("tg.rt.log", SM.log); SM.alerts = ls.get("tg.rt.alerts", SM.alerts); SM.arch = ls.get("tg.rt.arch", SM.arch);   // παραλαβή: τρέχουσα κατάσταση από την αποθήκευση
+      LEAD.on = true; LEAD.rel = () => { LEAD.on = false; LEAD.req = false; LEAD.rel = null; res() } })).catch(() => { LEAD.req = false; LEAD.on = false }) }
+  else if (!want && LEAD.rel) LEAD.rel();
+}
+try { document.addEventListener("visibilitychange", () => { if (document.hidden) lead(false) }) } catch (e) { }
 const RR_OPTS = [1.5, 2, 3, 4, 5]; let USER_RR = ls.get("tg.rt.minrr", 1.5);
 const FINAL = ["COMPLETED", "INVALIDATED", "EXPIRED", "TOO LATE"];
 const save = () => {
@@ -94,6 +107,7 @@ const PROD = location.hostname === "roomsam.github.io" || window.TG_SERVER === t
 function step(X, RD, RD2) {
   if (!X) return; const now = Date.now(), A = X.A1;
   SM.list = ls.get("tg.rt.setups", SM.list);                       // συγχρονισμός αν είναι ανοιχτές δύο καρτέλες: χωρίς διπλά
+  if (!LEAD.on) { SM.alerts = ls.get("tg.rt.alerts", SM.alerts); return }   // άλλη σελίδα (Classic ή V2) τρέχει τη μηχανή: εδώ μόνο εμφάνιση
   const live = fresh() && RT.sym === X.s, P = live ? RT.tr[RT.tr.length - 1].p : X.last;
   const TRc = window.TGINTEL.transition(X), sess = sessionOf(now);
   // Radar V1 (αρχική επιλογή ζωνών, αθόρυβη σύγκριση) και V2 (σταθερές ζώνες/IDs, 10/12). Οι κανόνες SM-1/SM-2 είναι ΙΔΙΟΙ και στις δύο.
@@ -307,9 +321,9 @@ function boot() {
       TG.pos = { sym: window.TGINTEL.E.sym, side, entry: en, sl, tp: tp > 0 ? tp : null, t: Date.now() }; ls.set("tg.rt.guard", TG.pos); render() }
   });
   clock(); setInterval(clock, 10 * 6e4);
-  setInterval(() => { if (!visible()) { if (RT.ws && document.hidden) { try { RT.ws.close() } catch (e) { } RT.ws = null } return } stream(window.TGINTEL.E.sym); if (!host.contains(document.activeElement)) render() }, 1000);
+  setInterval(() => { lead(visible()); if (!visible()) { if (RT.ws && document.hidden) { try { RT.ws.close() } catch (e) { } RT.ws = null } return } stream(window.TGINTEL.E.sym); if (!host.contains(document.activeElement)) render() }, 1000);
   return true;
 }
 const iv = setInterval(() => { if (boot()) clearInterval(iv) }, 700);
-window.TGRT = { RT, SM, TG, step, flow, stream, clock, records, feed: (X, RD, RD2) => { CACHE.X = X; CACHE.RD = RD; CACHE.RD2 = RD2 || []; step(X, RD, RD2) }, NTF, _alert: alert };
+window.TGRT = { LEAD, lead, userRR: () => USER_RR, notifyOn: () => AL.enabled, FINAL, RT, SM, TG, step, flow, stream, clock, records, feed: (X, RD, RD2) => { CACHE.X = X; CACHE.RD = RD; CACHE.RD2 = RD2 || []; step(X, RD, RD2) }, NTF, _alert: alert };
 })();

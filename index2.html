@@ -354,11 +354,17 @@ body.noanim #wave{display:none}
   </div></div></section>
 
   <section class="page" id="p-sess"><div class="sec"><div class="h"><h2>Συνεδριάσεις</h2><small id="sessSub">ώρα Ελλάδας</small></div><div class="tl" id="tl"></div><div id="sbody"><div class="load">Φόρτωση…</div></div></div></section>
-  <section class="page" id="p-radar"><div class="sec"><div class="dev"><span class="tag2">ΥΠΟ ΑΝΑΠΤΥΞΗ</span><h3>Radar</h3><p>Setups, SM-1/SM-2, Φόρτωμα, triggers. Έρχεται στο PHASE 3D. Τα setups και οι ειδοποιήσεις τρέχουν <b>μόνο</b> στην Classic — η V2 δεν δημιουργεί δεύτερη καταγραφή.</p></div></div></section>
+  <section class="page" id="p-radar"><div class="sec"><div class="h"><h2>Radar</h2><small>ARMED ≠ εντολή εισόδου</small></div>
+    <div id="rdStatus" class="cap" style="margin:-4px 0 10px"></div>
+    <div id="rdZones"></div>
+    <div class="sec"><div class="h"><h2 style="font-size:19px">Setups</h2><small id="rdRR"></small></div><div id="rdSetups"><div class="load">Φόρτωση μηχανής…</div></div></div>
+    <div class="sec"><div class="h"><h2 style="font-size:19px">Πρόσφατες ειδοποιήσεις</h2><small>αυτό το asset</small></div><ul class="chg-list" id="rdAlerts"></ul></div>
+    <div class="sec"><div class="dev"><span class="tag2">ΥΠΟ ΑΝΑΠΤΥΞΗ</span><h3>Φόρτωμα</h3><p>Η παρακολούθηση συσσώρευσης μεταφέρεται εδώ σε επόμενο βήμα. Οι ειδοποιήσεις φόρτωσης στο Discord συνεχίζουν κανονικά (τρέχουν στο GitHub).</p></div></div>
+  </div></section>
   <section class="page" id="p-an"><div class="sec"><div class="dev"><span class="tag2">ΥΠΟ ΑΝΑΠΤΥΞΗ</span><h3>Analytics</h3><p>Μοντέλα, ιστορικό, R, ανά asset/session. Έρχεται στο PHASE 3E. Μέχρι τότε: Classic → «Μοντέλο».</p></div></div></section>
 
   <div class="tools"><button id="toClassic2">↩ Classic</button><button id="diagBtn">⚑ Αναφορά προβλήματος</button><button id="animBtn">Κίνηση: ναι</button></div>
-  <div class="legacy">TradingGym V2 Beta · <span id="verTxt"></span><br><span class="wa">Το Radar SM-1/SM-2 καταγράφει και ειδοποιεί μόνο όσο είναι ανοιχτή η Classic.</span><br>Πηγή: Binance futures · VA = προσέγγιση από κεριά 1′ (ημέρα UTC, από 02:00 ώρα Ελλάδας)</div>
+  <div class="legacy">TradingGym V2 Beta · <span id="verTxt"></span><br><span class="mu">Το Radar SM-1/SM-2 τρέχει όσο είναι ανοιχτή και ορατή η εφαρμογή (Classic ή V2) — μία σελίδα τη φορά.</span><br>Πηγή: Binance futures · VA = προσέγγιση από κεριά 1′ (ημέρα UTC, από 02:00 ώρα Ελλάδας)</div>
 </div>
 
 <nav><div class="in" id="nav"><span class="glow" id="nglow"></span></div></nav>
@@ -367,7 +373,11 @@ body.noanim #wave{display:none}
 <div class="sheet" id="dsheet"><div class="grab"></div><h3>Διαγνωστικό snapshot</h3><div class="cap">Χωρίς κωδικούς, keys ή προσωπικά στοιχεία. Αντέγραψέ το και στείλ' το μου.</div><textarea id="diagTxt" readonly></textarea><button class="cbtn" id="diagCopy">Αντιγραφή</button></div>
 
 <script src="tg2calc.js?v=2"></script>
-<script src="tg2core.js?v=3"></script>
+<script src="tg2core.js?v=4"></script>
+<script src="tgintel.js?v=14"></script>
+<script src="tgmtf.js?v=2"></script>
+<script src="tgrt.js?v=7"></script>
+<script src="tg2radar.js?v=1"></script>
 <script>
 "use strict";
 window.__tg2boot = 1;
@@ -574,6 +584,32 @@ function sessUI() {
 }
 function handUI(S) { return `<div class="sec"><div class="h"><h2 style="font-size:18px">Παράδοση</h2><small>τι πέρασε στην επόμενη</small></div><div class="gcard" style="padding:14px">${S.handoff.map(h => `<div style="padding:7px 0"><span class="mu" style="font-size:12px">${h.k}</span><div style="font-size:14.5px">${h.x || '<span class="na">δεν έχει ξεκινήσει</span>'}</div></div>`).join("")}</div></div>` }
 
+/* ---------------- Radar (PHASE 3D): εμφάνιση της κοινής μηχανής SM-1/SM-2 ---------------- */
+const RST = ["WATCH", "APPROACHING", "ARMED", "TRIGGERED", "ACTIVE", "COMPLETED"], RBAD = ["INVALIDATED", "EXPIRED", "TOO LATE"];
+const stCol = st => st === "ARMED" ? "var(--amb)" : RBAD.includes(st) ? "var(--coral)" : st === "COMPLETED" ? "var(--mut)" : st === "TRIGGERED" || st === "ACTIVE" ? "var(--mint)" : "var(--vi2)";
+function radarUI() {
+  const G = window.TG2R; if (!G || !$("p-radar").classList.contains("on")) return; const R = G.R, lead = G.leader(), rr = G.userRR();
+  $("rdStatus").innerHTML = `Ίδια μηχανή με την Classic (SM-1/SM-2, καμία αλλαγή κανόνων) · ${R.ok ? (lead ? '<b class="up">τρέχει εδώ</b>' : '<b class="wa">τρέχει σε άλλη ανοιχτή σελίδα (Classic/V2)</b> — εδώ μόνο εμφάνιση') : `<b class="wa">${R.why || "—"}</b>`} · ${R.sym ? R.sym : ""}${R.t ? " · τελευταίο βήμα πριν " + agoTxt(Date.now() - R.t) : ""} · ειδοποιήσεις browser: ${G.notifyOn() ? "ενεργές" : "ανενεργές"} (ρύθμιση στην Classic)${window.__tg2prod ? "" : ' · <span class="wa">δοκιμαστικό περιβάλλον: οι καταγραφές σημειώνονται εκτός στατιστικών</span>'}`;
+  $("rdRR").textContent = `SM-1 / SM-2 · φίλτρο σου ≥ ${String(rr).replace(".", ",")} · baseline 1,5`;
+  if (!R.ok || !R.X) { $("rdZones").innerHTML = ""; $("rdSetups").innerHTML = `<div class="load">${R.why || "Φόρτωση…"}</div>`; return }
+  const zones = (R.RD2 || []).filter(z => z.st !== "INVALIDATED");
+  $("rdZones").innerHTML = zones.length ? zones.map(z => { const L = z.dir > 0, ok = z.rrPlan >= 1.5, mine = z.rrPlan >= rr;
+    return `<div class="card setup ${L ? "L" : "S"}" style="${ok ? "" : "opacity:.6"}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16.5px" class="${L ? "up" : "dn"}">${L ? "LONG" : "SHORT"} · ${String((z.z.labs || [])[0] || "").replace(/\s*\(.*\)/, "")}</b><span class="st-pill" style="color:${stCol(z.st === "ΣΤΗ ΖΩΝΗ" ? "ARMED" : z.st)};border-color:currentColor">${z.st}</span></div>
+     <div class="kv n" style="margin-top:10px"><div><span>Ζώνη</span><b>${P(z.zoneA)}–${P(z.zoneB)}</b></div><div><span>Ακύρωση</span><b class="dn">${P(z.inv)}</b></div><div><span>Στόχος 1</span><b class="up">${z.t1 ? P(z.t1.p) : "—"}</b></div><div><span>R/R σχεδίου</span><b class="${ok ? "" : "dn"}">${fin(z.rrPlan) ? z.rrPlan.toFixed(2).replace(".", ",") : "—"}</b></div></div>
+     <div class="cap" style="margin-top:8px">${z.why || ""} · ${fin(z.distA) ? Math.abs(z.distA).toFixed(1) + " ATR από τη ζώνη" : ""}${!ok ? ' · <b class="dn">κάτω από το baseline 1,5 — δεν γίνεται setup</b>' : !mine ? ` · <b class="wa">κάτω από το φίλτρο σου ≥${String(rr).replace(".", ",")}</b> (καταγράφεται στο baseline)` : ""}${z.warn ? `<br><span class="wa">⚠ ${z.warn}</span>` : ""}</div></div>` }).join("")
+    : `<div class="gcard" style="padding:14px"><b class="mu">NO TRADE</b><div class="cap">Δεν υπάρχει σημαντικό επίπεδο σε λογική απόσταση — περιμένουμε.</div></div>`;
+  const all = G.setups(), FIN = G.FINAL(), act = all.filter(x => !FIN.includes(x.st)), done = all.filter(x => FIN.includes(x.st)).slice(-5).reverse();
+  const card = x => { const L = x.dir > 0, bad = RBAD.includes(x.st), idx = RST.indexOf(x.st), e = x.entry, h = (x.hist || []).slice(-4);
+    return `<div class="card setup ${L ? "L" : "S"}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px" class="${L ? "up" : "dn"}"><span class="chip" style="margin-right:6px">${x.ver || "SM-1"}${(x.ver || "SM-1") === "SM-2" ? " σκιώδες" : ""}</span>${L ? "LONG" : "SHORT"} · ${P(x.zoneA)}–${P(x.zoneB)}</b><span class="st-pill" style="color:${stCol(x.st)};border-color:currentColor">${x.st}</span></div>
+     <div class="prog ${bad ? "bad" : ""}">${RST.map((q, i) => `<span class="${bad || i <= idx ? "on" : ""}"></span>`).join("")}</div><div class="plab"><span>WATCH</span><span>ARMED</span><span>ACTIVE</span><span>DONE</span></div>
+     <div class="kv n" style="margin-top:8px"><div><span>Επίπεδα</span><b style="font-size:13.5px">${(x.labs || []).slice(0, 2).map(l => String(l).replace(/\s*\(.*\)/, "")).join(" + ") || "—"}</b></div><div><span>Ακύρωση / Στόχος</span><b><span class="dn">${P(x.inv)}</span> / <span class="up">${P(x.t1)}</span></b></div>
+     ${e ? `<div><span>Είσοδος (${hm(e.t)})</span><b>${P(e.px)}</b></div><div><span>Stop · TP1 / TP2</span><b><span class="dn">${P(e.stop)}</span> · <span class="up">${P(e.tp)}${fin(e.tp2) ? " / " + P(e.tp2) : ""}</span></b></div><div><span>R/R στο trigger</span><b>${fin(e.rr) ? e.rr.toFixed(2).replace(".", ",") : "—"} ${e.rr >= rr ? '<span class="up">✔ φίλτρο σου</span>' : '<span class="wa">✖ κάτω από το φίλτρο σου</span>'}</b></div><div><span>Αποτέλεσμα</span><b class="${cls(x.R)}">${fin(x.R) ? (x.R > 0 ? "+" : "") + x.R.toFixed(2).replace(".", ",") + "R" : "σε εξέλιξη"}</b></div>` : ""}</div>
+     <div class="cap" style="margin-top:8px">${h.map(q => `${hm(q.t)} ${q.st}`).join(" → ")}${h.length ? " · " + (h[h.length - 1].why || "") : ""}${x.st === "ARMED" ? " · <b>δεν είναι εντολή — θέλει το δικό σου trigger</b>" : ""}</div></div>` };
+  $("rdSetups").innerHTML = (act.length ? act.map(card).join("") : `<div class="gcard" style="padding:14px"><span class="mu">Κανένα ενεργό setup για ${A}.</span></div>`) + (done.length ? `<div class="lbl" style="margin:14px 0 8px">Πρόσφατα ολοκληρωμένα</div>` + done.map(card).join("") : "");
+  const al = G.alerts(); $("rdAlerts").innerHTML = al.length ? al.map(a => `<li><time class="n">${hm(a.t)}</time><span>${a.txt}<br><span class="mu" style="font-size:12.5px">${a.why || ""}</span></span></li>`).join("") : `<li><time>—</time><span class="mu">Καμία ειδοποίηση για ${A}</span></li>`;
+}
+if (window.TG2R) { let lastR = 0; window.TG2R.on(() => { const n = Date.now(); if (n - lastR > 950) { lastR = n; const sy = scrollY; radarUI(); if (Math.abs(scrollY - sy) > 2) scrollTo(0, sy) } }) }
+
 /* ---------------- κύκλος ---------------- */
 let busy = false, pend = false, lastAsm = 0;
 function rebuild(force) {
@@ -605,7 +641,7 @@ $("oiN").onclick = e => { const b = e.target.closest("button"); if (!b) return; 
 $("tl").onclick = e => { const b = e.target.closest("button"); if (!b || !X) return; SES = +b.dataset.i; sessUI() };
 $("ladder").onclick = e => { const r = e.target.closest(".lrow:not(.now)"); if (r) r.classList.toggle("open") };
 $("nav").insertAdjacentHTML("beforeend", PAGES.map(([k, t], i) => `<button data-k="${k}" class="${i ? "" : "on"}">${ICON[k]}${t}</button>`).join(""));
-$("nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; const bs = [...$("nav").querySelectorAll("button")]; bs.forEach(x => x.classList.toggle("on", x === b)); $("nglow").style.transform = `translateX(${bs.indexOf(b) * 100}%)`; PAGES.forEach(([k, , id]) => $(id).classList.toggle("on", k === b.dataset.k)); scrollTo({ top: 0, behavior: "smooth" }) };
+$("nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; const bs = [...$("nav").querySelectorAll("button")]; bs.forEach(x => x.classList.toggle("on", x === b)); $("nglow").style.transform = `translateX(${bs.indexOf(b) * 100}%)`; PAGES.forEach(([k, , id]) => $(id).classList.toggle("on", k === b.dataset.k)); scrollTo({ top: 0, behavior: "smooth" }); try { radarUI() } catch (e) { } };
 let OPEN = null; const openS = (v, id) => { if (OPEN) $(OPEN).classList.remove("on"); OPEN = v ? id : null; if (v) $(id).classList.add("on"); $("scrim").classList.toggle("on", !!v) };
 $("scrim").onclick = () => openS(false); document.querySelectorAll(".sheet .grab").forEach(g => g.onclick = () => openS(false));
 $("readMore").onclick = () => { if (X) openS(true, "rsheet") };
@@ -624,6 +660,7 @@ function diag() {
   const snap = { app: "TradingGym V2 Beta", ver: CORE.version, time: new Date(now).toISOString(), local: new Date(now).toLocaleString("el-GR", { hour12: false, timeZone: "Europe/Athens" }), asset: A, source: SRC[A], tf: TF,
     connection: { state: cn.k, label: cn.lab, priceAge_s: Math.round(cn.age / 1e3), ws: CORE.C.wsState, online: navigator.onLine, requests: CORE.C.reqs, failures: CORE.C.fails, paused: now < CORE.C.pauseUntil },
     dataAge: Object.fromEntries(["m1", "m5", "m15", "h1", "h4", "d1", "oih", "oi", "prem", "depth", "m1y", "s5"].map(k => [k, ag(k)])),
+    radar: window.TG2R ? { ok: window.TG2R.R.ok, why: window.TG2R.R.why, leader: window.TG2R.leader(), sym: window.TG2R.R.sym, steps: window.TG2R.R.steps, lastStep_s: window.TG2R.R.t ? Math.round((Date.now() - window.TG2R.R.t) / 1e3) : null, setups: window.TG2R.setups().map(x => `${x.ver || 'SM-1'} ${x.dir > 0 ? 'L' : 'S'} ${x.st}`), err: window.TG2R.R.err } : null,
     integrity: X ? X.H : null,
     oiLag: X ? { klinesClosedTo: hm(X.kEnd), binanceOiHistTo: hm(X.oiHistLast), flowTo: X.flow ? hm(X.flow.end) : null, flowProvisional: !!(X.flow && X.flow.prov), sourceLagLast_s: fin(X.srcLag) ? Math.round(X.srcLag / 1e3) : null, appLastCheck_s: Math.round(CORE.ageOf("oih") / 1e3), snapshots: Object.keys(CORE.raw().oiSnap || {}).length } : null };
   if (X) Object.assign(snap, { price: X.last, chg24: X.chg24, funding: X.funding, atr1h: X.A && +X.A.toFixed(4),
