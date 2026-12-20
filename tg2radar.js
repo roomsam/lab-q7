@@ -44,7 +44,10 @@ function step(s) {
   if (!R.ready || !agree(s)) { R.skipped++; return }
   const now = Date.now(), X = I().compute(s);
   if (!X || X.s !== s) { R.ok = false; R.why = "φόρτωση δεδομένων μηχανής"; emit(); return }
-  const LV = I().levels(X), TR = I().transition(X), RD = I().radar(X, LV, TR), RD2 = I().radar2 ? I().radar2(X, LV, TR) : [];
+  const LV = I().levels(X), TR = I().transition(X), RD = I().radar(X, LV, TR);
+  // Η ζώνη Radar V2 είναι «κολλημένη» (κρατά μνήμη): στην Classic υπολογίζεται πρώτα για την οθόνη και μετά για το βήμα της μηχανής.
+  // Κρατάμε την ΙΔΙΑ σειρά (δύο κλήσεις, χρησιμοποιείται η δεύτερη) ώστε η ζώνη τη στιγμή που γεννιέται ένα setup να είναι ακριβώς αυτή της Classic.
+  let RD2 = []; if (I().radar2) { I().radar2(X, LV, TR); RD2 = I().radar2(X, LV, TR) }
   T().feed(X, RD, RD2);
   R.X = X; R.RD2 = RD2; R.TR = TR; R.t = now; R.lastStep = now; R.ok = true; R.why = ""; R.steps++; emit();
 }
