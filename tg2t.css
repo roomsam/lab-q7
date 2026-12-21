@@ -438,3 +438,30 @@ body[data-asset=SOL] .tgl,body[data-asset=GOLD] .tgl{border-radius:99px}
 @media (min-width:1000px){#p-radar,#p-sess,#p-an{max-width:1100px}}
 .an .ldtb{min-width:0}.an details .ldtb{min-width:520px}
 @media (min-width:1000px){.assets .ap{font-size:19px}.assets button{grid-template-columns:60px minmax(0,1fr) minmax(0,60px)}.assets .mi{width:60px;height:60px}}
+
+/* ---------------- Order Flow ---------------- */
+nav button{min-width:0}@media (max-width:420px){nav button{font-size:12.5px}nav button svg{width:24px;height:24px}}
+.ofbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.ofst{margin-left:auto;display:flex;align-items:center;gap:6px;font:700 12px var(--ff);color:var(--mut);letter-spacing:.04em}
+.ofst i{width:8px;height:8px;border-radius:50%;background:var(--mut2)}.ofst.live{color:var(--mint)}.ofst.live i{background:var(--mint);box-shadow:0 0 10px var(--mint)}.ofst.st{color:var(--amb,#ffb648)}.ofst.st i{background:var(--amb,#ffb648)}
+.ofbtn{background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--ice,#eef);font:650 12.5px var(--ff);padding:6px 10px;border-radius:8px;cursor:pointer}
+.oflay{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.oflay button{background:rgba(255,255,255,.03);border:1px solid var(--line2);color:var(--mut);font:600 12px var(--ff);padding:5px 9px;border-radius:99px;cursor:pointer}
+.oflay button.on{color:#fff;border-color:rgba(var(--a1r),.7);background:rgba(var(--a1r),.18)}
+.oflay .sp{flex:1}.oflay label{font:600 11.5px var(--ff);color:var(--mut);display:flex;align-items:center;gap:4px}
+.oflay select{background:#0a0e16;color:var(--ice,#eef);border:1px solid var(--line);border-radius:6px;font:600 12px var(--ff);padding:4px 5px}
+.ofwrap{position:relative;height:min(62vh,640px);min-height:340px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#07090f;box-shadow:0 0 0 1px rgba(var(--a1r),.12),0 10px 40px rgba(0,0,0,.45)}
+.ofwrap.sub{height:128px;min-height:0;margin-top:0}.ofwrap canvas{width:100%;height:100%;display:block}
+.ofinfo{display:none;position:absolute;left:8px;top:8px;right:70px;padding:6px 9px;border-radius:8px;background:rgba(6,8,14,.86);border:1px solid var(--line);font:500 12px var(--ff);color:#cfdbe8;pointer-events:none}
+.ofsubh{margin:10px 2px 5px;font:650 13px var(--ff);color:var(--ice,#eef)}.ofsubh small{color:var(--mut);font-weight:500;margin-left:6px}
+.ofcov{margin:8px 2px;font:500 12px/1.5 var(--ff);color:var(--mut)}.ofcov b{color:var(--ice,#eef)}.ofcov .pf{color:#ffe9a8}
+.ofgrid{display:grid;gap:10px;grid-template-columns:1fr}@media (min-width:900px){.ofgrid{grid-template-columns:1.4fr 1fr}}
+.ofcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:rgba(255,255,255,.02)}.ofcard h3{margin:0 0 8px;font:700 13.5px var(--ff);color:var(--ice,#eef)}.ofcard h3 small{font-weight:500;color:var(--mut);margin-left:6px}
+.aeit{display:flex;gap:9px;padding:7px 0;border-top:1px solid var(--line2);font:500 12.5px/1.4 var(--ff);color:#d6e0ec}.aeit:first-child{border-top:0}
+.aeit i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 12px var(--ff);font-style:normal;color:#101018}.aeit i.a{background:#ffc85a}.aeit i.e{background:#c8aaff}
+.aeit small{display:block;color:var(--mut);margin-top:2px}.lqit{padding:5px 0;border-top:1px solid var(--line2);font:500 12.5px var(--ff);color:#d6e0ec}.lqit small{color:var(--mut);float:right}.lqit .up{color:var(--mint)}.lqit .dn{color:var(--coral)}
+.ofnotes{margin-top:10px;border:1px solid var(--line2);border-radius:10px;padding:8px 12px;font:500 12.5px/1.5 var(--ff);color:var(--mut)}.ofnotes summary{cursor:pointer;color:var(--vi2);font-weight:650}.ofnotes p{margin:8px 0}.ofnotes b{color:var(--ice,#eef)}
+body.of-fs{overflow:hidden}body.of-fs nav{display:none}
+body.of-fs #ofWrap{position:fixed;inset:0;z-index:70;height:auto;border-radius:0;border:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body.of-fs #ofFs{position:fixed;z-index:72;right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));background:rgba(6,8,14,.85)}
+body.of-fs #ofFollow{position:fixed;z-index:72;right:calc(60px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));background:rgba(6,8,14,.85)}

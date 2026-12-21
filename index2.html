@@ -182,8 +182,8 @@ td{white-space:nowrap}.bar{display:inline-block;height:6px;border-radius:4px;bac
 .empty{padding:18px;text-align:center;color:var(--mut);font-size:13.5px;border:1px dashed var(--line);border-radius:14px}
 /* nav */
 nav{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(6,6,12,.55),rgba(6,6,12,.96));backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-top:1px solid var(--line)}
-nav .in{position:relative;max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
-nav .glow{position:absolute;top:-9px;height:2px;width:25%;background:linear-gradient(90deg,transparent,var(--vi2),transparent);transition:transform .45s cubic-bezier(.2,.9,.2,1);box-shadow:0 0 12px var(--vi)}
+nav .in{position:relative;max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav .glow{position:absolute;top:-9px;height:2px;width:20%;background:linear-gradient(90deg,transparent,var(--vi2),transparent);transition:transform .45s cubic-bezier(.2,.9,.2,1);box-shadow:0 0 12px var(--vi)}
 nav button{background:none;border:0;color:var(--mut);font:650 12.5px var(--ff);display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;cursor:pointer;transition:color .25s}
 nav button svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--vi2)}nav button.on svg{filter:drop-shadow(0 0 8px rgba(182,155,255,.85))}
@@ -276,7 +276,7 @@ body.noanim #wave{display:none}
 .skel{height:14px;border-radius:7px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.09),rgba(255,255,255,.04));background-size:200% 100%;animation:sk 1.4s infinite}
 @keyframes sk{to{background-position:-200% 0}}
 </style>
-<link rel="stylesheet" href="tg2t.css?v=3">
+<link rel="stylesheet" href="tg2t.css?v=4">
 </head>
 <body>
 <div class="app">
@@ -391,6 +391,7 @@ body.noanim #wave{display:none}
       <div class="rset" style="margin-top:12px"><div><b>Ειδοποιήσεις συσκευής</b><div class="cap">ήχος/ειδοποίηση browser, μόνο με ανοιχτή και ορατή εφαρμογή· το Discord δεν αλλάζει</div></div><button class="tgl" id="ntfBtn"></button></div></div></div>
     <div class="sec"><div class="h"><h2 style="font-size:19px">Φόρτωμα αγοράς</h2><small>συσσώρευση πριν την κίνηση · όλη η αγορά</small></div><div id="ldBody"><div class="load">Φόρτωση…</div></div></div>
   </div></section>
+  <section class="page" id="p-of"><div class="sec"><div class="h"><h2>Order Flow</h2><small>ζωντανές ροές Binance Futures · καταγραφή σε αυτή τη συσκευή</small></div><div id="ofBody"></div></div></section>
   <section class="page" id="p-an"><div class="sec"><div class="h"><h2>Analytics</h2><small>μόνο πραγματικές καταγραφές</small></div><div id="anBody"></div></div></section>
 
   <div class="tools"><button id="toClassic2">↩ Classic</button><button id="diagBtn">⚑ Αναφορά προβλήματος</button><button id="animBtn">Κίνηση: ναι</button></div>
@@ -412,12 +413,14 @@ body.noanim #wave{display:none}
 <script src="tgload.js?v=28"></script>
 <script src="tg2load.js?v=2"></script>
 <script src="tg2an.js?v=2"></script>
+<script src="tg2of.js?v=1"></script>
+<script src="tg2ofui.js?v=1"></script>
 <script>
 "use strict";
 window.__tg2boot = 1;
 const $ = id => document.getElementById(id), fin = Number.isFinite, C2 = window.TG2C, CORE = window.TG2;
-const ICON = { intel: '<svg viewBox="0 0 24 24"><path d="M2 12h4l3-7 4 14 3-7h6"/></svg>', sess: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', radar: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>', an: '<svg viewBox="0 0 24 24"><path d="M5 20v-7M10 20V6M15 20v-9M20 20V3"/></svg>' };
-const PAGES = [["intel", "Intel", "p-intel"], ["sess", "Sessions", "p-sess"], ["radar", "Radar", "p-radar"], ["an", "Analytics", "p-an"]];
+const ICON = { intel: '<svg viewBox="0 0 24 24"><path d="M2 12h4l3-7 4 14 3-7h6"/></svg>', sess: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', radar: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>', an: '<svg viewBox="0 0 24 24"><path d="M5 20v-7M10 20V6M15 20v-9M20 20V3"/></svg>', of: '<svg viewBox="0 0 24 24"><path d="M3 6h7M3 10h11M3 14h5M3 18h9"/><path d="M21 6h-4M21 10h-2M21 14h-7M21 18h-3"/></svg>' };
+const PAGES = [["intel", "Intel", "p-intel"], ["sess", "Sessions", "p-sess"], ["radar", "Radar", "p-radar"], ["an", "Analytics", "p-an"], ["of", "Flow", "p-of"]];
 const CI = { BTC: '<svg class="ci" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#f7931a"/><path d="M9 6.5v11M11 5.5v2M11 16.5v2M8 7.5h5a2.2 2.2 0 010 4.4H8m0 0h5.6a2.3 2.3 0 010 4.6H8" stroke="#fff" stroke-width="1.7" fill="none"/></svg>', ETH: '<svg class="ci" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#627eea"/><path d="M12 4l-5 8.2 5 3 5-3zM7 13.3l5 6.7 5-6.7-5 3z" fill="#fff" opacity=".9"/></svg>', SOL: '<svg class="ci" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#111"/><path d="M7 8h9.5l-1.5 1.6H5.5zM7 14.4h9.5L15 16H5.5zM8.5 11.2H18l-1.5 1.6H7z" fill="#14f195"/></svg>', GOLD: '<svg class="ci" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#d4a017"/><path d="M6 16l2-5h8l2 5zM9 10l1.5-3.5h3L15 10" fill="#fff3c4"/></svg>' };
 const SRC = { BTC: "Binance BTCUSDT perp", ETH: "Binance ETHUSDT perp", SOL: "Binance SOLUSDT perp", GOLD: "Binance XAUUSDT perp · όχι COMEX / όχι spot" };
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v) } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
@@ -746,7 +749,7 @@ function macroUI() { const now = Date.now(), ev = EVS.filter(e => e.t > now - 30
 function movePill() { const i = Object.keys(CORE.ASSETS).indexOf(A); $("apill").style.transform = `translateX(calc(${i * 100}% + ${i * 2.6}px))` }
 $("assets").insertAdjacentHTML("beforeend", Object.keys(CORE.ASSETS).map(k => `<button data-k="${k}" class="${k === A ? "on" : ""}"><canvas class="mi" width="2" height="2" aria-hidden="true"></canvas>${CI[k]}<span class="an">${k}</span><span class="ap n"></span><span class="ac n"></span><svg class="as" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"></svg></button>`).join(""));
 $("assets").onclick = e => { const b = e.target.closest("button"); if (!b || b.dataset.k === A) return; A = b.dataset.k; ls.set("tg2.asset", A); [...$("assets").querySelectorAll("button")].forEach(x => x.classList.toggle("on", x === b)); movePill();
-  clearData(); CORE.start(A); radarUI(true); miniUI() };
+  clearData(); CORE.start(A); radarUI(true); miniUI(); try { if (window.TG2OFUI) TG2OFUI.asset(A) } catch (e) { } };
 $("tfs").innerHTML = ["1m", "5m", "15m", "1H", "4H", "1D"].map(t => `<button class="${t === TF ? "on" : ""}" data-t="${t}">${t}</button>`).join("");
 $("tfs").onclick = e => { const b = e.target.closest("button"); if (!b) return; TF = b.dataset.t; ls.set("tg2.tf", TF); [...$("tfs").children].forEach(x => x.classList.toggle("on", x === b)); if (X) chart() };
 const OVL = [["va", "POC / VA"], ["pd", "PDH / PDL"], ["eq", "Equal H/L"], ["bos", "BOS / CHoCH"], ["ses", "Sessions"], ["zn", "Supply / Demand"]];
@@ -761,7 +764,7 @@ $("oiN").onclick = e => { const b = e.target.closest("button"); if (!b) return; 
 $("tl").onclick = e => { const b = e.target.closest("button"); if (!b || !X) return; SES = +b.dataset.i; sessUI() };
 $("ladder").onclick = e => { const r = e.target.closest(".lrow:not(.now)"); if (r) r.classList.toggle("open") };
 $("nav").insertAdjacentHTML("beforeend", PAGES.map(([k, t], i) => `<button data-k="${k}" class="${i ? "" : "on"}">${ICON[k]}${t}</button>`).join(""));
-$("nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; const bs = [...$("nav").querySelectorAll("button")]; bs.forEach(x => x.classList.toggle("on", x === b)); $("nglow").style.transform = `translateX(${bs.indexOf(b) * 100}%)`; PAGES.forEach(([k, , id]) => $(id).classList.toggle("on", k === b.dataset.k)); scrollTo({ top: 0, behavior: "smooth" }); try { radarUI(); if (b.dataset.k === "radar") { radarSet(); loadUI() } if (b.dataset.k === "an") anUI() } catch (e) { } };
+$("nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; const bs = [...$("nav").querySelectorAll("button")]; bs.forEach(x => x.classList.toggle("on", x === b)); $("nglow").style.transform = `translateX(${bs.indexOf(b) * 100}%)`; PAGES.forEach(([k, , id]) => $(id).classList.toggle("on", k === b.dataset.k)); scrollTo({ top: 0, behavior: "smooth" }); try { radarUI(); if (b.dataset.k === "radar") { radarSet(); loadUI() } if (b.dataset.k === "an") anUI(); if (b.dataset.k === "of" && window.TG2OFUI) TG2OFUI.show() } catch (e) { } };
 /* ---------------- Ρυθμίσεις Radar (κοινές με Classic) · Φόρτωμα · Analytics ---------------- */
 function radarSet() { const T = window.TGRT; if (!T) return; const rr = T.userRR(), on = T.notifyOn(), perm = "Notification" in window ? Notification.permission : "unsupported";
   $("rrSeg").innerHTML = (T.RR_OPTS || [1.5, 2, 3, 4, 5]).map(v => `<button data-v="${v}" class="${rr === v ? "on" : ""}">≥${String(v).replace(".", ",")}</button>`).join("");
