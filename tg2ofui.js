@@ -121,7 +121,7 @@ function mount() {
   $("ofFs").onclick = () => { UI.fs = !UI.fs; document.body.classList.toggle("of-fs", UI.fs); $("ofFs").textContent = UI.fs ? "✕" : "⛶"; setTimeout(() => { UI.dirty = true }, 60) };
   gestures($("ofC"));
   $("ofNotes").innerHTML = `<p><b>Εκτελεσμένες συναλλαγές</b> (κεριά, bubbles, footprint, CVD, profile): πραγματικές εκτελέσεις από τη ροή aggTrade του Binance Futures, μόνο για το διάστημα που καταγράφηκε σε αυτή τη συσκευή.</p>
-  <p><b>Εκκρεμείς εντολές</b> (heatmap): ορατό βάθος βιβλίου. Το Binance δίνει 1.000 επίπεδα ανά πλευρά στην αρχή· πέρα από αυτά το βιβλίο γίνεται γνωστό μόνο όπου αλλάξει κάτι. Η περιοχή εκτός πλήρως γνωστού εύρους εμφανίζεται πιο σκούρα με διαγράμμιση.</p>
+  <p><b>Εκκρεμείς εντολές</b> (heatmap): ορατό βάθος βιβλίου. Το Binance δίνει 1.000 επίπεδα ανά πλευρά στην αρχή· πέρα από αυτά το βιβλίο γίνεται γνωστό μόνο όπου αλλάξει κάτι. Η περιοχή εκτός πλήρως γνωστού εύρους εμφανίζεται πιο σκούρα, με διακεκομμένο όριο.</p>
   <p><b>Προσθήκη / απόσυρση</b>: καθαρή μεταβολή ρευστότητας ανά στήλη, αφού αφαιρεθεί ό,τι εκτελέστηκε. Η απόσυρση εντολών <u>δεν</u> αποδεικνύει πρόθεση παραπλάνησης.</p>
   <p><b>Απορρόφηση / εξάντληση</b>: πιθανές ερμηνείες με μετρήσιμα κριτήρια (φαίνονται σε κάθε εύρημα). Δεν είναι σήματα και δεν προβλέπουν.</p>
   <p><b>Ρευστοποιήσεις</b>: το Binance στέλνει το πολύ μία ανά σύμβολο ανά ~1″. Είναι μερικό δείγμα.</p>
@@ -137,48 +137,93 @@ function geom(c) {
   return { dpr, W, H, span, t0, t1, axW, vpW, axH, pw, ph, pc, ps, step, x: t => (t - t0) / (t1 - t0) * pw, y: p => ph * (0.5 - (p - pc) / ps), pAt: y => pc + (0.5 - y / ph) * ps, tAt: x => t0 + x / pw * (t1 - t0) };
 }
 /* --- heatmap --- */
+/* Σχεδιάζεται στην ανάλυση των ΔΕΔΟΜΕΝΩΝ (1 εικονοστοιχείο ανά στήλη χρόνου × ανά επίπεδο τιμής) σε βοηθητικό καμβά και μεγεθύνεται χωρίς εξομάλυνση:
+   καμία παρεμβολή ανάμεσα σε μετρήσεις, και πολύ λιγότερη δουλειά ανά καρέ (σημαντικό σε iPad/iPhone). */
+let HC = null;
 function drawHeat(ctx, g, s) {
-  const H = s.heat, img = ctx.createImageData(g.pw, g.ph), px = img.data, L = lut(), colMs = H.colMs;
-  // στήλη εικόνας → δείκτης στήλης ιστορικού (ή −1 αν δεν υπάρχει)
-  const n = H.n, tFirst = n ? H.t[H.idx(0)] : Infinity, colOf = t => { const k = Math.floor((t - tFirst) / colMs); return k >= 0 && k < n ? k : -1 };
-  if (Date.now() - UI.normAt > 1500 && n) {       // κλίμακα έντασης: 97ο εκατοστημόριο των ορατών μη μηδενικών τιμών (δείγμα)
-    const smp = []; for (let i = 0; i < 60; i++) { const k = colOf(g.t0 + (g.t1 - g.t0) * i / 59); if (k < 0) continue; const c = H.col(k); if (!c.ok) continue; for (let r = 0; r < H.rows; r += 2) { const q = c.q[r]; if (q > 0) smp.push(q) } }
+  const H = s.heat, L = lut(), colMs = H.colMs, n = H.n, step = H.step; ctx.fillStyle = "#08090d"; ctx.fillRect(0, 0, g.pw, g.ph); if (!n) return;
+  const tFirst = H.t[H.idx(0)], k0 = Math.max(0, Math.floor((g.t0 - tFirst) / colMs)), k1 = Math.min(n - 1, Math.floor((g.t1 - tFirst) / colMs)); if (k1 < k0) return;
+  const bLo = OF.binOf(g.pc - g.ps / 2, step), bHi = OF.binOf(g.pc + g.ps / 2, step), nb = bHi - bLo + 1, stride = Math.max(1, Math.ceil((k1 - k0 + 1) / 1400)), nc = Math.floor((k1 - k0) / stride) + 1;
+  if (Date.now() - UI.normAt > 1500) {       // κλίμακα έντασης: 97ο εκατοστημόριο των ορατών μη μηδενικών τιμών (δείγμα)
+    const smp = [], st2 = Math.max(1, Math.floor((k1 - k0 + 1) / 60)); for (let k = k0; k <= k1; k += st2) { const c = H.col(k); if (!c.ok) continue; for (let b = bLo; b <= bHi; b += 2) { const r = b - c.base; if (r >= 0 && r < H.rows) { const q = c.q[r]; if (q > 0) smp.push(q) } } }
     if (smp.length > 20) { smp.sort((a, b) => a - b); UI.norm = OF.quantile(smp, 0.97) || 1 } UI.normAt = Date.now();
   }
-  const norm = UI.norm, lg = Math.log(1 + 8), rowB = new Int32Array(g.ph), step = H.step; for (let y = 0; y < g.ph; y++) rowB[y] = OF.binOf(g.pAt(y + 0.5), step);
-  let lastK = -2, col = null;
-  for (let x = 0; x < g.pw; x++) {
-    const k = colOf(g.tAt(x + 0.5)); if (k !== lastK) { col = k >= 0 ? H.col(k) : null; lastK = k }
-    for (let y = 0; y < g.ph; y++) {
-      const o = (y * g.pw + x) * 4;
-      if (!col || !col.ok) { const h = ((x + y) >> 2) & 1; px[o] = h ? 16 : 10; px[o + 1] = h ? 14 : 10; px[o + 2] = h ? 20 : 14; px[o + 3] = 255; continue }     // ΚΕΝΟ: διαγράμμιση, ποτέ χρώμα δεδομένων
-      const r = rowB[y] - col.base; if (r < 0 || r >= H.rows) { px[o] = 8; px[o + 1] = 9; px[o + 2] = 13; px[o + 3] = 255; continue }                        // εκτός παραθύρου καταγραφής
-      const q = col.q[r], t = q > 0 ? Math.min(1, Math.log(1 + 8 * q / norm) / lg) : 0, i = (t * 255) | 0, p = rowB[y] * step, known = p >= col.klo && p <= col.khi;
-      let R = L[i * 4], G = L[i * 4 + 1], B = L[i * 4 + 2]; if (!known) { const d = ((x - y) & 7) < 2 ? 0.35 : 0.6; R *= d; G *= d; B *= d }             // εκτός πλήρως γνωστού εύρους: σκούρο με διαγράμμιση
-      px[o] = R; px[o + 1] = G; px[o + 2] = B; px[o + 3] = 255;
+  if (!HC) HC = document.createElement("canvas"); if (HC.width !== nc || HC.height !== nb) { HC.width = nc; HC.height = nb }
+  const hx = HC.getContext("2d"), img = hx.createImageData(nc, nb), px = img.data, norm = UI.norm, lg = Math.log(1 + 8);
+  for (let ci = 0; ci < nc; ci++) {
+    const c = H.col(k0 + ci * stride);
+    for (let bi = 0; bi < nb; bi++) {
+      const b = bHi - bi, o = (bi * nc + ci) * 4; px[o + 3] = 255;
+      if (!c.ok) { px[o] = 20; px[o + 1] = 16; px[o + 2] = 12; continue }                                   // ΚΕΝΟ καταγραφής: ξεχωριστό ουδέτερο χρώμα, ποτέ χρώμα δεδομένων
+      const r = b - c.base; if (r < 0 || r >= H.rows) { px[o] = 8; px[o + 1] = 9; px[o + 2] = 13; continue }   // εκτός παραθύρου καταγραφής
+      const q = c.q[r], t = q > 0 ? Math.min(1, Math.log(1 + 8 * q / norm) / lg) : 0, i = (t * 255) | 0, p = b * step, known = p >= c.klo && p <= c.khi, d = known ? 1 : 0.42;   // εκτός πλήρως γνωστού εύρους: σκούρο
+      px[o] = L[i * 4] * d; px[o + 1] = L[i * 4 + 1] * d; px[o + 2] = L[i * 4 + 2] * d;
     }
   }
-  ctx.putImageData(img, 0, 0);
+  hx.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = false;
+  const x0 = g.x(tFirst + k0 * colMs), x1 = g.x(tFirst + (k0 + nc * stride) * colMs), y0 = g.y((bHi + 1) * step), y1 = g.y(bLo * step);
+  ctx.drawImage(HC, x0, y0, x1 - x0, y1 - y0); ctx.imageSmoothingEnabled = true;
+  // όριο πλήρως γνωστού εύρους του βιβλίου (τελευταία στήλη): διακεκομμένη γραμμή με ετικέτα
+  const last = H.col(n - 1); if (last.ok && fin(last.klo)) { ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.setLineDash([2 * g.dpr, 5 * g.dpr]); ctx.lineWidth = g.dpr; ctx.font = `${9.5 * g.dpr}px system-ui`; ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.textBaseline = "bottom"; for (const [p, lab] of [[last.khi, "πέρα από εδώ: μερική γνώση βιβλίου"], [last.klo, "πέρα από εδώ: μερική γνώση βιβλίου"]]) { const y = g.y(p); if (y > 12 * g.dpr && y < g.ph - 4) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(g.pw, y); ctx.stroke(); ctx.fillText(lab, 6 * g.dpr, p === last.khi ? y - 2 * g.dpr : y + 12 * g.dpr) } } ctx.setLineDash([]) }
 }
 function drawChange(ctx, g, s) {      // καθαρή προσθήκη (+) / απόσυρση (−) ανά στήλη, μείον εκτελέσεις — μόνο οι μεγάλες
   const H = s.heat, n = H.n; if (n < 2) return; const tFirst = H.t[H.idx(0)], k0 = Math.max(1, Math.floor((g.t0 - tFirst) / H.colMs)), k1 = Math.min(n - 1, Math.ceil((g.t1 - tFirst) / H.colMs)), thr = UI.norm * 1.2, w = Math.max(2, g.pw * H.colMs / (g.t1 - g.t0)), hgt = Math.max(2, g.ph * H.step / g.ps);
   if (k1 - k0 > 500) return;
   for (let k = k0; k <= k1; k++) { const ch = H.change(k, s.trades); if (!ch) continue; const x = g.x(H.t[H.idx(k)]); for (const c of ch) { if (Math.abs(c.adj) < thr) continue; const y = g.y(c.p + H.step); if (y < -hgt || y > g.ph) continue; ctx.fillStyle = c.adj > 0 ? "rgba(120,255,190,.55)" : "rgba(255,120,120,.6)"; ctx.fillRect(x, y, w, hgt) } }
 }
+/* --- σταδιακές συγκεντρώσεις: ό,τι έχει κλείσει υπολογίζεται ΜΙΑ φορά· σε κάθε καρέ ξαναϋπολογίζεται μόνο το τρέχον (ανοιχτό) κομμάτι --- */
+const AG = { ses: null, base: null, cand: new Map(), bub: new Map(), prof: new Map() };
+// «κλειστό» θεωρείται ό,τι είναι παλαιότερο από 3″: μια συναλλαγή φτάνει με μικρή καθυστέρηση και δεν πρέπει να χαθεί από κομμάτι που έκλεισε νωρίς
+const settled = () => Date.now() - 3000;
+function ag(s) { if (AG.ses !== s) { AG.ses = s; AG.base = null; AG.cand.clear(); AG.bub.clear(); AG.prof.clear() } return AG }
+/* βάση 2″: delta, όγκος, τελευταία τιμή ανά 2″ από την έναρξη καταγραφής */
+function base2(s) {
+  const A = ag(s), B = 2000, old = s.trades.oldest(); if (old === null) return null; if (!A.base) { const t0 = Math.floor(old / B) * B; A.base = { t0, done: t0, d: [], v: [], c: [] } }
+  const b = A.base, end = Math.max(b.done, Math.floor(settled() / B) * B); if (end > b.done) { const r = OF.cvd(s.trades, b.done, end, B); for (let i = 0; i < r.n; i++) { b.d.push(r.delta[i]); b.v.push(r.vol[i]); b.c.push(r.close[i]) } b.done = end }
+  b.tail = OF.cvd(s.trades, end, Math.floor(Date.now() / B) * B + B, B); return b;
+}
+/* σειρά CVD/delta με κάδο bucket (πολλαπλάσιο των 2″), ίδια μορφή με το OF.cvd */
+function cvdSeries(s, bucket) {
+  const b = base2(s); if (!b) return null; const m = bucket / 2000, tA = Math.floor(b.t0 / bucket) * bucket, off = (b.t0 - tA) / 2000, nd = b.d.length, tot = nd + b.tail.n, n = Math.ceil((off + tot) / m), d = new Float64Array(n), v = new Float64Array(n), c = new Float64Array(n).fill(NaN), cv = new Float64Array(n);
+  for (let i = 0; i < tot; i++) { const k = Math.floor((off + i) / m), dd = i < nd ? b.d[i] : b.tail.delta[i - nd], vv = i < nd ? b.v[i] : b.tail.vol[i - nd], cc = i < nd ? b.c[i] : b.tail.close[i - nd]; d[k] += dd; v[k] += vv; if (fin(cc)) c[k] = cc }
+  let acc = 0; for (let k = 0; k < n; k++) { acc += d[k]; cv[k] = acc } return { t0: tA, bucketMs: bucket, n, delta: d, vol: v, cvd: cv, close: c };
+}
+/* κεριά/footprint ανά (tf, βήμα): τα κλειστά κρατιούνται, το ανοιχτό ξαναϋπολογίζεται */
+function candlesInc(s, tf, step) {
+  const A = ag(s), key = tf + "|" + step, old = s.trades.oldest(); if (old === null) return []; let c = A.cand.get(key); if (!c) { c = { done: Math.floor(old / tf) * tf, list: [] }; A.cand.set(key, c); if (A.cand.size > 8) A.cand.delete(A.cand.keys().next().value) }
+  const end = Math.max(c.done, Math.floor(settled() / tf) * tf); if (end > c.done) { for (const x of OF.footprint(s.trades, c.done, tf, step, end)) c.list.push(x); c.done = end; const lim = Math.ceil(2.2 * 36e5 / tf); if (c.list.length > lim) c.list.splice(0, c.list.length - lim) }
+  return c.list.concat(OF.footprint(s.trades, end, tf, step, Infinity));
+}
+/* bubbles για μεγάλους κάδους χρόνου (≥3″): τα κλειστά κρατιούνται */
+function bubblesInc(s, t0, t1, bucket, step, minUsd) {
+  if (bucket < 3000) return OF.bubbles(s.trades, t0, t1, bucket, step, minUsd);
+  const A = ag(s), key = bucket + "|" + step, old = s.trades.oldest(); if (old === null) return []; let c = A.bub.get(key); if (!c) { c = { done: Math.floor(old / bucket) * bucket, list: [] }; A.bub.set(key, c); if (A.bub.size > 4) A.bub.delete(A.bub.keys().next().value) }
+  const end = Math.max(c.done, Math.floor(settled() / bucket) * bucket); if (end > c.done) { for (const x of OF.bubbles(s.trades, c.done, end, bucket, step, 0)) c.list.push(x); c.done = end; const cut = Date.now() - 2.2 * 36e5; let k = 0; while (k < c.list.length && c.list[k].t < cut) k++; if (k) c.list.splice(0, k) }
+  const out = []; for (const b of c.list) if (b.t >= t0 && b.t <= t1 && b.usd >= minUsd) out.push(b); for (const b of OF.bubbles(s.trades, end, Infinity, bucket, step, minUsd)) if (b.t >= t0 && b.t <= t1) out.push(b); return out;
+}
+/* profile όλης της καταγραφής ανά βήμα: σταδιακή άθροιση· POC/VAH/VAL με τον ίδιο κανόνα της μηχανής (OF.profile) */
+function profileInc(s, step) {
+  const A = ag(s), old = s.trades.oldest(); if (old === null) return null; let c = A.prof.get(step); if (!c) { c = { done: old, m: new Map() }; A.prof.set(step, c); if (A.prof.size > 3) A.prof.delete(A.prof.keys().next().value) }
+  const end = Math.max(c.done, Math.floor(settled() / 2000) * 2000), addTo = (m, a, b) => s.trades.each(a, b, (t, p, q, sd) => { const k = OF.binOf(p, step); let L = m.get(k); if (!L) { L = [0, 0]; m.set(k, L) } if (sd > 0) L[1] += q; else L[0] += q });
+  if (end > c.done) { addTo(c.m, c.done, end); c.done = end } const m = new Map(); for (const [k, L] of c.m) m.set(k, [L[0], L[1]]); addTo(m, end, Infinity); if (!m.size) return null;
+  const rows = [...m.entries()].sort((x, y) => x[0] - y[0]).map(([b, L]) => ({ b, p: +(b * step).toPrecision(12), sell: L[0], buy: L[1], vol: L[0] + L[1] })), tot = rows.reduce((a, r) => a + r.vol, 0); let pi = 0; for (let i = 1; i < rows.length; i++) if (rows[i].vol > rows[pi].vol) pi = i;
+  let lo = pi, hi = pi, acc = rows[pi].vol; const target = tot * 0.7; while (acc < target && (lo > 0 || hi < rows.length - 1)) { const up = hi < rows.length - 1 ? rows[hi + 1].vol : -1, dn = lo > 0 ? rows[lo - 1].vol : -1; if (up >= dn) { hi++; acc += rows[hi].vol } else { lo--; acc += rows[lo].vol } }
+  return { rows, total: tot, poc: rows[pi].p, vah: +(rows[hi].p + step).toPrecision(12), val: rows[lo].p, vaVol: acc, step, t0: old };
+}
 /* --- κεριά, bubbles, profile, ρευστοποιήσεις, σημάνσεις --- */
-function candles(s, g, tf) { return OF.footprint(s.trades, Math.floor(g.t0 / tf) * tf, tf, s.step * PREF.stepMul * (tf >= 9e5 ? 5 : tf >= 3e5 ? 2 : 1), g.t1 + tf) }
+function candles(s, g, tf) { return candlesInc(s, tf, s.step * PREF.stepMul * (tf >= 9e5 ? 5 : tf >= 3e5 ? 2 : 1)).filter(c => c.t + tf >= g.t0 && c.t <= g.t1) }
 function drawCandles(ctx, g, C, tf, alpha) {
   const w = Math.max(1, g.pw * tf / (g.t1 - g.t0) * 0.7), up = css("--mint") || "#2ff5c0", dn = css("--coral") || "#ff5b6e"; ctx.globalAlpha = alpha;
   for (const c of C) { const x = g.x(c.t + tf / 2), col = c.c >= c.o ? up : dn; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1, g.dpr); ctx.beginPath(); ctx.moveTo(x, g.y(c.h)); ctx.lineTo(x, g.y(c.l)); ctx.stroke(); const y0 = g.y(Math.max(c.o, c.c)), y1 = g.y(Math.min(c.o, c.c)); if (PREF.mode === "heat") { ctx.lineWidth = Math.max(1.2, 1.4 * g.dpr); ctx.strokeRect(x - w / 2, y0, w, Math.max(1, y1 - y0)) } else ctx.fillRect(x - w / 2, y0, w, Math.max(1, y1 - y0)) }
   ctx.globalAlpha = 1;
 }
 function drawBubbles(ctx, g, s) {
-  const span = g.t1 - g.t0, bucket = span <= 10 * 6e4 ? 1000 : span <= 40 * 6e4 ? 3000 : 10000, B = OF.bubbles(s.trades, g.t0, g.t1, bucket, s.step, PREF.minUsd); if (!B.length) return;
+  const span = g.t1 - g.t0, bucket = span <= 10 * 6e4 ? 1000 : span <= 40 * 6e4 ? 3000 : 10000, B = bubblesInc(s, g.t0, g.t1, bucket, s.step, PREF.minUsd); if (!B.length) return;
   const srt = B.map(b => b.usd).sort((a, b) => a - b), ref = Math.max(OF.quantile(srt, 0.995), 1), top = B.length > 900 ? OF.quantile(srt, 1 - 900 / B.length) : 0, up = rgbOf("--mint"), dn = rgbOf("--coral"); UI.hit = [];
   for (const b of B) { if (b.usd < top) continue; const r = Math.max(1.5 * g.dpr, Math.sqrt(b.usd / ref) * 16 * g.dpr), x = g.x(b.t), y = g.y(b.p); if (y < -r || y > g.ph + r) continue; const c = b.side > 0 ? up : dn; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},.28)`; ctx.fill(); ctx.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},.95)`; ctx.lineWidth = g.dpr; ctx.stroke(); if (r > 5 * g.dpr) UI.hit.push({ x, y, r, b }) }
 }
 function drawProfile(ctx, g, s) {
-  const t0 = s.trades.oldest(); if (t0 === null) return null; const Pf = OF.profile(s.trades, t0, Date.now() + 1, s.step * PREF.stepMul); if (!Pf) return null;
+  const Pf = profileInc(s, s.step * PREF.stepMul); if (!Pf) return null;
   const x0 = g.pw, mx = Math.max(...Pf.rows.map(r => r.vol)), hgt = Math.max(1, g.ph * Pf.step / g.ps), up = rgbOf("--mint"), dn = rgbOf("--coral");
   ctx.fillStyle = "rgba(6,8,14,.82)"; ctx.fillRect(x0, 0, g.vpW, g.ph);
   for (const r of Pf.rows) { const y = g.y(r.p + Pf.step); if (y < -hgt || y > g.ph) continue; const w = r.vol / mx * (g.vpW - 4), wb = w * (r.buy / (r.vol || 1)); ctx.fillStyle = `rgba(${up[0]},${up[1]},${up[2]},${r.p >= Pf.val && r.p < Pf.vah ? .8 : .35})`; ctx.fillRect(x0 + 2, y, wb, Math.max(1, hgt - 1)); ctx.fillStyle = `rgba(${dn[0]},${dn[1]},${dn[2]},${r.p >= Pf.val && r.p < Pf.vah ? .8 : .35})`; ctx.fillRect(x0 + 2 + wb, y, w - wb, Math.max(1, hgt - 1)) }
@@ -199,7 +244,7 @@ function axes(ctx, g, s) {
 /* --- footprint --- */
 function drawFoot(ctx, g, s) {
   const tf = TFMS[PREF.tf], step = s.step * PREF.stepMul * (tf >= 9e5 ? 5 : tf >= 3e5 ? 2 : 1), cellW = 78 * g.dpr, maxC = Math.max(2, Math.floor(g.pw / cellW)), t1 = UI.view.t1 === null ? Date.now() : UI.view.t1, tEnd = Math.floor(t1 / tf) * tf + tf, tStart = tEnd - maxC * tf;
-  const C = OF.footprint(s.trades, tStart, tf, step, tEnd); ctx.fillStyle = "#07090f"; ctx.fillRect(0, 0, g.pw, g.ph); if (!C.length) return { C, step };
+  const C = candlesInc(s, tf, step).filter(c => c.t >= tStart && c.t < tEnd); ctx.fillStyle = "#07090f"; ctx.fillRect(0, 0, g.pw, g.ph); if (!C.length) return { C, step };
   // κατακόρυφη κλίμακα: γραμμή ανά επίπεδο, ύψος ≥ 13px· κέντρο = τελευταία τιμή (ή όπου έσυρε ο χρήστης)
   const rowH = Math.max(13 * g.dpr, Math.min(22 * g.dpr, g.ph / 26)), last = C[C.length - 1].c, pc = UI.view.pc === null ? last : UI.view.pc, bC = OF.binOf(pc, step), yOf = b => g.ph / 2 - (b - bC + 0.5) * rowH, mxV = Math.max(...C.flatMap(c => c.rows.map(r => Math.max(r.buy, r.sell))), 1e-9), up = rgbOf("--mint"), dn = rgbOf("--coral");
   ctx.font = `${Math.min(11, rowH / g.dpr * 0.72) * g.dpr}px ui-monospace,Menlo,monospace`; ctx.textBaseline = "middle";
@@ -221,7 +266,7 @@ function drawFoot(ctx, g, s) {
 function drawCvd(s, g0) {
   const c = $("ofC2"); if (!c) return; const g = geom(c), ctx = c.getContext("2d"); ctx.clearRect(0, 0, g.W, g.H); ctx.fillStyle = "#07090f"; ctx.fillRect(0, 0, g.W, g.H);
   const start = s.trades.oldest(); $("ofCvdFrom").textContent = start === null ? "περιμένει συναλλαγές" : `σωρευτικό από ${hms(start)} (έναρξη καταγραφής σε αυτή τη συσκευή)`; if (start === null) return;
-  const pw = g0.pw * (g.W / g0.W), span = g0.t1 - g0.t0, bucket = span <= 10 * 6e4 ? 2000 : span <= 40 * 6e4 ? 10000 : 30000, tA = Math.floor(start / bucket) * bucket, all = OF.cvd(s.trades, tA, Date.now() + bucket, bucket), X = t => (t - g0.t0) / span * pw, H = g.H - 16 * g.dpr;
+  const pw = g0.pw * (g.W / g0.W), span = g0.t1 - g0.t0, bucket = span <= 10 * 6e4 ? 2000 : span <= 40 * 6e4 ? 10000 : 30000, all = cvdSeries(s, bucket), tA = all.t0, X = t => (t - g0.t0) / span * pw, H = g.H - 16 * g.dpr;
   let lo = Infinity, hi = -Infinity, md = 0, i0 = Math.max(0, Math.floor((g0.t0 - tA) / bucket)), i1 = Math.min(all.n - 1, Math.ceil((g0.t1 - tA) / bucket)); for (let i = i0; i <= i1; i++) { if (all.cvd[i] < lo) lo = all.cvd[i]; if (all.cvd[i] > hi) hi = all.cvd[i]; if (Math.abs(all.delta[i]) > md) md = Math.abs(all.delta[i]) } if (!fin(lo)) return; if (hi - lo < 1e-9) { hi += 1; lo -= 1 }
   const up = rgbOf("--mint"), dn = rgbOf("--coral"), bw = Math.max(1, pw * bucket / span - 1);
   for (let i = i0; i <= i1; i++) { const d = all.delta[i]; if (!d) continue; const h = Math.abs(d) / md * H * 0.42, x = X(tA + i * bucket); ctx.fillStyle = d > 0 ? `rgba(${up[0]},${up[1]},${up[2]},.5)` : `rgba(${dn[0]},${dn[1]},${dn[2]},.5)`; ctx.fillRect(x, d > 0 ? H / 2 - h : H / 2, bw, h) }
@@ -294,9 +339,9 @@ function loop() {
 /* Άνοιγμα καρτέλας: ξεκινά (ή συνεχίζει) την καταγραφή για το επιλεγμένο asset. */
 function show() { mount(); UI.armed = true; const sym = CORE.ASSETS[CORE.C.asset].s; if (!D.on || D.sym !== sym) { start(sym); UI.view = { t1: null, span: null, pc: null, pspan: null }; UI.marks = null } UI.dirty = true; if (!UI.raf) loop() }
 /* Αλλαγή asset από την εφαρμογή: αν η καταγραφή έχει ενεργοποιηθεί, μεταφέρεται στο νέο asset (το παλιό κρατά το ιστορικό του με κενό). */
-function asset(a) { if (!UI.armed) return; const sym = CORE.ASSETS[a].s; if (sym === D.sym && D.on) return; start(sym); UI.view = { t1: null, span: null, pc: null, pspan: null }; UI.marks = null; UI.cross = null; LUT = null; UI.normAt = 0; UI.dirty = true }
+function asset(a) { if (!UI.armed) return; const sym = CORE.ASSETS[a].s; if (sym === D.sym && D.on) return; start(sym); UI.view = { t1: null, span: null, pc: null, pspan: null }; UI.marks = null; UI.cross = null; LUT = null; AG.ses = null; UI.normAt = 0; UI.dirty = true }
 addEventListener("resize", () => { UI.dirty = true });
 /* ποια καρτέλα είναι ανοιχτή (για συμπαγή κεφαλίδα στο κινητό όταν φαίνεται το Order Flow) */
 const navEl = $("nav"); if (navEl) navEl.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { document.body.dataset.tab = b.dataset.k; if (b.dataset.k !== "of" && UI.fs) { UI.fs = false; document.body.classList.remove("of-fs") } } });
-window.TG2OFUI = { D, UI, PREF, S, show, asset, start, stop, render, session, stat: () => { const s = S(); return { on: D.on, sym: D.sym, pub: D.stP, mkt: D.stM, book: s && s.book.state, known: s && s.book.known, bookStats: s && s.book.stats, levels: s && [s.book.b.size, s.book.a.size], trades: s && s.trades.n, dups: s && s.trades.dups, missing: s && s.trades.missing, gaps: s && s.gaps.slice(-8), liqs: s && s.liqs.list.length, heat: s && s.heat && { n: s.heat.n, ok: s.heat.ok.reduce((a, x) => a + x, 0) }, step: s && s.step, msgs: D.msgs, bytes: D.bytes, parseMs: Math.round(D.parseMs), snaps: D.snaps, lagMs: D.lagMs, renderMs: UI.renderMs, rejected: s && s.rejected, err: D.err.slice(-6) } } };
+window.TG2OFUI = { D, UI, PREF, S, inc: { cvdSeries, candlesInc, bubblesInc, profileInc }, show, asset, start, stop, render, session, stat: () => { const s = S(); return { on: D.on, sym: D.sym, pub: D.stP, mkt: D.stM, book: s && s.book.state, known: s && s.book.known, bookStats: s && s.book.stats, levels: s && [s.book.b.size, s.book.a.size], trades: s && s.trades.n, dups: s && s.trades.dups, missing: s && s.trades.missing, gaps: s && s.gaps.slice(-8), liqs: s && s.liqs.list.length, heat: s && s.heat && { n: s.heat.n, ok: s.heat.ok.reduce((a, x) => a + x, 0) }, step: s && s.step, msgs: D.msgs, bytes: D.bytes, parseMs: Math.round(D.parseMs), snaps: D.snaps, lagMs: D.lagMs, renderMs: UI.renderMs, rejected: s && s.rejected, err: D.err.slice(-6) } } };
 })();
