@@ -108,6 +108,7 @@ table.ldTb tr.ldSep td{position:static;background:#0a0f1a;color:#9fb0c9;font:700
 <div class="card"><div class="h" id="exh">Σκιώδης εκτέλεση 4H · post-only (προσομοίωση)</div><div id="exec"><p class="mut sm">Φόρτωση…</p></div></div>
 <p class="sm mut">Πειραματικό εργαλείο για προσωπική χρήση. Πιθανότητες από μοντέλο, όχι βεβαιότητες. Στόχος/stop = ±1 ATR, λήξη μετά από Ν κεριά. Κόστη 8 bp ανά trade στα «καθαρά».</p>
 </div></div>
+<script src="tgnet.js?v=1"></script>
 <script src="features.js?v=3"></script>
 <script>
 const SYMS=["AAVEUSDT","ADAUSDT","AVAXUSDT","BCHUSDT","BNBUSDT","BTCUSDT","DOGEUSDT","DOTUSDT","ETHUSDT","HYPEUSDT","LINKUSDT","LTCUSDT","NEARUSDT","PUMPUSDT","RUNEUSDT","SOLUSDT","SUIUSDT","TONUSDT","TRXUSDT","XAUUSDT","XMRUSDT","XRPUSDT","ZECUSDT"];
@@ -434,8 +435,8 @@ async function fetchAll(){
     const c4=k4.filter(x=>+x[6]<now);let tr=[];for(let i=1;i<c4.length;i++){const h=+c4[i][2],l=+c4[i][3],p=+c4[i-1][4];tr.push(Math.max(h-l,Math.abs(h-p),Math.abs(l-p)))}
     D[s]={k:new Map(k5.filter(x=>+x[6]<now).map(x=>[+x[0],x])),oi:new Map(oi.map(x=>[+x.timestamp,+x.sumOpenInterestValue])),tp:new Map(tp.map(x=>[+x.timestamp,+x.longAccount])),gl:new Map(gl.map(x=>[+x.timestamp,+x.longAccount])),atr4:tr.slice(-14).reduce((a,b)=>a+b,0)/Math.max(1,Math.min(14,tr.length))}});
   const T=[...D.BTCUSDT.k.keys()].sort((a,b)=>a-b);const g=(m,t)=>{const v=m.get(t+3e5)??m.get(t);return v===undefined?NaN:v};
-  // ρευστοποιήσεις ($) ανά 5′ από το ζωντανό feed της σελίδας (window.LIQ), αν υπάρχει
-  const LQ=Array.isArray(window.LIQ)?window.LIQ:[];const t0=T[0],nT=T.length;const lqIdx={};
+  // ρευστοποιήσεις ($) ανά 5′ από το ζωντανό feed της σελίδας (μεταβλητή LIQ· 21/12: πριν διαβαζόταν το window.LIQ, που δεν υπήρχε)
+  const LQ=(typeof LIQ!=="undefined"&&Array.isArray(LIQ))?LIQ:[];const t0=T[0],nT=T.length;const lqIdx={};
   for(const x of LQ){const k=Math.floor((x.t-t0)/3e5);if(k<0||k>=nT||!D[x.s])continue;const a=lqIdx[x.s]||(lqIdx[x.s]={L:new Float64Array(nT),S:new Float64Array(nT)});a[x.side==="L"?"L":"S"][k]+=x.v}
   window.__lqHas=LQ.length>0;
   const out={};for(const s of LSYMS){const d=D[s];if(!d)continue;const K=t=>d.k.get(t);
@@ -488,7 +489,7 @@ function render(D,out,at){
       return pre+`<tr class="st-${x.st}"><td>${DOT[x.st]} <b>${LNAME[s]||s.replace("USDT","")}</b></td><td style="text-align:left">${spark(cs,96,22,x.r30>0?'#22c55e':'#ef4444')}</td><td style="text-align:left">${spark(os,96,22,fin(x.dO)&&x.dO>0?'#3b82f6':'#8592a6')}</td><td class="${x.r30>0?'up':x.r30<0?'dn':''}"><b>${pc(x.r30)}</b></td><td class="${x.dO>0?'up':x.dO<0?'dn':''}"><b>${pc(x.dO)}</b></td><td class="${x.tk>1.1?'up':x.tk<0.9?'dn':''}">${fin(x.tk)?x.tk.toFixed(2):'—'}</td><td>${arrow(x.top4)} ${pctTxt(s,'top',d.top[j_])}</td><td>${arrow(x.ret4,true)} ${pctTxt(s,'ret',d.ret[j_])}</td><td class="sm">${window.__lqHas?`<span class="dn">${usd(x.lqL)}</span>/<span class="up">${usd(x.lqS)}</span>`:'<span class="mut">—</span>'}</td><td style="text-align:left">${x.st==="none"?'<span class="mut">·</span>':`<span class="ldChip ${CH[cl]||"c-mut"}">${w0}</span>`}</td></tr>`}).join("")+"</tbody></table>";
   const cnt={};for(const [s,x] of rows)if(!x.ex)cnt[x.st]=(cnt[x.st]||0)+1;const absN=(cnt.absorb||0)+(cnt.absorbliq||0)+(cnt.transfer||0);
   const kp=(t,v,c,z)=>`<div class="ldF${z?" z":""}"><div class="t">${t}</div><div class="v ${c||""}">${v}</div></div>`;
-  el("ldK").className="ldKp";el("ldK").innerHTML=kp("↑ Φορτώνουν",cnt.load||0,"up",!cnt.load)+kp("⏸ Απορρόφηση",absN,"wa",!absN)+kp("↓ Ρευστοποίηση",cnt.liq||0,"dn",!cnt.liq)+kp("⚡ Shorts ανοίγουν",cnt.shorts||0,"wa",!cnt.shorts)+kp("↑ Κάλυψη",cnt.cover||0,"",!cnt.cover)+kp("OI αγοράς 30′",pc(m.moi),m.moi>0?"up":m.moi<0?"dn":"")+kp("Αγοραστές / πωλητές",fin(m.tk)?m.tk.toFixed(2):"—",m.tk>1.05?"up":m.tk<0.95?"dn":"")+kp("Έχει τρέξει 4ω",(fin(m.ext)?m.ext.toFixed(2):"—")+' <span class="sm mut">ATR</span>')+(window.__lqHas?"":'<div class="sm mut" style="grid-column:1/-1">ρευστοποιήσεις: χωρίς δεδομένα ακόμα (γεμίζουν όσο η σελίδα είναι ανοιχτή)</div>');
+  el("ldK").className="ldKp";el("ldK").innerHTML=kp("↑ Φορτώνουν",cnt.load||0,"up",!cnt.load)+kp("⏸ Απορρόφηση",absN,"wa",!absN)+kp("↓ Ρευστοποίηση",cnt.liq||0,"dn",!cnt.liq)+kp("⚡ Shorts ανοίγουν",cnt.shorts||0,"wa",!cnt.shorts)+kp("↑ Κάλυψη",cnt.cover||0,"",!cnt.cover)+kp("OI αγοράς 30′",pc(m.moi),m.moi>0?"up":m.moi<0?"dn":"")+kp("Αγοραστές / πωλητές",fin(m.tk)?m.tk.toFixed(2):"—",m.tk>1.05?"up":m.tk<0.95?"dn":"")+kp("Έχει τρέξει 4ω",(fin(m.ext)?m.ext.toFixed(2):"—")+' <span class="sm mut">ATR</span>')+(window.__lqHas?'<div class="sm mut" style="grid-column:1/-1">ρευστοποιήσεις: <b>μερικά δεδομένα</b> — δείγμα της Binance και μόνο για όσο ήταν ανοιχτή η σελίδα. Αλλάζουν μόνο τις ετικέτες «απορρόφηση», όχι τα σήματα.</div>':'<div class="sm mut" style="grid-column:1/-1">ρευστοποιήσεις: χωρίς δεδομένα ακόμα (γεμίζουν όσο η σελίδα είναι ανοιχτή)</div>');
   // --- ημερολόγιο ---
   const btc=D.BTCUSDT.c[j];for(const e of ev){if(e.type==="watch"&&e.w==="ασθενές")continue;const key=e.type+e.dir+e.t;if(!LOG.find(x=>x.key===key))LOG.unshift({key,ts:e.t+3e5,dir:e.dir,type:e.type,t:e.label,px:e.px})}
   LOG.sort((a,b)=>b.ts-a.ts);LOG=LOG.slice(0,300);
@@ -511,7 +512,7 @@ boot();
 <script src="tgmix.js?v=3"></script>
 <script src="tgintel.js?v=14"></script>
 <script src="tgmtf.js?v=2"></script>
-<script src="tgrt.js?v=8"></script>
+<script src="tgrt.js?v=9"></script>
 <script src="tgof.js?v=1"></script><script>/* Classic | V2 Beta επιλογέας — δεν αγγίζει τίποτα άλλο της Classic */
 (function(){/* Προστασία κωδικού: σε δοκιμαστικό/κοινόχρηστο domain (όχι *.github.io, όχι localhost) το πεδίο κωδικού κλειδώνει — ο κωδικός δεν γράφεται ποτέ εκεί */
 var h=location.hostname;if(/(^|\.)github\.io$/.test(h)||h==="localhost"||h==="127.0.0.1")return;var pw=document.getElementById("pw"),u=document.getElementById("unlock"),m=document.getElementById("gmsg");

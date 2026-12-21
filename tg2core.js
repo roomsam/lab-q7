@@ -8,7 +8,7 @@
 const FAPI = "https://fapi.binance.com", SAPI = "https://api.binance.com", WSB = "wss://fstream.binance.com/market/ws/";
 const ASSETS = { BTC: { s: "BTCUSDT", spot: "BTCUSDT", dec: 0 }, ETH: { s: "ETHUSDT", spot: "ETHUSDT", dec: 2 }, SOL: { s: "SOLUSDT", spot: "SOLUSDT", dec: 2 }, GOLD: { s: "XAUUSDT", spot: null, dec: 1 } };
 const D1 = 864e5, fin = Number.isFinite;
-const C = { asset: "BTC", raw: {}, at: {}, err: [], ws: null, wsState: "init", wsLast: 0, priceAt: 0, pauseUntil: 0, timers: [], hiddenAt: 0, listeners: [], reqs: 0, fails: 0, version: "v2-t2300-2026-12-20" };
+const C = { asset: "BTC", raw: {}, at: {}, err: [], ws: null, wsState: "init", wsLast: 0, priceAt: 0, pauseUntil: 0, timers: [], hiddenAt: 0, listeners: [], reqs: 0, fails: 0, version: "v2-final-2026-12-21b" };
 const log = (m) => { C.err.push({ t: Date.now(), m: String(m).slice(0, 160) }); if (C.err.length > 30) C.err.shift() };
 
 async function get(url) {
