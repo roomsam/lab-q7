@@ -17,7 +17,7 @@ const CFG = Object.assign({
   limS: 6000,            // βάρος/λεπτό spot api
   fdLim: 1000, fdWin: 300e3,       // /futures/data/*: 1000 αιτήματα / 5′ ανά endpoint (τεκμηρίωση Binance)
   frLim: 500, frBigLim: 100,       // fundingRate: limit ≤200 → 500/5′ · limit >200 → 100/5′ (τεκμηρίωση Binance)
-  headroom: 150,         // βάρος που μένει πάντα ελεύθερο για τα δεδομένα πραγματικού χρόνου (το ιστορικό δεν το χρησιμοποιεί)
+  headroom: 150, fdHeadroom: 80,         // βάρος που μένει πάντα ελεύθερο για τα δεδομένα πραγματικού χρόνου (το ιστορικό δεν το χρησιμοποιεί)
   maxInFlight: 8, timeoutMs: 25000,
   fdTtl: 30e3,           // ίδιο ακριβώς αίτημα /futures/data μέσα σε 30″ → ίδια απάντηση (οι σειρές αυτές έχουν βήμα ≥5′)
   fullEvery: 24 * 36e5,  // πλήρης ανανέωση κάθε σειράς της cache το πολύ ανά 24 ώρες
@@ -45,7 +45,8 @@ function classify(u) {
   if (p.startsWith("/futures/data/")) {
     const ep = p.slice(14);
     B.push({ id: "fd:" + ep, cost: 1, cap: Math.floor(CFG.fdLim * CFG.share) - 5, win: CFG.fdWin });
-    return { w: 0, B, pri: 1, kind: "fd" };
+    // μεγάλες σειρές (limit > 30: ιστορικό για μοντέλα/Φόρτωμα) = ιστορικό: περιμένουν και αφήνουν πάντα περιθώριο για τα μικρά, τρέχοντα αιτήματα (π.χ. το τελευταίο σημείο OI 5′)
+    return { w: 0, B, pri: (lim || 30) > 30 ? 2 : 1, kind: "fd" };
   }
   let w = 5, pri = 1, kind = "other";
   if (/[kK]lines$/.test(p)) { const L = lim || 500; w = L < 100 ? 1 : L < 500 ? 2 : L <= 1000 ? 5 : 10; kind = "klines"; pri = q.get("startTime") || L >= 500 ? 2 : 0 }
@@ -77,7 +78,7 @@ const usedIn = (L, id) => (L[id] || []).reduce((s, e) => s + e[1], 0);
 function tryReserve(c, now) {
   const L = ledRead(now); let wait = 0, blk = null;
   for (const b of c.B) {
-    const cap = Math.max(b.cost, b.cap - (b.id === "w" && c.pri === 2 ? CFG.headroom : 0)), used = usedIn(L, b.id);
+    const cap = Math.max(b.cost, b.cap - (c.pri === 2 ? (b.id === "w" ? CFG.headroom : b.id.startsWith("fd:") ? CFG.fdHeadroom : 0) : 0)), used = usedIn(L, b.id);
     if (used + b.cost <= cap) continue;
     let free = 0, w = 1000; for (const e of (L[b.id] || [])) { free += e[1]; if (used - free + b.cost <= cap) { w = e[0] + b.win - now + 30; break } }
     if (w > wait) { wait = w; blk = b.id }

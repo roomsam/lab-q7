@@ -474,3 +474,14 @@ body[data-tab=of] header .meta,body[data-tab=of] #event{display:none!important}
 body[data-tab=of] #p-of .sec{margin-top:8px}body[data-tab=of] #p-of .h small{display:none}body[data-tab=of] #p-of .h h2{font-size:18px}
 body[data-tab=of] .ofwrap{height:calc(100dvh - 400px);min-height:320px}body[data-tab=of] .ofwrap.sub{height:104px;min-height:0}
 .oflay .sp{display:none}.oflay label{font-size:11px}.ofbar{gap:6px}.ofst span{font-size:11px}}
+
+/* Order Flow: παράθυρο λεπτομερειών, υπόμνημα */
+.ofinfo{pointer-events:auto;right:auto;max-width:min(430px,calc(100% - 16px));padding:10px 34px 10px 12px;background:rgba(6,8,14,.95);font-size:12.5px;line-height:1.4;z-index:5;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+.ofinfo .t{display:block;font-size:13.5px;color:#fff;margin-bottom:5px}.ofinfo table{border-collapse:collapse;width:100%}.ofinfo td{padding:2.5px 0;vertical-align:top;color:#e4ecf5}.ofinfo td:first-child{color:var(--mut);padding-right:10px;white-space:normal;width:44%}
+#ofInfoX{position:absolute;right:4px;top:4px;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:700 13px var(--ff);cursor:pointer}
+.ofhint{margin:6px 2px 0;font:500 11.5px/1.4 var(--ff);color:var(--mut)}
+#ofLeg h4{margin:12px 0 4px;font:700 12.5px var(--ff);color:var(--vi2);letter-spacing:.03em}.lg{display:flex;gap:10px;align-items:flex-start;padding:5px 0;border-top:1px solid var(--line2)}.lg>div{flex:1}
+.lgi{flex:none;width:46px;display:flex;gap:2px;align-items:center;justify-content:center;min-height:20px}.lgbar{display:block;width:44px;height:12px;border-radius:2px;background:linear-gradient(90deg,#05070b,rgba(var(--a1r),.35) 55%,var(--vi2) 90%,#fff0be)}
+.lgc{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:800 11px var(--ff);font-style:normal;color:#101018}.lgc.a{background:#ffc85a}.lgc.e{background:#c8aaff}.lgfp{font:600 11px ui-monospace,Menlo,monospace;color:#e4ecf5;white-space:nowrap}
+body.of-fs .ofinfo{z-index:74}
+.ofinfo table{table-layout:fixed;width:100%!important;font:500 12.5px/1.4 var(--ff)!important;margin:0}.ofinfo td{font:500 12.5px/1.4 var(--ff)!important;text-align:left!important;border:0!important;padding:2.5px 0!important;white-space:normal!important;word-break:break-word}.ofinfo td:first-child{width:40%}

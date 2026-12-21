@@ -276,7 +276,7 @@ body.noanim #wave{display:none}
 .skel{height:14px;border-radius:7px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.09),rgba(255,255,255,.04));background-size:200% 100%;animation:sk 1.4s infinite}
 @keyframes sk{to{background-position:-200% 0}}
 </style>
-<link rel="stylesheet" href="tg2t.css?v=4">
+<link rel="stylesheet" href="tg2t.css?v=5">
 </head>
 <body>
 <div class="app">
@@ -403,9 +403,9 @@ body.noanim #wave{display:none}
 <div class="sheet" id="rsheet"><div class="grab"></div><div class="evr" id="evr"></div><div id="rfull" style="padding:6px 2px 4px;font-size:14.5px;color:#d6d8ef"></div></div>
 <div class="sheet" id="dsheet"><div class="grab"></div><h3>Διαγνωστικό snapshot</h3><div class="cap">Χωρίς κωδικούς, keys ή προσωπικά στοιχεία. Αντέγραψέ το και στείλ' το μου.</div><textarea id="diagTxt" readonly></textarea><button class="cbtn" id="diagCopy">Αντιγραφή</button></div>
 
-<script src="tgnet.js?v=1"></script>
-<script src="tg2calc.js?v=4"></script>
-<script src="tg2core.js?v=13"></script>
+<script src="tgnet.js?v=2"></script>
+<script src="tg2calc.js?v=5"></script>
+<script src="tg2core.js?v=14"></script>
 <script src="tgintel.js?v=14"></script>
 <script src="tgmtf.js?v=2"></script>
 <script src="tgrt.js?v=9"></script>
@@ -413,8 +413,8 @@ body.noanim #wave{display:none}
 <script src="tgload.js?v=28"></script>
 <script src="tg2load.js?v=2"></script>
 <script src="tg2an.js?v=2"></script>
-<script src="tg2of.js?v=1"></script>
-<script src="tg2ofui.js?v=1"></script>
+<script src="tg2of.js?v=2"></script>
+<script src="tg2ofui.js?v=2"></script>
 <script>
 "use strict";
 window.__tg2boot = 1;
@@ -556,7 +556,7 @@ function flow() {
   // διαχωρισμός καθυστέρησης ΠΗΓΗΣ από καθυστέρηση ΕΦΑΡΜΟΓΗΣ
   const kE = X.kEnd, hE = X.oiHistLast, appAge = CORE.ageOf("oih");
   let why = `Κεριά 5′ κλεισμένα έως ${hm(kE)} · επίσημο OI 5′ της Binance έως ${hm(hE)}`;
-  if (hE < kE) why += ` — <b class="wa">η πηγή δεν έχει δημοσιεύσει ακόμα το ${hm(kE)}</b> (το δημοσιεύει με καθυστέρηση${fin(X.srcLag) ? `· το προηγούμενο ήρθε ${Math.round(X.srcLag / 1e3)}″ μετά το όριο` : ""})`;
+  if (hE < kE) why += ` — <b class="wa">η πηγή δεν έχει δημοσιεύσει ακόμα το ${hm(kE)}</b> (το δημοσιεύει με καθυστέρηση${fin(X.srcLag) ? `· το προηγούμενο δημοσιεύτηκε ${fin(X.srcLagMin) ? `μεταξύ ${Math.round(X.srcLagMin / 1e3)}″ και ` : "έως "}${Math.round(X.srcLag / 1e3)}″ μετά το όριο` : ""})`;
   why += f.prov ? `. Το ΔOI έως ${hm(f.end)} βγαίνει από <b>στιγμιότυπο του ζωντανού OI στο όριο</b> (σημειώνεται ~) και αντικαθίσταται μόλις έρθει το επίσημο.` : hE < kE ? `. Η ροή μένει στο ${hm(f.end)} για να έχουν τιμή, delta και OI το ίδιο όριο.` : ".";
   $("flowCap").innerHTML = `${why}<br>Εφαρμογή: τελευταίος έλεγχος πηγής OI πριν ${agoTxt(appAge)} · ΔOI σε ποσότητα (νομίσματα) · Delta = επιθετικές αγορές − πωλήσεις (USDT)`;
   const e = X.ev, rd = X.read; $("rpt").innerHTML = `${rd.title} <small>· 1ω</small>`; $("rsub").textContent = rd.short || "";
@@ -612,11 +612,13 @@ function oi() {
 }
 
 /* ---------------- επίπεδα ---------------- */
+const LOPEN = new Set();
 function ladder() {
   if (!X.top) { $("ladder").innerHTML = `<div class="load">Αναμονή δεδομένων…</div>`; return }
   const col = { liq: "var(--coral)", vp: "var(--amb)", tech: "var(--in)", book: "var(--mint)" }, all = [...X.top.up, ...X.top.dn], mxs = Math.max(...all.map(m => m.score), 1);
   const st = m => m.acc && (!m.sweep || m.acc.t > m.sweep.t) ? `<span class="flag ${m.side > 0 ? "up" : "dn"}">acceptance ${hm(m.acc.t)}</span>` : m.sweep ? `<span class="flag vi">sweep ${hm(m.sweep.t)}</span>` : "";
-  const row = m => `<div class="lrow"><div class="p n">${P(m.p)}</div><div class="meter"><i style="width:${Math.max(8, m.score / mxs * 100)}%;background:${col[m.kind]}"></i></div><div class="why" style="color:${col[m.kind]}">${m.labs[0]}${m.conv ? `<span class="flag mu" title="σύγκλιση επιπέδων">+${m.conv.n - 1}</span>` : ""}${st(m)}</div>
+  // ποια επίπεδα έχει ανοίξει ο χρήστης (κλειδί: ετικέτα + τιμή)· η λίστα ξαναχτίζεται σε κάθε νέα τιμή, οπότε η κατάσταση «ανοιχτό» κρατιέται εκτός DOM
+  const lk = m => m.labs[0] + "|" + P(m.p), row = m => `<div class="lrow${LOPEN.has(A + "|" + lk(m)) ? " open" : ""}" data-lk="${lk(m).replace(/"/g, "&quot;")}"><div class="p n">${P(m.p)}</div><div class="meter"><i style="width:${Math.max(8, m.score / mxs * 100)}%;background:${col[m.kind]}"></i></div><div class="why" style="color:${col[m.kind]}">${m.labs[0]}${m.conv ? `<span class="flag mu" title="σύγκλιση επιπέδων">+${m.conv.n - 1}</span>` : ""}${st(m)}</div>
     <div class="sm">${pct(m.pct)} · ${m.dist > 0 ? "+" : ""}${m.dist.toFixed(2)} ATR(1H) · ${m.src && m.src.length > 1 ? m.src.map(q => `${q.lab} ${P(q.p)}`).join(" + ") : m.labs.join(" + ")}${m.conv ? ` · <b>Ζώνη σύγκλισης ${P(m.conv.lo)}–${P(m.conv.hi)}</b> (${m.conv.n} επίπεδα· η τιμή της γραμμής είναι του ${m.labs[0]})` : ""}${m.kind === "book" ? ` · ${usd(m.q * m.p).replace("+", "")} ορατά τώρα — δυναμικό, μπορεί να αποσυρθεί` : ` · αντιδράσεις 3 ημ.: ${m.react || 0} · ${m.sweep ? `sweep ${hm(m.sweep.t)} (φιτίλι ${P(m.sweep.x)})` : "χωρίς sweep 24ω"} · ${m.acc ? `acceptance ${hm(m.acc.t)}` : "χωρίς acceptance 24ω"}`}<br>Βαθμός ${m.score.toFixed(1)} · πηγές: ${[...m.kinds].join(", ")}</div></div>`;
   $("ladder").innerHTML = X.top.up.map(row).join("") + `<div class="lrow now"><div class="p n" id="nowPx">${P(X.last)}</div><div class="meter"><i style="width:44%;background:linear-gradient(90deg,var(--in),var(--vi2))"></i></div><div class="why vi">Τώρα</div></div>` + X.top.dn.map(row).join("");
 }
@@ -762,7 +764,7 @@ $("oiN").innerHTML = [6, 12, 24, 48].map(n => `<button data-n="${n}" class="${n 
 $("oiMore").onclick = () => { const o = $("oidet").classList.toggle("open"); $("oiMore").textContent = o ? "− λιγότερα" : "Αναλυτικά" };
 $("oiN").onclick = e => { const b = e.target.closest("button"); if (!b) return; OIN = +b.dataset.n; [...$("oiN").children].forEach(x => x.classList.toggle("on", x === b)); if (X) oi() };
 $("tl").onclick = e => { const b = e.target.closest("button"); if (!b || !X) return; SES = +b.dataset.i; sessUI() };
-$("ladder").onclick = e => { const r = e.target.closest(".lrow:not(.now)"); if (r) r.classList.toggle("open") };
+$("ladder").onclick = e => { const r = e.target.closest(".lrow:not(.now)"); if (!r) return; const k = A + "|" + r.dataset.lk; if (LOPEN.has(k)) LOPEN.delete(k); else LOPEN.add(k); r.classList.toggle("open", LOPEN.has(k)) };
 $("nav").insertAdjacentHTML("beforeend", PAGES.map(([k, t], i) => `<button data-k="${k}" class="${i ? "" : "on"}">${ICON[k]}${t}</button>`).join(""));
 $("nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; const bs = [...$("nav").querySelectorAll("button")]; bs.forEach(x => x.classList.toggle("on", x === b)); $("nglow").style.transform = `translateX(${bs.indexOf(b) * 100}%)`; PAGES.forEach(([k, , id]) => $(id).classList.toggle("on", k === b.dataset.k)); scrollTo({ top: 0, behavior: "smooth" }); try { radarUI(); if (b.dataset.k === "radar") { radarSet(); loadUI() } if (b.dataset.k === "an") anUI(); if (b.dataset.k === "of" && window.TG2OFUI) TG2OFUI.show() } catch (e) { } };
 /* ---------------- Ρυθμίσεις Radar (κοινές με Classic) · Φόρτωμα · Analytics ---------------- */
@@ -796,7 +798,7 @@ function diag() {
     dataAge: Object.fromEntries(["m1", "m5", "m15", "h1", "h4", "d1", "oih", "oi", "prem", "depth", "m1y", "s5"].map(k => [k, ag(k)])),
     radar: window.TG2R ? { selected: CORE.ASSETS[A].s, coreReady: !!CORE.C.ready, ready: window.TG2R.R.ready, agree: window.TG2R.agree(), stream: window.TGRT && window.TGRT.RT.sym, changes: window.TG2R.R.resets, load_ms: window.TG2R.R.loadMs, ok: window.TG2R.R.ok, why: window.TG2R.R.why, leader: window.TG2R.leader(), sym: window.TG2R.R.sym, steps: window.TG2R.R.steps, lastStep_s: window.TG2R.R.t ? Math.round((Date.now() - window.TG2R.R.t) / 1e3) : null, setups: window.TG2R.setups().map(x => `${x.ver || 'SM-1'} ${x.dir > 0 ? 'L' : 'S'} ${x.st}`), err: window.TG2R.R.err } : null,
     integrity: X ? X.H : null,
-    oiLag: X ? { klinesClosedTo: hm(X.kEnd), binanceOiHistTo: hm(X.oiHistLast), flowTo: X.flow ? hm(X.flow.end) : null, flowProvisional: !!(X.flow && X.flow.prov), sourceLagLast_s: fin(X.srcLag) ? Math.round(X.srcLag / 1e3) : null, appLastCheck_s: Math.round(CORE.ageOf("oih") / 1e3), snapshots: Object.keys(CORE.raw().oiSnap || {}).length } : null };
+    oiLag: X ? { klinesClosedTo: hm(X.kEnd), binanceOiHistTo: hm(X.oiHistLast), flowTo: X.flow ? hm(X.flow.end) : null, flowProvisional: !!(X.flow && X.flow.prov), sourceLagLast_s: fin(X.srcLag) ? Math.round(X.srcLag / 1e3) : null, sourceLagLowerBound_s: fin(X.srcLagMin) ? Math.round(X.srcLagMin / 1e3) : null, appLastCheck_s: Math.round(CORE.ageOf("oih") / 1e3), snapshots: Object.keys(CORE.raw().oiSnap || {}).length } : null };
   if (X) Object.assign(snap, { price: X.last, chg24: X.chg24, funding: X.funding, atr1h: X.A && +X.A.toFixed(4),
     structure: Object.fromEntries(Object.entries(X.st).map(([k, s]) => [k, s.ok ? `${s.lab} · ${s.sub} · BOS ${s.bos ? (s.bos.dir > 0 ? "↑" : "↓") + s.bos.p : "—"} · inv ${s.inv ? s.inv.side + s.inv.p : "—"} · n=${s.n}` : s.why])),
     momentum: X.mom && X.mom.lab, state: (X.state.chips || []).map(c => c.t + (c.d ? " (" + c.d + ")" : "")),

@@ -8,7 +8,7 @@
 const FAPI = "https://fapi.binance.com", SAPI = "https://api.binance.com", WSB = "wss://fstream.binance.com/market/ws/";
 const ASSETS = { BTC: { s: "BTCUSDT", spot: "BTCUSDT", dec: 0 }, ETH: { s: "ETHUSDT", spot: "ETHUSDT", dec: 2 }, SOL: { s: "SOLUSDT", spot: "SOLUSDT", dec: 2 }, GOLD: { s: "XAUUSDT", spot: null, dec: 1 } };
 const D1 = 864e5, fin = Number.isFinite;
-const C = { asset: "BTC", raw: {}, at: {}, err: [], ws: null, wsState: "init", wsLast: 0, priceAt: 0, pauseUntil: 0, timers: [], hiddenAt: 0, listeners: [], reqs: 0, fails: 0, version: "v2-orderflow-dev-2026-12-21" };
+const C = { asset: "BTC", raw: {}, at: {}, err: [], ws: null, wsState: "init", wsLast: 0, priceAt: 0, pauseUntil: 0, timers: [], hiddenAt: 0, listeners: [], reqs: 0, fails: 0, version: "v2-flow-beta-2026-12-21" };
 const log = (m) => { C.err.push({ t: Date.now(), m: String(m).slice(0, 160) }); if (C.err.length > 30) C.err.shift() };
 
 async function get(url) {
@@ -25,7 +25,12 @@ async function get(url) {
 function R(a) { a = a || C.asset; return C.raw[a] = C.raw[a] || {} }
 function mergeK(key, rows, a) { const r = R(a), m = new Map((r[key] || []).map(x => [+x[0], x])); for (const x of rows) m.set(+x[0], x); const keep = { m1: 1500, m5: 700, m15: 450, h1: 520, h4: 520, d1: 320, s5: 700 }[key] || 800;
   r[key] = [...m.values()].sort((a, b) => a[0] - b[0]).slice(-keep) }
-function mergeOI(rows, a) { const r = R(a); r.oiSeen = r.oiSeen || {}; for (const x of rows) if (!r.oiSeen[+x.timestamp]) r.oiSeen[+x.timestamp] = (r.oih && r.oih.length) ? Date.now() : 0;   // πότε ΠΡΩΤΟΕΙΔΑΜΕ κάθε σημείο (0 = υπήρχε ήδη στην αρχική φόρτωση)
+/* Πότε ΠΡΩΤΟΕΙΔΑΜΕ κάθε επίσημο σημείο OI. Η «καθυστέρηση της πηγής» μετριέται ΜΟΝΟ όταν είχαμε ήδη ρωτήσει την πηγή μετά το όριο του σημείου και δεν το είχε
+   (τότε ξέρουμε ότι δημοσιεύτηκε ανάμεσα στον προηγούμενο και σε αυτόν τον έλεγχο). Αν δεν είχαμε ρωτήσει στο μεταξύ (σελίδα στο παρασκήνιο, αναμονή ορίου,
+   αποτυχημένο αίτημα), η διαφορά είναι ΔΙΚΗ ΜΑΣ απουσία και δεν αποδίδεται στην πηγή: 0 = άγνωστο. */
+function mergeOI(rows, a) { const r = R(a), now = Date.now(), prev = r.oihCheck || 0; r.oiSeen = r.oiSeen || {}; r.oiSeenLo = r.oiSeenLo || {};
+  for (const x of rows) { const ts = +x.timestamp; if (r.oiSeen[ts] !== undefined) continue; if (r.oih && r.oih.length && prev > ts) { r.oiSeen[ts] = now; r.oiSeenLo[ts] = prev } else r.oiSeen[ts] = 0 }
+  r.oihCheck = now; { const kk = Object.keys(r.oiSeenLo); if (kk.length > 600) for (const k of kk.slice(0, kk.length - 600)) delete r.oiSeenLo[k] }
   const m = new Map((r.oih || []).map(x => [+x.timestamp, x])); for (const x of rows) m.set(+x.timestamp, x); const ks = Object.keys(r.oiSeen); if (ks.length > 600) for (const k of ks.slice(0, ks.length - 600)) delete r.oiSeen[k]; r.oih = [...m.values()].sort((a, b) => a.timestamp - b.timestamp).slice(-520) }
 const mark = (k, a) => { C.at[(a || C.asset) + ":" + k] = Date.now() };
 const ageOf = (k) => { const t = C.at[C.asset + ":" + k]; return t ? Date.now() - t : Infinity };
@@ -40,7 +45,9 @@ function armSnap() { clearTimeout(snapTimer); const now = Date.now(), nb = Math.
   snapTimer = setTimeout(async () => { const a = C.asset; if (!document.hidden) { try { const o = await get(`${FAPI}/fapi/v1/openInterest?symbol=${ASSETS[a].s}`); R(a).oi = o; mark("oi", a); snapOI(a, o);
       mergeK("m5", await get(`${FAPI}/fapi/v1/klines?symbol=${ASSETS[a].s}&interval=5m&limit=3`), a); mark("m5", a); emit("data") } catch (e) { log("snap: " + e.message) }
       // το επίσημο σημείο 5′ της πηγής βγαίνει συνήθως σε λίγα δευτερόλεπτα: το ζητάμε στα +7″ με μοναδικό αίτημα (endTime)
-      setTimeout(async () => { if (document.hidden || C.asset !== a) return; try { mergeOI(await get(`${FAPI}/futures/data/openInterestHist?symbol=${ASSETS[a].s}&period=5m&limit=6&endTime=${Date.now()}`), a); mark("oih", a); emit("data") } catch (e) { log("oih+7: " + e.message) } }, 6000) }
+      setTimeout(async () => { if (document.hidden || C.asset !== a) return; try { mergeOI(await get(`${FAPI}/futures/data/openInterestHist?symbol=${ASSETS[a].s}&period=5m&limit=6&endTime=${Date.now()}`), a); mark("oih", a); emit("data") } catch (e) { log("oih+7: " + e.message) }
+        const bnd = Math.floor(Date.now() / 3e5) * 3e5, oh = R(a).oih || [], have = oh.length && +oh[oh.length - 1].timestamp >= bnd;
+        if (!have) setTimeout(async () => { if (document.hidden || C.asset !== a) return; try { mergeOI(await get(`${FAPI}/futures/data/openInterestHist?symbol=${ASSETS[a].s}&period=5m&limit=6&endTime=${Date.now()}`), a); mark("oih", a); emit("data") } catch (e) { log("oih+13: " + e.message) } }, 6000) }, 6000) }
     armSnap() }, nb - now + 900) }
 // ---- φόρτωση: full (αρχικά / μετά από background) και incremental ----
 async function job(k, fn, a, ok) { a = a || C.asset; try { await fn(); mark(k, a); if (ok) ok[k] = 1 } catch (e) { C.fails++; log(k + ": " + e.message) } }

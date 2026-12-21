@@ -335,7 +335,7 @@ function assemble(R, now) {
   const SN = R.oiSnap || {}; for (const t of Object.keys(SN).map(Number).sort((u, v) => u - v)) { if (oim.has(t) || t <= X.oiHistLast) continue; const p0 = SN[t - M5], base = oim.get(t - M5);
     if (p0 && fin(p0.v) && p0.v > 0 && fin(base) && fin(SN[t].v)) { oim.set(t, base * SN[t].v / p0.v); X.oiProv.add(t) } }
   X.kEnd = X.b5c.length ? X.b5c[X.b5c.length - 1].t + M5 : 0;
-  const seen = R.oiSeen && R.oiSeen[X.oiHistLast]; X.srcLag = seen ? seen - X.oiHistLast : NaN;   // πόσο μετά το όριο δημοσίευσε η πηγή το τελευταίο επίσημο σημείο (μόνο αν το είδαμε να έρχεται)
+  const seen = R.oiSeen && R.oiSeen[X.oiHistLast], seenLo = R.oiSeenLo && R.oiSeenLo[X.oiHistLast]; X.srcLag = seen ? seen - X.oiHistLast : NaN; X.srcLagMin = seen && seenLo ? Math.max(0, seenLo - X.oiHistLast) : NaN;   // πόσο μετά το όριο δημοσίευσε η πηγή το τελευταίο επίσημο σημείο (μόνο αν το είδαμε να έρχεται)
   X.flow = flowTable(X.b5c, oim, s5 ? closed(s5, now) : null);
   if (X.flow) { X.oiRows = oi5(X.b5c, oim, X.flow.end, 48); X.oiBase = oiBaseline(X.b5c, oim, X.flow.end, 48);
     for (const r of X.flow.rows) r.prov = X.oiProv.has(r.st) || X.oiProv.has(r.end); for (const r of X.oiRows) r.prov = X.oiProv.has(r.t) || X.oiProv.has(r.t + M5); X.flow.prov = X.oiProv.has(X.flow.end) }
