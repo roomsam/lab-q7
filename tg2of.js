@@ -404,8 +404,12 @@ class Session {
   interrupt(t, why) { this.openGap("all", t, why); if (this.book.state === "live" || this.book.state === "await") { this.book.state = "gap"; this.book.why = why; this.book.buf = [] } }
   resume(t) { this.closeGap("all", t); this.trades.lastA = null }      // μετά από διακοπή τα ids δεν συγκρίνονται με πριν: το κενό έχει ήδη σημειωθεί ως «all»
   coverage(now) {
-    const first = this.trades.oldest(); let gapMs = 0; for (const g of this.gaps) if (g.kind !== "trades") gapMs += (g.to === null ? now : g.to) - g.from;
-    return { since: this.started, oldestTrade: first, gapMs, gaps: this.gaps.length, heatCols: this.heat ? this.heat.n : 0, heatOk: this.heat ? this.heat.ok.reduce((s, x) => s + x, 0) : 0 };
+    const first = this.trades.oldest();
+    // ένωση επικαλυπτόμενων κενών (π.χ. παρασκήνιο + στήλες που δεν γράφτηκαν): ο χρόνος δεν μετριέται δύο φορές
+    const iv = this.gaps.filter(g => g.kind !== "trades").map(g => [g.from, g.to === null ? now : g.to]).sort((a, b) => a[0] - b[0]), M = [];
+    for (const x of iv) { const l = M[M.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else M.push([x[0], x[1]]) }
+    let gapMs = 0; for (const x of M) gapMs += x[1] - x[0];
+    return { since: this.started, oldestTrade: first, gapMs, gapN: M.length, gaps: this.gaps.length, heatCols: this.heat ? this.heat.n : 0, heatOk: this.heat ? this.heat.ok.reduce((s, x) => s + x, 0) : 0 };
   }
 }
 
