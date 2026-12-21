@@ -331,8 +331,5 @@ function boot() {
   return true;
 }
 const iv = setInterval(() => { if (boot()) clearInterval(iv) }, 700);
-// ρυθμίσεις από τη V2: ίδιες ενέργειες με τα κουμπιά της Classic (ίδια κλειδιά, ίδιες τιμές)
-function setRR(v) { if (!RR_OPTS.includes(+v)) return USER_RR; USER_RR = +v; ls.set("tg.rt.minrr", USER_RR); try { if ($("inP2")) render(); window.dispatchEvent(new Event("tg-rr")) } catch (e) { } return USER_RR }
-function setNotify(on) { AL.enabled = !!on; ls.set("tg.rt.notify", AL.enabled); if (AL.enabled && "Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => { }); try { if ($("inP2")) render() } catch (e) { } return AL.enabled }
-window.TGRT = { FRESH, LEAD, lead, setRR, setNotify, stat: st, RR_OPTS, userRR: () => USER_RR, notifyOn: () => AL.enabled, FINAL, RT, SM, TG, step, flow, stream, clock, records, feed: (X, RD, RD2) => { CACHE.X = X; CACHE.RD = RD; CACHE.RD2 = RD2 || []; step(X, RD, RD2) }, NTF, _alert: alert };
+window.TGRT = { FRESH, LEAD, lead, userRR: () => USER_RR, notifyOn: () => AL.enabled, FINAL, RT, SM, TG, step, flow, stream, clock, records, feed: (X, RD, RD2) => { CACHE.X = X; CACHE.RD = RD; CACHE.RD2 = RD2 || []; step(X, RD, RD2) }, NTF, _alert: alert };
 })();

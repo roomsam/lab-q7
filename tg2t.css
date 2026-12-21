@@ -415,26 +415,3 @@ body[data-asset=SOL] nav button.on::before{width:96px;height:62px;border-radius:
 body.noanim .lgsh{display:none}
 @media (prefers-reduced-motion:reduce){.lgsh{display:none}}
 body.noanim::before,body.noanim::after{animation:none!important}
-
-/* ---------- Φόρτωμα · Analytics · ρυθμίσεις ---------- */
-.rset{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.rset b{font-size:15.5px}.rset .cap{margin-top:2px;max-width:460px}
-.tgl{font:700 13.5px var(--ff);padding:9px 16px;border-radius:4px;cursor:pointer;color:var(--mut);background:rgba(255,255,255,.03);border:1px solid var(--line)}
-.tgl.on{color:#fff;border-color:rgba(var(--a1r),.8);background:rgba(var(--a1r),.2);box-shadow:0 0 14px rgba(var(--a1r),.3)}
-body[data-asset=SOL] .tgl,body[data-asset=GOLD] .tgl{border-radius:99px}
-.ldst{font-size:19px;font-weight:800;letter-spacing:.2px;font-family:var(--ffd)}
-.ldhero.L::after,.ldhero.S::after,.ldhero.W::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;z-index:2}
-.ldhero.L::after{background:var(--mint);box-shadow:0 0 14px var(--mint)}.ldhero.S::after{background:var(--coral);box-shadow:0 0 14px var(--coral)}.ldhero.W::after{background:var(--amb);box-shadow:0 0 14px var(--amb)}
-.xs{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -2px}
-.ldtb{min-width:560px}.ldtb th{font-size:12px;white-space:nowrap;padding:7px 6px}.ldtb td{font-size:13.5px;padding:7px 6px}
-.ldtb th:nth-child(2),.ldtb td:nth-child(2){text-align:right}
-.lddet{margin-top:12px;border-top:1px solid var(--line2);padding-top:10px}
-.lddet summary{cursor:pointer;font-weight:650;font-size:14.5px;color:var(--vi2);list-style:none}
-.lddet summary::before{content:"▸ "}.lddet[open] summary::before{content:"▾ "}
-.lddet summary::-webkit-details-marker{display:none}
-.anbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.an .kv{grid-template-columns:repeat(2,1fr)}
-@media (min-width:700px){.an .kv{grid-template-columns:repeat(4,1fr)}#ldBody .kv{grid-template-columns:repeat(4,1fr)}.ldtb{min-width:0}}
-@media (min-width:1000px){#p-radar,#p-sess,#p-an{max-width:1100px}}
-.an .ldtb{min-width:0}.an details .ldtb{min-width:520px}
-@media (min-width:1000px){.assets .ap{font-size:19px}.assets button{grid-template-columns:60px minmax(0,1fr) minmax(0,60px)}.assets .mi{width:60px;height:60px}}
