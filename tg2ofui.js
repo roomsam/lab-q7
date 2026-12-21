@@ -65,6 +65,7 @@ function drive() {
 function start(sym) {
   if (D.on && D.sym === sym) return; stop("αλλαγή asset");
   D.on = true; D.sym = sym; D.gen++; D.snapFail = 0; D.snapAt = 0; const ses = session(sym); if (ses.started !== null) ses.resume(Date.now());
+  D.order = (D.order || []).filter(x => x !== sym); D.order.push(sym); while (D.order.length > 2) { const old = D.order.shift(); D.ses.delete(old) }   // μνήμη: κρατιέται το ιστορικό του τρέχοντος και του προηγούμενου asset μόνο
   openPub(); openMkt(); clearInterval(D.timer); D.timer = setInterval(drive, 250);
 }
 function stop(why) { if (!D.on) return; const ses = S(); if (ses) ses.interrupt(Date.now(), why || "διακοπή"); D.on = false; D.gen++; clearInterval(D.timer); closeWs() }
@@ -343,5 +344,7 @@ function asset(a) { if (!UI.armed) return; const sym = CORE.ASSETS[a].s; if (sym
 addEventListener("resize", () => { UI.dirty = true });
 /* ποια καρτέλα είναι ανοιχτή (για συμπαγή κεφαλίδα στο κινητό όταν φαίνεται το Order Flow) */
 const navEl = $("nav"); if (navEl) navEl.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { document.body.dataset.tab = b.dataset.k; if (b.dataset.k !== "of" && UI.fs) { UI.fs = false; document.body.classList.remove("of-fs") } } });
-window.TG2OFUI = { D, UI, PREF, S, inc: { cvdSeries, candlesInc, bubblesInc, profileInc }, show, asset, start, stop, render, session, stat: () => { const s = S(); return { on: D.on, sym: D.sym, pub: D.stP, mkt: D.stM, book: s && s.book.state, known: s && s.book.known, bookStats: s && s.book.stats, levels: s && [s.book.b.size, s.book.a.size], trades: s && s.trades.n, dups: s && s.trades.dups, missing: s && s.trades.missing, gaps: s && s.gaps.slice(-8), liqs: s && s.liqs.list.length, heat: s && s.heat && { n: s.heat.n, ok: s.heat.ok.reduce((a, x) => a + x, 0) }, step: s && s.step, msgs: D.msgs, bytes: D.bytes, parseMs: Math.round(D.parseMs), snaps: D.snaps, lagMs: D.lagMs, renderMs: UI.renderMs, rejected: s && s.rejected, err: D.err.slice(-6) } } };
+/* Σημείο σύνδεσης για μελλοντικό server: τα ίδια γεγονότα (με το σύμβολό τους) μπορούν να δοθούν από άλλη πηγή αντί για τις απευθείας ροές του Binance. */
+const feed = { depth: ev => session(ev.s).onDepth(ev, Date.now()), trade: ev => session(ev.s).onTrade(ev), liq: ev => ev && ev.o ? session(ev.o.s).onLiq(ev) : "reject", snapshot: (j, sym, top) => session(sym).onSnapshot(j, sym, top ? { keepOutside: true } : null, Date.now()) };
+window.TG2OFUI = { D, UI, PREF, S, feed, inc: { cvdSeries, candlesInc, bubblesInc, profileInc }, show, asset, start, stop, render, session, stat: () => { const s = S(); return { on: D.on, sym: D.sym, pub: D.stP, mkt: D.stM, book: s && s.book.state, known: s && s.book.known, bookStats: s && s.book.stats, levels: s && [s.book.b.size, s.book.a.size], trades: s && s.trades.n, dups: s && s.trades.dups, missing: s && s.trades.missing, gaps: s && s.gaps.slice(-8), liqs: s && s.liqs.list.length, heat: s && s.heat && { n: s.heat.n, ok: s.heat.ok.reduce((a, x) => a + x, 0) }, step: s && s.step, msgs: D.msgs, bytes: D.bytes, parseMs: Math.round(D.parseMs), snaps: D.snaps, lagMs: D.lagMs, renderMs: UI.renderMs, rejected: s && s.rejected, err: D.err.slice(-6) } } };
 })();

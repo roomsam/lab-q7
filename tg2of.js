@@ -389,7 +389,10 @@ class Session {
     const cur = Math.floor(now / this.colMs) * this.colMs; if (this.lastCol === null) { this.lastCol = cur; return 0 }
     let n = 0;
     while (this.lastCol < cur) {
-      const t = this.lastCol, late = cur - t > this.colMs;            // στήλη που έκλεισε πριν από πάνω από ένα βήμα: δεν ξέρουμε το βιβλίο εκείνης της στιγμής
+      // Η στήλη [t, t+colMs) παίρνει το βιβλίο της στιγμής που γράφεται. Ανεκτή καθυστέρηση: έως ένα βήμα μετά το κλείσιμό της.
+      // Μεγαλύτερη καθυστέρηση (η σελίδα «κόλλησε» ή ήταν στο παρασκήνιο): δεν ξέρουμε το βιβλίο εκείνης της στιγμής → ΚΕΝΟ, και καταγράφεται ως κενό «stall».
+      const t = this.lastCol, late = cur - t > 2 * this.colMs;
+      if (late) this.openGap("stall", t, "η σελίδα δεν έτρεχε (καθυστέρηση ή παρασκήνιο)"); else this.closeGap("stall", t);
       this.heat.push(t, late ? null : this.book); this.lastCol += this.colMs; n++;
       if (n > this.heat.cap) { this.lastCol = cur; break }
     }
