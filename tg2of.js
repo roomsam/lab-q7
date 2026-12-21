@@ -367,7 +367,12 @@ class Session {
     if (this.book.state === "live" && was !== "live") this.closeGap("depth", ev.T || now);
     return r;
   }
-  onSnapshot(s, sym, opt) { if (!this._ok(sym)) return "reject"; return this.book.onSnapshot(s, opt) }
+  onSnapshot(s, sym, opt, now) {
+    if (!this._ok(sym)) return "reject";
+    const r = this.book.onSnapshot(s, opt);
+    if (this.book.state === "live") this.closeGap("depth", now || Date.now());   // οι ενημερώσεις που περίμεναν εφαρμόστηκαν: το κενό κλείνει εδώ
+    return r;
+  }
   onTrade(ev) {
     if (!this._ok(ev.s)) return "reject"; this.events.trade++;
     const before = this.trades.gaps.length, r = this.trades.add(ev);
