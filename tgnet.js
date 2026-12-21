@@ -193,7 +193,8 @@ const contiguous = (ts, iv) => { for (let i = 1; i < ts.length; i++) if (ts[i] -
 function klines(u, signal) {
   const q = u.searchParams, sym = q.get("symbol"), iv = IV[q.get("interval")], N = +q.get("limit") || 500, S = q.get("startTime");
   for (const k of q.keys()) if (!["symbol", "interval", "limit", "startTime"].includes(k)) return net(u.href, classify(u), signal);
-  if (!CFG.cache || !window.indexedDB || !sym || !iv || N < 50 || N > 1500 || (S !== null && !fin(+S))) return net(u.href, classify(u), signal);
+  // μικρά αιτήματα (N < 200: βάρος 1–2) δεν περνούν από την αποθήκη — δεν αξίζει το κόστος επεξεργασίας
+  if (!CFG.cache || !window.indexedDB || !sym || !iv || N < 200 || N > 1500 || (S !== null && !fin(+S))) return net(u.href, classify(u), signal);
   const key = (u.host === "api.binance.com" ? "s" : "f") + "|" + sym + "|" + q.get("interval");
   return serial(key, async () => {
     let rec = await recGet(key); const now = Date.now();
