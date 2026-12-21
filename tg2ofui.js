@@ -27,7 +27,7 @@ function openPub() {
     const ses = session(sym), r = ses.onDepth(ev, Date.now()); if (r === "gap" || r === "stale") note("βάθος: " + r + " — νέο snapshot");
     D.parseMs += performance.now() - t0; if (ses.book.needSnapshot()) snapshot(false);
   };
-  ws.onerror = () => { }; ws.onclose = () => { if (D.wsP !== ws) return; D.stP = "off"; const ses = S(); if (ses) ses.depthLost(Date.now(), "αποσύνδεση ροής βάθους"); if (D.on && !document.hidden) setTimeout(() => { if (D.on && D.wsP === ws) openPub() }, D.retryP); D.retryP = Math.min(30e3, D.retryP * 2) };
+  ws.onerror = () => { }; ws.onclose = () => { if (D.wsP !== ws) return; D.stP = "off"; note("η ροή βάθους έκλεισε — επανασύνδεση"); const ses = S(); if (ses) ses.depthLost(Date.now(), "αποσύνδεση ροής βάθους"); if (D.on && !document.hidden) setTimeout(() => { if (D.on && D.wsP === ws) openPub() }, D.retryP); D.retryP = Math.min(30e3, D.retryP * 2) };
 }
 function openMkt() {
   const sym = D.sym, g = D.gen, s = sym.toLowerCase(), ws = new WebSocket(WS_MKT + s + "@aggTrade/" + s + "@forceOrder"); D.wsM = ws; D.stM = "conn";
@@ -36,7 +36,7 @@ function openMkt() {
     if (D.wsM !== ws || g !== D.gen) return; let m; try { m = JSON.parse(e.data) } catch (x) { return } const ev = m.data || m; if (!ev) return; D.msgs++; D.bytes += e.data.length; D.lastM = Date.now();
     const ses = session(sym); if (ev.e === "aggTrade") ses.onTrade(ev); else if (ev.e === "forceOrder") ses.onLiq(ev);
   };
-  ws.onerror = () => { }; ws.onclose = () => { if (D.wsM !== ws) return; D.stM = "off"; const ses = S(); if (ses) { ses.openGap("trades-conn", Date.now(), "αποσύνδεση ροής συναλλαγών"); ses.trades.lastA = null } if (D.on && !document.hidden) setTimeout(() => { if (D.on && D.wsM === ws) openMkt() }, D.retryM); D.retryM = Math.min(30e3, D.retryM * 2) };
+  ws.onerror = () => { }; ws.onclose = () => { if (D.wsM !== ws) return; D.stM = "off"; note("η ροή συναλλαγών έκλεισε — επανασύνδεση"); const ses = S(); if (ses) { ses.openGap("trades-conn", Date.now(), "αποσύνδεση ροής συναλλαγών"); ses.trades.lastA = null } if (D.on && !document.hidden) setTimeout(() => { if (D.on && D.wsM === ws) openMkt() }, D.retryM); D.retryM = Math.min(30e3, D.retryM * 2) };
 }
 /* Snapshot βάθους (1000 επίπεδα ανά πλευρά, βάρος 20) — περνά από τον κοινό διαχειριστή ορίων. top=true: συμπλήρωση εύρους σε συνεχή ακολουθία. */
 async function snapshot(top) {
