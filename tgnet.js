@@ -44,7 +44,7 @@ function classify(u) {
   }
   if (p.startsWith("/futures/data/")) {
     const ep = p.slice(14);
-    B.push({ id: "fd:" + ep, cost: 1, cap: Math.floor(CFG.fdLim * CFG.share), win: CFG.fdWin });
+    B.push({ id: "fd:" + ep, cost: 1, cap: Math.floor(CFG.fdLim * CFG.share) - 5, win: CFG.fdWin });
     return { w: 0, B, pri: 1, kind: "fd" };
   }
   let w = 5, pri = 1, kind = "other";
@@ -62,6 +62,8 @@ function classify(u) {
     B.push(big ? { id: "frB", cost: 1, cap: Math.floor(CFG.frBigLim * CFG.share), win: 300e3 } : { id: "fr", cost: 1, cap: Math.floor(CFG.frLim * CFG.share), win: 300e3 });
   }
   B.push({ id: "w", cost: w, cap: capW(), win: 60e3 });
+  // ρυθμός ιστορικού: το ιστορικό απλώνεται ομαλά μέσα στο λεπτό (όχι όλο στα πρώτα δευτερόλεπτα), ώστε κάθε καρτέλα/σελίδα που ανοίγει να βρίσκει αμέσως περιθώριο
+  if (pri === 2) B.push({ id: "wH", cost: w, cap: Math.max(w, Math.floor((capW() - CFG.headroom) / 6)), win: 10e3 });
   return { w, B, pri, kind };
 }
 
@@ -69,7 +71,7 @@ function classify(u) {
 // tgnet.led = { κάδος: [[ms, κόστος], …] } — ανάγνωση/εγγραφή μέσα σε Web Lock ώστε δύο καρτέλες να μη δεσμεύσουν το ίδιο περιθώριο.
 const LOCKS = !!(navigator.locks && navigator.locks.request);
 const withLock = f => LOCKS ? navigator.locks.request("tgnet-led", f) : Promise.resolve().then(f);
-function ledRead(now) { const L = lsGet("tgnet.led", {}) || {}; for (const k in L) { const win = k === "w" || k === "s" ? 60e3 : 300e3; L[k] = (L[k] || []).filter(e => now - e[0] < win && e[0] <= now + 5000); if (!L[k].length) delete L[k] } return L }
+function ledRead(now) { const L = lsGet("tgnet.led", {}) || {}; for (const k in L) { const win = k === "w" || k === "s" ? 60e3 : k === "wH" ? 10e3 : 300e3; L[k] = (L[k] || []).filter(e => now - e[0] < win && e[0] <= now + 5000); if (!L[k].length) delete L[k] } return L }
 const usedIn = (L, id) => (L[id] || []).reduce((s, e) => s + e[1], 0);
 /* Δεσμεύει το κόστος σε ΟΛΟΥΣ τους κάδους του αιτήματος ή σε κανέναν. Επιστρέφει 0 (δεσμεύτηκε) ή ms αναμονής + τον κάδο που μπλοκάρει. */
 function tryReserve(c, now) {
@@ -81,7 +83,7 @@ function tryReserve(c, now) {
     if (w > wait) { wait = w; blk = b.id }
   }
   if (wait > 0) return { wait, blk };
-  for (const b of c.B) { const a = L[b.id] = L[b.id] || [], last = a[a.length - 1]; if (last && now - last[0] < b.win / 240) last[1] += b.cost; else a.push([now, b.cost]) }
+  for (const b of c.B) { const a = L[b.id] = L[b.id] || [], last = a[a.length - 1]; if (last && now - last[0] < b.win / 240) { last[1] += b.cost; last[0] = now } else a.push([now, b.cost]) }   // συγχώνευση κοντινών εγγραφών με τον ΝΕΟΤΕΡΟ χρόνο: λήγουν αργότερα, ποτέ νωρίτερα
   lsSet("tgnet.led", L); return { wait: 0 };
 }
 function ledAdd(id, cost) { return withLock(() => { const now = Date.now(), L = ledRead(now); (L[id] = L[id] || []).push([now, cost]); lsSet("tgnet.led", L) }) }
@@ -152,9 +154,15 @@ async function pump() {
 function send(j) {
   j.state = "f"; inFlight++; ST.sent++; ST.weight += j.c.w; ST.heldMs += Date.now() - j.t;
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), CFG.timeoutMs);
+  let again = false;
   F0(j.url, { signal: ctl.signal, cache: "no-store" })
-    .then(async r => { try { await onStatus(r) } catch (e) { } j.res(r) }, e => j.rej(e))
-    .finally(() => { clearTimeout(to); inFlight--; INF.delete(j.url); kick(0) });
+    .then(async r => {
+      try { await onStatus(r) } catch (e) { }
+      // αίτημα ΙΣΤΟΡΙΚΟΥ που πρόλαβε να φύγει και πήρε 429/418: δεν παραδίδεται το σφάλμα· ξαναμπαίνει στην ουρά και στέλνεται μετά τη λήξη της αναμονής
+      if ((r.status === 429 || r.status === 418) && j.c.pri === 2 && (j.tries = (j.tries || 0) + 1) <= 3 && j.waiters > 0) { again = true; j.state = "q"; Q.push(j); return }
+      j.res(r);
+    }, e => j.rej(e))
+    .finally(() => { clearTimeout(to); inFlight--; if (!again) INF.delete(j.url); kick(0) });
 }
 
 /* ---------- αποθήκη ιστορικού (IndexedDB) ---------- */
