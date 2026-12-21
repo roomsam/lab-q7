@@ -15,7 +15,8 @@ const TFMS = { "1m": 6e4, "5m": 3e5, "15m": 9e5 };
 const D = { on: false, sym: null, ses: new Map(), wsP: null, wsM: null, gen: 0, snapAt: 0, snapBusy: false, snapFail: 0, topAt: 0, stP: "off", stM: "off", lastP: 0, lastM: 0, retryP: 1000, retryM: 1000, timer: 0, msgs: 0, bytes: 0, parseMs: 0, err: [], snaps: 0, lagMs: NaN };
 const note = m => { D.err.push({ t: Date.now(), m: String(m).slice(0, 140) }); if (D.err.length > 40) D.err.shift() };
 const S = () => D.ses.get(D.sym) || null;
-function session(sym) { let s = D.ses.get(sym); if (!s) { s = new OF.Session(sym, { hours: 2, colMs: 2000, rows: 400, tradeCap: 1000000 });   // 2 ώρες βάθους (3.600 στήλες × 400 επίπεδα ≈ 6MB) και έως 1.000.000 συναλλαγές (≈21MB) D.ses.set(sym, s) } return s }
+/* Ανά asset: 2 ώρες βάθους (3.600 στήλες × 400 επίπεδα ≈ 6MB) και έως 1.000.000 συναλλαγές (≈21MB). */
+function session(sym) { let s = D.ses.get(sym); if (!s) { s = new OF.Session(sym, { hours: 2, colMs: 2000, rows: 400, tradeCap: 1000000 }); D.ses.set(sym, s) } return s }
 function closeWs() { for (const k of ["wsP", "wsM"]) { const w = D[k]; D[k] = null; if (w) { w.onclose = w.onmessage = w.onerror = null; try { w.close() } catch (e) { } } } D.stP = D.stM = "off" }
 function openPub() {
   const sym = D.sym, g = D.gen, s = sym.toLowerCase(), ws = new WebSocket(WS_PUB + s + "@depth@" + PREF.speed); D.wsP = ws; D.stP = "conn";
