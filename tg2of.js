@@ -395,6 +395,8 @@ class Session {
     }
     return n;
   }
+  /* Χάθηκε μόνο η ροή βάθους (οι συναλλαγές συνεχίζουν): κενό «depth» και νέο snapshot όταν επανέλθει. */
+  depthLost(t, why) { this.openGap("depth", t, why); this.book.state = "gap"; this.book.why = why; this.book.buf = []; this.book.liveSince = null }
   /* Ολική διακοπή (αποσύνδεση/παρασκήνιο): κλείνει το βιβλίο και σημειώνει κενό σε όλα. */
   interrupt(t, why) { this.openGap("all", t, why); if (this.book.state === "live" || this.book.state === "await") { this.book.state = "gap"; this.book.why = why; this.book.buf = [] } }
   resume(t) { this.closeGap("all", t); this.trades.lastA = null }      // μετά από διακοπή τα ids δεν συγκρίνονται με πριν: το κενό έχει ήδη σημειωθεί ως «all»

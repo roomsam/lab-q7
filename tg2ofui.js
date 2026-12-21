@@ -15,7 +15,7 @@ const TFMS = { "1m": 6e4, "5m": 3e5, "15m": 9e5 };
 const D = { on: false, sym: null, ses: new Map(), wsP: null, wsM: null, gen: 0, snapAt: 0, snapBusy: false, snapFail: 0, topAt: 0, stP: "off", stM: "off", lastP: 0, lastM: 0, retryP: 1000, retryM: 1000, timer: 0, msgs: 0, bytes: 0, parseMs: 0, err: [], snaps: 0, lagMs: NaN };
 const note = m => { D.err.push({ t: Date.now(), m: String(m).slice(0, 140) }); if (D.err.length > 40) D.err.shift() };
 const S = () => D.ses.get(D.sym) || null;
-function session(sym) { let s = D.ses.get(sym); if (!s) { s = new OF.Session(sym, { hours: 2, colMs: 2000, rows: 400 }); D.ses.set(sym, s) } return s }
+function session(sym) { let s = D.ses.get(sym); if (!s) { s = new OF.Session(sym, { hours: 2, colMs: 2000, rows: 400, tradeCap: 1000000 });   // 2 ώρες βάθους (3.600 στήλες × 400 επίπεδα ≈ 6MB) και έως 1.000.000 συναλλαγές (≈21MB) D.ses.set(sym, s) } return s }
 function closeWs() { for (const k of ["wsP", "wsM"]) { const w = D[k]; D[k] = null; if (w) { w.onclose = w.onmessage = w.onerror = null; try { w.close() } catch (e) { } } } D.stP = D.stM = "off" }
 function openPub() {
   const sym = D.sym, g = D.gen, s = sym.toLowerCase(), ws = new WebSocket(WS_PUB + s + "@depth@" + PREF.speed); D.wsP = ws; D.stP = "conn";
@@ -26,7 +26,7 @@ function openPub() {
     const ses = session(sym), r = ses.onDepth(ev, Date.now()); if (r === "gap" || r === "stale") note("βάθος: " + r + " — νέο snapshot");
     D.parseMs += performance.now() - t0; if (ses.book.needSnapshot()) snapshot(false);
   };
-  ws.onerror = () => { }; ws.onclose = () => { if (D.wsP !== ws) return; D.stP = "off"; const ses = S(); if (ses) ses.interrupt(Date.now(), "αποσύνδεση ροής βάθους"); if (D.on && !document.hidden) setTimeout(() => { if (D.on && D.wsP === ws) openPub() }, D.retryP); D.retryP = Math.min(30e3, D.retryP * 2) };
+  ws.onerror = () => { }; ws.onclose = () => { if (D.wsP !== ws) return; D.stP = "off"; const ses = S(); if (ses) ses.depthLost(Date.now(), "αποσύνδεση ροής βάθους"); if (D.on && !document.hidden) setTimeout(() => { if (D.on && D.wsP === ws) openPub() }, D.retryP); D.retryP = Math.min(30e3, D.retryP * 2) };
 }
 function openMkt() {
   const sym = D.sym, g = D.gen, s = sym.toLowerCase(), ws = new WebSocket(WS_MKT + s + "@aggTrade/" + s + "@forceOrder"); D.wsM = ws; D.stM = "conn";
@@ -115,7 +115,7 @@ function mount() {
   $("ofMode").onclick = e => { const b = e.target.closest("button"); if (!b) return; PREF.mode = b.dataset.v; savePref(); controls(); UI.dirty = true };
   $("ofTf").onclick = e => { const b = e.target.closest("button"); if (!b) return; PREF.tf = b.dataset.v; savePref(); controls(); UI.dirty = true };
   $("ofLay").onclick = e => { const b = e.target.closest("button"); if (!b) return; PREF.L[b.dataset.k] = PREF.L[b.dataset.k] ? 0 : 1; savePref(); controls(); UI.dirty = true };
-  $("ofLay").onchange = e => { if (e.target.id === "ofMin") PREF.minUsd = +e.target.value; if (e.target.id === "ofStep") PREF.stepMul = +e.target.value; if (e.target.id === "ofSpeed") { PREF.speed = e.target.value; if (D.on) { const s = S(); if (s) s.interrupt(Date.now(), "αλλαγή ταχύτητας βιβλίου"); try { D.wsP.onclose = null; D.wsP.close() } catch (x) { } openPub() } } savePref(); UI.dirty = true };
+  $("ofLay").onchange = e => { if (e.target.id === "ofMin") PREF.minUsd = +e.target.value; if (e.target.id === "ofStep") PREF.stepMul = +e.target.value; if (e.target.id === "ofSpeed") { PREF.speed = e.target.value; if (D.on) { const s = S(); if (s) s.depthLost(Date.now(), "αλλαγή ταχύτητας βιβλίου"); try { D.wsP.onclose = null; D.wsP.close() } catch (x) { } openPub() } } savePref(); UI.dirty = true };
   $("ofFollow").onclick = () => { UI.view.t1 = null; UI.view.pc = null; UI.view.pspan = null; UI.view.span = null; UI.dirty = true };
   $("ofFs").onclick = () => { UI.fs = !UI.fs; document.body.classList.toggle("of-fs", UI.fs); $("ofFs").textContent = UI.fs ? "✕" : "⛶"; setTimeout(() => { UI.dirty = true }, 60) };
   gestures($("ofC"));
