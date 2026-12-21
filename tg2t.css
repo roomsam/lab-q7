@@ -465,3 +465,12 @@ body.of-fs{overflow:hidden}body.of-fs nav{display:none}
 body.of-fs #ofWrap{position:fixed;inset:0;z-index:70;height:auto;border-radius:0;border:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 body.of-fs #ofFs{position:fixed;z-index:72;right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));background:rgba(6,8,14,.85)}
 body.of-fs #ofFollow{position:fixed;z-index:72;right:calc(60px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));background:rgba(6,8,14,.85)}
+@media (max-width:699px){
+body[data-tab=of] #heroBox>canvas,body[data-tab=of] #heroBox .emb{display:none!important}
+body[data-tab=of] #heroBox{min-height:0!important;height:auto!important;padding:2px 0 0!important;margin:6px 0 0!important}
+body[data-tab=of] #heroBox .pxwrap{position:static!important;padding:0!important;display:flex;align-items:baseline;gap:10px}
+body[data-tab=of] #heroBox .px{font-size:26px!important;line-height:1.1!important}body[data-tab=of] #heroBox .chg{font-size:14px!important}body[data-tab=of] #heroBox .symtag{font-size:11px!important}
+body[data-tab=of] header .meta,body[data-tab=of] #event{display:none!important}
+body[data-tab=of] #p-of .sec{margin-top:8px}body[data-tab=of] #p-of .h small{display:none}body[data-tab=of] #p-of .h h2{font-size:18px}
+body[data-tab=of] .ofwrap{height:calc(100dvh - 400px);min-height:320px}body[data-tab=of] .ofwrap.sub{height:104px;min-height:0}
+.oflay .sp{display:none}.oflay label{font-size:11px}.ofbar{gap:6px}.ofst span{font-size:11px}}
