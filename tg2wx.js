@@ -17,7 +17,13 @@ var HIST = {
   SOL:  { mv: 7,   up: [8.1, 4.8],  down: [3.7, 7.4],  base: [8.5, 7.6],  span: "2022–2026" },
   GOLD: { mv: 1.5, up: [12.7, 8.5], down: [11.5, 17.8], base: [10.5, 11.8], span: "1 έτος (μικρό δείγμα)" }
 };
-var RISK = { quiet: 2.2, normal: 3.6, elevated: 5.7, high: 7.4 };   // % πιθανότητα κίνησης ≥1% σε 5′ μέσα σε 60′ (BTC 2021–2026)
+/* % πιθανότητα «απότομης κίνησης» (≥ big% μέσα σε 5′) στην επόμενη ώρα, ανά κατάσταση — μετρημένο ανά αγορά (BTC/ETH/SOL 2021–2026, χρυσός 1 έτος) */
+var RISK = {
+  BTC:  { big: 1,     quiet: 2.2, normal: 3.6, elevated: 5.1, high: 7.4 },
+  ETH:  { big: 1.25,  quiet: 2.3, normal: 3.8, elevated: 5.2, high: 7.5 },
+  SOL:  { big: 1.75,  quiet: 2.3, normal: 3.4, elevated: 4.5, high: 4.7 },
+  GOLD: { big: 0.375, quiet: 2.8, normal: 4.6, elevated: 8.4, high: 15.8 }
+};
 
 function zLast(arr, w, min) {          // z της τελευταίας τιμής στο παράθυρο των τελευταίων w (δείγμα, ddof=1)
   var n = arr.length, a = arr.slice(Math.max(0, n - w)), s = 0, c = 0, i;
@@ -76,7 +82,9 @@ function risk(m1, oih, now) {
   out.state = quiet ? "quiet" : high ? "high" : elev ? "elevated" : "normal"; out.ok = true;
   return out;
 }
-var API = { P: P, HIST: HIST, RISK: RISK, direction: direction, risk: risk, zLast: zLast };
+/* ειδοποίηση μέσα στην εφαρμογή: ΜΟΝΟ «Υψηλή» πιθανότητα + καθαρή κλίση (όχι ουδέτερη), και όχι όταν η κίνηση έχει ήδη ξεκινήσει */
+function alertOf(dir, rk) { return !!(dir && rk && dir.ok && rk.ok && rk.state === "high" && !rk.moving && (dir.state === "up" || dir.state === "down")) }
+var API = { P: P, HIST: HIST, RISK: RISK, direction: direction, risk: risk, zLast: zLast, alertOf: alertOf };
 if (typeof module !== "undefined" && module.exports) { module.exports = API; return }
 
 /* ------------------------------------------------ φόρτωση + εμφάνιση (browser) ------------------------------------------------ */
@@ -94,6 +102,10 @@ async function load(a, full) {
     } else { D.k = merge(D.k, await getJ(FAPI + "/fapi/v1/klines?symbol=" + sym + "&interval=15m&limit=8")) }
     D.kAt = Date.now();
     if (Date.now() - D.accAt > 20 * 6e4) { var ar = await getJ(FAPI + "/futures/data/globalLongShortAccountRatio?symbol=" + sym + "&period=2h&limit=500"); D.acc = ar.map(function (x) { return [+x.timestamp, +x.longShortRatio] }).sort(function (x, y) { return x[0] - y[0] }); D.accAt = Date.now() }
+    if (CORE.C.asset !== a) {            // μη επιλεγμένο asset: ελαφριά δεδομένα για τη γραμμή «μεγάλη κίνηση» (το επιλεγμένο τα έχει ήδη ο πυρήνας)
+      D.m1 = await getJ(FAPI + "/fapi/v1/klines?symbol=" + sym + "&interval=1m&limit=1500");
+      D.m1At = Date.now();
+      D.oih = await getJ(FAPI + "/futures/data/openInterestHist?symbol=" + sym + "&period=5m&limit=30"); }
     S.err[a] = null;
   } catch (e) { S.err[a] = String(e && e.message || e).slice(0, 80) }
   S.busy[a] = 0; paint();
@@ -101,15 +113,17 @@ async function load(a, full) {
 function calc(a) {
   var D = S.d[a], now = Date.now(); if (!D) return null;
   var k = D.k.filter(function (r) { return +r[6] < now });
-  var raw = CORE.C.asset === a ? CORE.raw() : {};
-  return { dir: direction(k, D.acc), risk: risk(raw.m1, raw.oih, now), px: k.length ? +k[k.length - 1][4] : NaN };
+  var raw = CORE.C.asset === a ? CORE.raw() : { m1: D.m1, oih: D.oih };
+  var dr = direction(k, D.acc), rk = risk(raw.m1, raw.oih, now);
+  if (S.force && S.force[a]) { Object.assign(rk, S.force[a].risk || {}); Object.assign(dr, S.force[a].dir || {}) }   // μόνο για έλεγχο εμφάνισης (ορίζεται χειροκίνητα από την κονσόλα/τα tests)
+  return { dir: dr, risk: rk, alert: alertOf(dr, rk), px: k.length ? +k[k.length - 1][4] : NaN };
 }
 function logState(a, R) {
-  try { var key = R.dir.state + "|" + R.risk.state; if (S.last[a] === key || !R.dir.ok) { S.last[a] = key; return }
+  try { var key = R.dir.state + "|" + R.risk.state + (R.alert ? "|A" : ""); if (S.last[a] === key || !R.dir.ok) { S.last[a] = key; return }
     var first = S.last[a] === undefined; S.last[a] = key;
     var L = JSON.parse(localStorage.getItem(LOGK) || "[]"), prev = L.filter(function (x) { return x.a === a }).pop();
-    if (first && prev && prev.d === R.dir.state && prev.r === R.risk.state) return;     // ίδια κατάσταση με την τελευταία καταγραφή: όχι διπλή εγγραφή
-    L.push({ t: Date.now(), a: a, d: R.dir.state, r: R.risk.state, c: +R.dir.comp.toFixed(2), tr: +R.dir.trend.toFixed(2), cr: +R.dir.crowd.toFixed(2), px: R.px });
+    if (first && prev && prev.d === R.dir.state && prev.r === R.risk.state && !!prev.al === !!R.alert) return;     // ίδια κατάσταση με την τελευταία καταγραφή: όχι διπλή εγγραφή
+    L.push({ t: Date.now(), a: a, d: R.dir.state, r: R.risk.state, al: R.alert ? 1 : 0, c: +R.dir.comp.toFixed(2), tr: +R.dir.trend.toFixed(2), cr: +R.dir.crowd.toFixed(2), px: R.px });
     localStorage.setItem(LOGK, JSON.stringify(L.slice(-500))) } catch (e) { }
 }
 var TXT = { quiet: ["Ησυχία", "q"], normal: ["Κανονικά", "n"], elevated: ["Αυξημένη", "e"], high: ["Υψηλή", "h"], na: ["—", "x"] };
@@ -119,21 +133,34 @@ function paint() {
   var el = document.getElementById("wx"); if (!el) return; var a = CORE.C.asset, R = calc(a), H = HIST[a];
   if (!R) { el.innerHTML = '<div class="wxl"><span class="mu">Φόρτωση ιστορικού 46 ημερών…</span></div>'; return }
   var r = R.risk, d = R.dir;
-  var rs = r.moving ? ["Ήδη σε κίνηση", "h"] : TXT[r.state], rp = r.moving || !r.ok ? "" : "≈" + String(RISK[r.state]).replace(".", ",") + "% την επόμενη ώρα";
+  var rs = r.moving ? ["Ήδη σε κίνηση", "h"] : TXT[r.state], RK = RISK[a], rp = r.moving || !r.ok ? "" : "≈" + String(RK[r.state]).replace(".", ",") + "% την επόμενη ώρα";
   var why = []; if (r.ok) { why.push("όγκος ×" + (fin(r.wake) ? r.wake.toFixed(1).replace(".", ",") : "—")); if (fin(r.oi120)) why.push("OI 2ω " + f2(r.oi120).replace(".", ",") + "%"); if (r.us) why.push("15:00–18:00") }
   var ds = DTX[d.state], dp = "";
   if (d.ok) { var pr = d.state === "up" ? H.up : d.state === "down" ? H.down : H.base; var mv = String(H.mv).replace(".", ","); dp = "ιστορικά: +" + mv + "% πρώτα " + String(pr[0]).replace(".", ",") + "% · −" + mv + "% πρώτα " + String(pr[1]).replace(".", ",") + "%" }
   var miss = !d.ok ? (S.err[a] ? "σφάλμα φόρτωσης: " + S.err[a] : d.have < d.need ? "χρειάζονται " + d.need + " κεριά 15′ (υπάρχουν " + d.have + ")" : d.accN < P.accMin ? "λίγα δεδομένα θέσεων (" + d.accN + "/" + P.accMin + ")" : "ελλιπή δεδομένα") : "";
-  el.innerHTML =
+  var ICO = '<svg class="wxi" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>';
+  var ban = R.alert ? '<div class="wxa wxa-' + ds[1] + '">' + ICO + '<div><b>Υψηλή πιθανότητα απότομης κίνησης · ' + (d.state === "up" ? "γέρνει πάνω ↑" : "γέρνει κάτω ↓") + '</b><small>ιστορικά ακολουθεί κίνηση ≥' + String(RK.big).replace(".", ",") + '% σε 5′ περίπου ' + Math.round(RK.high) + ' στις 100 φορές μέσα σε μία ώρα — προσοχή, όχι σήμα εισόδου</small></div></div>' : "";
+  el.innerHTML = ban +
     '<div class="wxl"><span class="wxk">Μεγάλη κίνηση</span><b class="wxs wx-' + rs[1] + '">' + rs[0] + '</b><span class="wxp n">' + rp + '</span><small class="mu">' + why.join(" · ") + '</small></div>' +
     '<div class="wxl"><span class="wxk">Κατεύθυνση</span><b class="wxs wx-' + ds[1] + '">' + ds[0] + '</b><span class="wxp n">' + (d.ok ? "δείκτης " + f2(d.comp).replace(".", ",") : miss) + '</span><small class="mu">' + (d.ok ? "τάση " + f2(d.trend).replace(".", ",") + " · πλήθος long " + f2(d.crowd).replace(".", ",") : "") + '</small></div>' +
-    (dp ? '<div class="cap">' + dp + " σε 12 ώρες (" + H.span + "). " + (a === "BTC" ? "" : "Η 1η γραμμή μετρήθηκε μόνο στο BTC. ") + "Σκιώδης ένδειξη υπό μέτρηση — όχι σήμα εισόδου. Κλίση &ge; +1,3 = πάνω, &le; −1,3 = κάτω. Πολλοί λογαριασμοί long μετράνε ΑΡΝΗΤΙΚΑ.</div>" : '<div class="cap">Σκιώδης ένδειξη υπό μέτρηση — όχι σήμα εισόδου.</div>');
+    (dp ? '<div class="cap">' + dp + " σε 12 ώρες (" + H.span + "). " + "1η γραμμή: κίνηση ≥" + String(RK.big).replace(".", ",") + "% μέσα σε 5′" + (a === "SOL" ? " (στο SOL η διάκριση είναι αδύναμη)" : "") + ". " + "Σκιώδης ένδειξη υπό μέτρηση — όχι σήμα εισόδου. Κλίση &ge; +1,3 = πάνω, &le; −1,3 = κάτω. Πολλοί λογαριασμοί long μετράνε ΑΡΝΗΤΙΚΑ.</div>" : '<div class="cap">Σκιώδης ένδειξη υπό μέτρηση — όχι σήμα εισόδου.</div>');
   if (d.ok) logState(a, R);
+  badges();
 }
+function badges() {                    // σήμα πάνω στις κάρτες των assets: φαίνεται σε όλες τις καρτέλες
+  Object.keys(CORE.ASSETS).forEach(function (k) { var b = document.querySelector('#assets button[data-k="' + k + '"]'); if (!b) return;
+    var R = S.d[k] ? calc(k) : null, on = !!(R && R.alert), el = b.querySelector(".wxb");
+    if (on && !el) { el = document.createElement("span"); el.className = "wxb"; el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>'; b.appendChild(el) }
+    if (el) { if (!on) el.remove(); else { el.dataset.d = R.dir.state; el.title = "Υψηλή πιθανότητα απότομης κίνησης · " + (R.dir.state === "up" ? "γέρνει πάνω" : "γέρνει κάτω"); if (k !== CORE.C.asset) logState(k, R) } } }) }
 var curA = null;
+var rot = 0;
 function tick() { var a = CORE.C.asset; if (document.hidden) return; var D = S.d[a];
   if (a !== curA) { curA = a; paint(); load(a, !D || D.k.length < P.z + P.pos); return }
-  if (!D || Date.now() - D.kAt > 5 * 6e4) load(a, false); else paint() }
+  if (!D || Date.now() - D.kAt > 5 * 6e4) { load(a, false); return }
+  paint();
+  // τα υπόλοιπα assets, ένα τη φορά (ένα ανά 30″ → το καθένα ανανεώνεται περίπου ανά 90″)
+  var others = Object.keys(CORE.ASSETS).filter(function (k) { return k !== a }), k = others[rot++ % others.length], Dk = S.d[k];
+  if (!S.busy[k]) load(k, !Dk || Dk.k.length < P.z + P.pos) }
 CORE.on(function (t) { if (t === "data") { if (CORE.C.asset !== curA) tick(); else paint() } });
 setInterval(tick, 30e3); setTimeout(tick, 2500);
 root.TG2WX = Object.assign({ S: S, load: load, calc: calc, paint: paint, log: function () { try { return JSON.parse(localStorage.getItem(LOGK) || "[]") } catch (e) { return [] } } }, API);

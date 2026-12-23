@@ -495,3 +495,12 @@ body.of-fs .ofinfo{z-index:74}
 #wx small{flex-basis:100%;font-size:12px}
 #wx .wx-q{opacity:.6}#wx .wx-e{color:var(--amb,#e8b04a)}#wx .wx-h{color:var(--coral,#ff7a6b)}#wx .wx-u{color:var(--mint,#3fd6a5)}#wx .wx-d{color:var(--coral,#ff7a6b)}
 @media(min-width:1000px){#wx small{flex-basis:auto;margin-left:auto}}
+#wx .wxa{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin:2px 0 6px;border:1px solid var(--amb,#ffb648);border-radius:10px;background:rgba(255,182,72,.08);animation:wxpulse 2.4s ease-in-out infinite}
+#wx .wxa b{display:block;font-size:14px}#wx .wxa small{display:block;font-size:12px;opacity:.8;margin-top:2px}
+#wx .wxi{width:22px;height:22px;flex:none;fill:var(--amb,#ffb648)}
+#wx .wxa-u{border-color:var(--mint)}#wx .wxa-u .wxi{fill:var(--mint)}#wx .wxa-d{border-color:var(--coral)}#wx .wxa-d .wxi{fill:var(--coral)}
+@keyframes wxpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,182,72,0)}50%{box-shadow:0 0 14px 0 rgba(255,182,72,.28)}}
+#assets button{position:relative}
+#assets .wxb{position:absolute;top:-5px;right:-3px;width:16px;height:16px;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:3;animation:wxpulse 2.4s ease-in-out infinite}
+#assets .wxb svg{width:11px;height:11px;fill:var(--amb,#ffb648)}#assets .wxb[data-d=up] svg{fill:#2fe6c8}#assets .wxb[data-d=down] svg{fill:#ff5f72}
+@media(prefers-reduced-motion:reduce){#wx .wxa,#assets .wxb{animation:none}}
