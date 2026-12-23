@@ -276,7 +276,7 @@ body.noanim #wave{display:none}
 .skel{height:14px;border-radius:7px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.09),rgba(255,255,255,.04));background-size:200% 100%;animation:sk 1.4s infinite}
 @keyframes sk{to{background-position:-200% 0}}
 </style>
-<link rel="stylesheet" href="tg2t.css?v=5">
+<link rel="stylesheet" href="tg2t.css?v=6">
 </head>
 <body>
 <div class="app">
@@ -337,6 +337,13 @@ body.noanim #wave{display:none}
 
     <div class="sec g-read" id="secRead">
       <button class="rpill" id="readMore"><svg viewBox="0 0 24 24"><path d="M2 12h4l3-7 4 14 3-7h6"/></svg><i class="vsep"></i><span id="rpt">—</span><em class="rsub" id="rsub"></em><b>›</b></button>
+    </div>
+
+    <div class="sec g-wx" id="secWx">
+      <div class="frame pframe">
+        <div class="h ph"><h2>Καιρός αγοράς</h2><small>σκιώδης · υπό μέτρηση</small></div>
+        <div id="wx"><div class="wxl"><span class="mu">Φόρτωση…</span></div></div>
+      </div>
     </div>
 
     <div class="sec g-flow" id="secFlow">
@@ -405,7 +412,7 @@ body.noanim #wave{display:none}
 
 <script src="tgnet.js?v=2"></script>
 <script src="tg2calc.js?v=5"></script>
-<script src="tg2core.js?v=14"></script>
+<script src="tg2core.js?v=15"></script>
 <script src="tgintel.js?v=14"></script>
 <script src="tgmtf.js?v=2"></script>
 <script src="tgrt.js?v=9"></script>
@@ -415,6 +422,7 @@ body.noanim #wave{display:none}
 <script src="tg2an.js?v=2"></script>
 <script src="tg2of.js?v=2"></script>
 <script src="tg2ofui.js?v=2"></script>
+<script src="tg2wx.js?v=1"></script>
 <script>
 "use strict";
 window.__tg2boot = 1;

@@ -320,15 +320,15 @@ body[data-asset=SOL] nav button.on::before{width:96px;height:62px;border-radius:
 
 /* ---------- διάταξη: iPhone (στήλη) ---------- */
 .igrid{display:flex;flex-direction:column}
-.g-struct{order:1}.g-chart{order:2}.g-oi{order:3}.g-read{order:4}.g-flow{order:5}.g-ladder{order:6}.g-macro{order:7}.g-chg{order:8}.g-watch{order:9}
+.g-struct{order:1}.g-chart{order:2}.g-oi{order:3}.g-read{order:4}.g-wx{order:4}.g-flow{order:5}.g-ladder{order:6}.g-macro{order:7}.g-chg{order:8}.g-watch{order:9}
 
 /* ---------- iPad κατακόρυφα / ενδιάμεσο πλάτος ---------- */
 @media (min-width:700px){
   .app{max-width:960px;padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}
   .hero{height:270px;margin:4px -24px 0;padding:0 24px}
   .px{font-size:76px}
-  .igrid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;grid-template-areas:"struct struct" "chart chart" "oi flow" "read read" "ladder macro" "chg watch"}
-  .g-struct{grid-area:struct}.g-chart{grid-area:chart}.g-oi{grid-area:oi}.g-flow{grid-area:flow}.g-read{grid-area:read}.g-ladder{grid-area:ladder}.g-macro{grid-area:macro;display:block}.g-chg{grid-area:chg}.g-watch{grid-area:watch}
+  .igrid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;grid-template-areas:"struct struct" "chart chart" "oi flow" "read read" "wx wx" "ladder macro" "chg watch"}
+  .g-struct{grid-area:struct}.g-chart{grid-area:chart}.g-oi{grid-area:oi}.g-flow{grid-area:flow}.g-read{grid-area:read}.g-wx{grid-area:wx}.g-ladder{grid-area:ladder}.g-macro{grid-area:macro;display:block}.g-chg{grid-area:chg}.g-watch{grid-area:watch}
   .g-oi .frame,.g-flow .frame,.g-ladder .frame,.g-macro .frame{height:100%}
   .g-ladder .ph small{display:none}
   .rpill .rsub{display:block;flex:2;border-left:1px solid var(--line);padding-left:16px}
@@ -380,7 +380,7 @@ body[data-asset=SOL] nav button.on::before{width:96px;height:62px;border-radius:
   .assets button.on{background:linear-gradient(180deg,rgba(var(--a1r),.14),rgba(var(--a1r),.03));box-shadow:inset 0 0 0 1.8px var(--a1),inset 0 0 26px rgba(var(--a1r),.22)}
   body[data-asset=GOLD] .assets button,body[data-asset=SOL] .assets button{clip-path:none;border-radius:16px}
   /* πλέγμα */
-  .igrid{grid-template-columns:repeat(6,1fr);gap:0 14px;grid-template-areas:"chart chart chart chart ladder ladder" "chart chart chart chart macro macro" "oi oi oi flow flow flow" "read read read read read read" "chg chg chg watch watch watch"}
+  .igrid{grid-template-columns:repeat(6,1fr);gap:0 14px;grid-template-areas:"chart chart chart chart ladder ladder" "chart chart chart chart macro macro" "oi oi oi flow flow flow" "read read read read read read" "wx wx wx wx wx wx" "chg chg chg watch watch watch"}
   body.wide .g-struct{display:none}
   .sec{margin-top:14px}
   .g-chart .frame{height:calc(100% - 0px)}
@@ -485,3 +485,13 @@ body[data-tab=of] .ofwrap{height:calc(100dvh - 400px);min-height:320px}body[data
 .lgc{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:800 11px var(--ff);font-style:normal;color:#101018}.lgc.a{background:#ffc85a}.lgc.e{background:#c8aaff}.lgfp{font:600 11px ui-monospace,Menlo,monospace;color:#e4ecf5;white-space:nowrap}
 body.of-fs .ofinfo{z-index:74}
 .ofinfo table{table-layout:fixed;width:100%!important;font:500 12.5px/1.4 var(--ff)!important;margin:0}.ofinfo td{font:500 12.5px/1.4 var(--ff)!important;text-align:left!important;border:0!important;padding:2.5px 0!important;white-space:normal!important;word-break:break-word}.ofinfo td:first-child{width:40%}
+
+/* Καιρός αγοράς (σκιώδης ένδειξη) */
+#wx .wxl{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:9px 0;border-bottom:1px solid var(--line,rgba(255,255,255,.07))}
+#wx .wxl:last-of-type{border-bottom:0}
+#wx .wxk{min-width:112px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;opacity:.62}
+#wx .wxs{font-size:15px;font-weight:600}
+#wx .wxp{font-size:13px;opacity:.85}
+#wx small{flex-basis:100%;font-size:12px}
+#wx .wx-q{opacity:.6}#wx .wx-e{color:var(--amb,#e8b04a)}#wx .wx-h{color:var(--coral,#ff7a6b)}#wx .wx-u{color:var(--mint,#3fd6a5)}#wx .wx-d{color:var(--coral,#ff7a6b)}
+@media(min-width:1000px){#wx small{flex-basis:auto;margin-left:auto}}
